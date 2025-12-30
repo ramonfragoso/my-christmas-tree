@@ -73,37 +73,37 @@ export function CameraController({
   }
 
   // Smooth camera animation on each frame
-  // useFrame(() => {
-  //   if (!isInitialized.current || !controlsRef.current) return;
+  useFrame(() => {
+    if (!isInitialized.current || !controlsRef.current) return;
     
-  //   // Smoothly lerp the current distance toward target distance
-  //   currentDistance.current += (targetDistance.current - currentDistance.current) * lerpSpeed;
+    // Smoothly lerp the current distance toward target distance
+    currentDistance.current += (targetDistance.current - currentDistance.current) * lerpSpeed;
     
-  //   // Get current direction from target to camera (preserves user's rotation)
-  //   const controls = controlsRef.current;
-  //   const direction = new THREE.Vector3();
-  //   direction.subVectors(camera.position, controls.target).normalize();
+    // Get current direction from target to camera (preserves user's rotation)
+    const controls = controlsRef.current;
+    const direction = new THREE.Vector3();
+    direction.subVectors(camera.position, controls.target).normalize();
     
-  //   // Apply the smoothed distance while keeping the rotation direction
-  //   const newPosition = new THREE.Vector3();
-  //   newPosition.copy(controls.target).addScaledVector(direction, currentDistance.current);
-  //   camera.position.copy(newPosition);
+    // Apply the smoothed distance while keeping the rotation direction
+    const newPosition = new THREE.Vector3();
+    newPosition.copy(controls.target).addScaledVector(direction, currentDistance.current);
+    camera.position.copy(newPosition);
     
-  //   // Smoothly lerp the orbit center (target)
-  //   controls.target.lerp(targetCenter.current, lerpSpeed);
-  //   controls.update();
-  // });
+    // Smoothly lerp the orbit center (target)
+    controls.target.lerp(targetCenter.current, lerpSpeed);
+    controls.update();
+  });
 
   return (
     <OrbitControls
-      // ref={controlsRef}
+      ref={controlsRef}
       enablePan={true}
       enableZoom={true}
       enableRotate={true}
-      // minAzimuthAngle={Math.PI/2}
-      // maxAzimuthAngle={Math.PI}
-      // maxPolarAngle={Math.PI/1.8}
-      // minPolarAngle={Math.PI/5}
+      minAzimuthAngle={Math.PI/2}
+      maxAzimuthAngle={Math.PI}
+      maxPolarAngle={Math.PI/1.8}
+      minPolarAngle={Math.PI/5}
       makeDefault
     />
   );
