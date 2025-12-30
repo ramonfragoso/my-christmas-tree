@@ -12,6 +12,7 @@ import { CameraController } from "./components/CameraController";
 import { ChristmasScenery } from "./components/ChristmasScenery";
 import { Menu } from "./components/UI/Menu";
 import { Environment } from "@react-three/drei";
+import { LoadingScreen } from "./components/UI/LoadingScreen";
 
 export default function Home() {
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
@@ -31,6 +32,7 @@ export default function Home() {
 
   return (
     <div className="w-full h-screen">
+      <LoadingScreen />
       <Menu />
       <div className="z-50 absolute overflow-auto top-1 right-1 rounded-md max-w-[370px] max-h-full ">
         <Leva hidden fill />
