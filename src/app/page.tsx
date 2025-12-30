@@ -33,7 +33,7 @@ export default function Home() {
     <div className="w-full h-screen">
       <Menu />
       <div className="z-50 absolute overflow-auto top-1 right-1 rounded-md max-w-[370px] max-h-full ">
-        <Leva fill />
+        <Leva hidden fill />
       </div>
 
       <Canvas

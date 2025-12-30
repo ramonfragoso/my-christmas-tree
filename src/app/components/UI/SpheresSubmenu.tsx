@@ -18,14 +18,14 @@ export function SpheresSubmenu() {
   const { selectedOrbType, toggleOrbType, clearSpheres } = useSpheresUI();
 
   return (
-    <div className="space-y-2 px-2">
+    <div className="space-y-2 px-2 gap-1 flex flex-col">
       {ORB_TYPES.map(({ type, label, emoji }) => (
         <Button
           key={type}
           variant={selectedOrbType === type ? "secondary" : "primary"}
           size="sm"
           onClick={() => toggleOrbType(type)}
-          className="w-full"
+          className="w-[200px]"
         >
           {selectedOrbType === type ? "🟢 " : ""}
           {emoji} {label}
@@ -35,7 +35,7 @@ export function SpheresSubmenu() {
         variant="danger"
         size="sm"
         onClick={clearSpheres}
-        className="w-full"
+          className="w-[200px]"
       >
         🗑️ Clear Spheres
       </Button>

@@ -50,14 +50,14 @@ export function StarSubmenu() {
   };
 
   return (
-    <div className="space-y-2 px-2">
+    <div className="space-y-2 px-2 flex flex-col gap-1">
       {starOptions.map((star) => (
         <Button
           key={star.id}
           variant={starsControls[star.key] ? "secondary" : "primary"}
           size="sm"
           onClick={() => handleStarClick(star.key)}
-          className="w-full"
+          className="w-[200px]"
         >
           {starsControls[star.key] ? "⭐" : "☆"} {star.label}
         </Button>

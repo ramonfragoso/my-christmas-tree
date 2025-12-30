@@ -50,7 +50,7 @@ export function Menu() {
       </div>
 
       {/* Desktop: Left Column */}
-      <div className={`hidden md:flex fixed left-0 top-0 h-full w-full max-w-[33vw] z-50 transition-all duration-300 ease-in-out ${isCollapsed ? "opacity-0 -translate-x-full pointer-events-none" : "opacity-100 translate-x-0"}`}>
+      <div className={`hidden select-none md:flex fixed left-0 top-0 h-full w-full max-w-[33vw] z-50 transition-all duration-300 ease-in-out ${isCollapsed ? "opacity-0 -translate-x-full pointer-events-none" : "opacity-100 translate-x-0"}`}>
         <div className="w-full p-4 overflow-y-auto">
           <div className="space-y-2">
             {menuItems.map((item) => (

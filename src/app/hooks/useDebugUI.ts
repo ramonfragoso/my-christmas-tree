@@ -149,6 +149,15 @@ export const useDebugUI = () => {
     { collapsed: true }
   );
 
+  const fireControls = useControls(
+    "Fire",
+    {
+      emissive: "#580000",
+      emissiveIntensity: { value: 4.9, min: 0, max: 10, step: 0.1 },
+    },
+    { collapsed: true }
+  );
+
   const [starsControls, setStars] = useControls(
     "Stars",
     () => ({
@@ -183,6 +192,7 @@ export const useDebugUI = () => {
     setClickSpheres,
     trunk: trunkControls,
     base: baseControls,
+    fire: fireControls,
     stars: starsControls,
     setStars,
     tree: treeControls,
