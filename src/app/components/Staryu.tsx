@@ -26,7 +26,7 @@ export function Staryu() {
         name="staryu_Baked001"
         castShadow
         receiveShadow
-        geometry={nodes.staryu_Baked001.geometry}
+        geometry={(nodes.staryu_Baked001 as THREE.Mesh).geometry}
         material={materials["Material.008"]}
       />
     </group>

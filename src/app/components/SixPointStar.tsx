@@ -26,7 +26,7 @@ export function SixPointStar() {
         name="6_point_star_Baked001"
         castShadow
         receiveShadow
-        geometry={nodes["6_point_star_Baked001"].geometry}
+        geometry={(nodes["6_point_star_Baked001"] as THREE.Mesh).geometry}
         material={materials["Material.005"]}
       />
     </group>

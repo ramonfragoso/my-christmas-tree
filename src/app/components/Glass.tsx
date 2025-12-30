@@ -56,7 +56,7 @@ export function Glass() {
         name="glass"
         castShadow
         receiveShadow
-        geometry={nodes.glass.geometry}
+        geometry={(nodes.glass as THREE.Mesh).geometry}
         material={glassMaterial}
       />
     </group>

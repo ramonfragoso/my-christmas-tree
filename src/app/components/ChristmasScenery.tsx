@@ -42,49 +42,49 @@ export function ChristmasScenery() {
           name="shelf_Baked"
           castShadow
           receiveShadow
-          geometry={nodes.shelf_Baked.geometry}
+          geometry={(nodes.shelf_Baked as THREE.Mesh).geometry}
           material={materials.shelf_Baked}
         />
         <mesh
           name="walls_Baked001"
           castShadow
           receiveShadow
-          geometry={nodes.walls_Baked001.geometry}
+          geometry={(nodes.walls_Baked001 as THREE.Mesh).geometry}
           material={materials['Material.002']}
         />
         <mesh
           name="walls_details001_Baked001"
           castShadow
           receiveShadow
-          geometry={nodes.walls_details001_Baked001.geometry}
+          geometry={(nodes.walls_details001_Baked001 as THREE.Mesh).geometry}
           material={materials['Material.022']}
         />
         <mesh
           name="mat_baked001"
           castShadow
           receiveShadow
-          geometry={nodes.mat_baked001.geometry}
+          geometry={(nodes.mat_baked001 as THREE.Mesh).geometry}
           material={materials['Material.025']}
         />
         <mesh
           name="trunk_Baked001"
           castShadow
           receiveShadow
-          geometry={nodes.trunk_Baked001.geometry}
+          geometry={(nodes.trunk_Baked001 as THREE.Mesh).geometry}
           material={materials.trunk_Baked}
         />
         <mesh
           name="window_Baked001"
           castShadow
           receiveShadow
-          geometry={nodes.window_Baked001.geometry}
+          geometry={(nodes.window_Baked001 as THREE.Mesh).geometry}
           material={materials['Material.006']}
         />
         <mesh
           name="floor_Baked001"
           castShadow
           receiveShadow
-          geometry={nodes.floor_Baked001.geometry}
+          geometry={(nodes.floor_Baked001 as THREE.Mesh).geometry}
           material={materials['Material.007']}
         />
       </group>
