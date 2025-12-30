@@ -8,8 +8,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Three.js Simple App",
-  description: "A simple Three.js application with a cube and orbit controls",
+  title: "My christmas tree",
+  description: "A customizable christmas tree",
 };
 
 export default function RootLayout({
