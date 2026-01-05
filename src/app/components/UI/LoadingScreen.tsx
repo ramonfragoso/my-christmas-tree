@@ -4,21 +4,21 @@ import { useState, useEffect } from "react";
 import { Button } from "./Button";
 
 export function LoadingScreen() {
-  const { progress, active } = useProgress();
+  const { active, item, total, loaded } = useProgress();
   const [isComplete, setIsComplete] = useState(false);
   const [isFadingOut, setIsFadingOut] = useState(false);
 
   useEffect(() => {
     // Handle completion: either when active becomes false and progress is 100,
     // or when progress reaches 100 (for cached/instant loads)
-    if ((!active && progress >= 100) || progress >= 100) {
+    if ((!active && total >= 95) || total >= 95) {
       // Small delay to ensure smooth transition
       const timer = setTimeout(() => {
         setIsComplete(true);
       }, 300);
       return () => clearTimeout(timer);
     }
-  }, [active, progress]);
+  }, [active, total]);
 
   const handleCustomizeClick = () => {
     setIsFadingOut(true);
@@ -39,16 +39,16 @@ export function LoadingScreen() {
           <>
             <div className="mb-4">
               <h2 className="text-2xl font-bold text-white text-center mb-2">
-                Loading
+                Loading 
               </h2>
               <p className="text-white/80 text-center text-lg">
-                {Math.round(Math.max(0, Math.min(100, progress)))}%
+                {Math.round(Math.max(0, Math.min(100, total)))}%
               </p>
             </div>
             <div className="w-full bg-gray-700 rounded-full h-4 overflow-hidden shadow-inner">
               <div
                 className="bg-gradient-to-r from-green-500 to-emerald-400 h-full rounded-full transition-all duration-300 ease-out shadow-lg"
-                style={{ width: `${Math.max(0, Math.min(100, progress))}%` }}
+                style={{ width: `${Math.max(0, Math.min(100, total))}%` }}
               />
             </div>
           </>
