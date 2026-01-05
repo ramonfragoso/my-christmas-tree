@@ -182,6 +182,54 @@ export const useDebugUI = () => {
     { collapsed: true }
   );
 
+  const ssaoControls = useControls(
+    "SSAO",
+    {
+      blendFunction: {
+        value: "MULTIPLY",
+        options: [
+          "SKIP",
+          "SET",
+          "ADD",
+          "ALPHA",
+          "AVERAGE",
+          "COLOR",
+          "COLOR_BURN",
+          "COLOR_DODGE",
+          "DARKEN",
+          "DIFFERENCE",
+          "DIVIDE",
+          "EXCLUSION",
+          "LIGHTEN",
+          "MULTIPLY",
+          "NEGATION",
+          "NORMAL",
+          "OVERLAY",
+          "REFLECT",
+          "SCREEN",
+          "SOFT_LIGHT",
+          "SUBTRACT",
+        ],
+      },
+      samples: { value: 30, min: 1, max: 64, step: 1 },
+      rings: { value: 4, min: 1, max: 10, step: 1 },
+      distanceThreshold: { value: 1.0, min: 0, max: 1, step: 0.01 },
+      distanceFalloff: { value: 0.0, min: 0, max: 1, step: 0.01 },
+      rangeThreshold: { value: 0.5, min: 0, max: 1, step: 0.01 },
+      rangeFalloff: { value: 0.1, min: 0, max: 1, step: 0.01 },
+      luminanceInfluence: { value: 0.9, min: 0, max: 1, step: 0.01 },
+      radius: { value: 20, min: 1, max: 100, step: 1 },
+      intensity: { value: 1.0, min: 0, max: 2, step: 0.01 },
+      bias: { value: 0.5, min: 0, max: 1, step: 0.01 },
+      fade: { value: 0.01, min: 0, max: 0.1, step: 0.001 },
+      color: "#000000",
+      distanceScaling: true,
+      depthAwareUpsampling: true,
+      resolutionScale: { value: 1.0, min: 0.1, max: 2, step: 0.1 },
+    },
+    { collapsed: true }
+  );
+
   return {
     lighting: lightingControls,
     model: modelControls,
@@ -197,5 +245,6 @@ export const useDebugUI = () => {
     setStars,
     tree: treeControls,
     setTree,
+    ssao: ssaoControls,
   };
 };

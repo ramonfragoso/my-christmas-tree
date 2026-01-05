@@ -3,7 +3,7 @@ import { Canvas } from "@react-three/fiber";
 import * as THREE from "three";
 import { WebGPURenderer } from "three/webgpu";
 import { useRef, useState, useCallback } from "react";
-import { useDebugUI } from "./hooks/useDebugUI";
+// import { useDebugUI } from "./hooks/useDebugUI";
 import { useStarsPosition } from "./hooks/useStarsPosition";
 import { Leva } from "leva";
 import { Lights } from "./components/Lights";
@@ -13,13 +13,15 @@ import { ChristmasScenery } from "./components/ChristmasScenery";
 import { Menu } from "./components/UI/Menu";
 import { Environment } from "@react-three/drei";
 import { LoadingScreen } from "./components/UI/LoadingScreen";
+// import { EffectComposer, SSAO } from "@react-three/postprocessing";
+// import { BlendFunction } from "postprocessing";
 
 export default function Home() {
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
   const treeRef = useRef<THREE.Group | null>(null);
   const [treeHeight, setTreeHeight] = useState(0);
   const [, setTreeLevelsHeight] = useState(0);
-  useDebugUI();
+  // const { ssao } = useDebugUI();
   useStarsPosition(treeRef);
 
   const handleTreeHeightChange = useCallback((height: number) => {
@@ -35,7 +37,7 @@ export default function Home() {
       <LoadingScreen />
       <Menu />
       <div className="z-50 absolute overflow-auto top-1 right-1 rounded-md max-w-[370px] max-h-full ">
-        <Leva hidden fill />
+        <Leva fill />
       </div>
 
       <Canvas
@@ -55,9 +57,29 @@ export default function Home() {
         }}
       >
         <Environment preset="night" />
+        {/* <EffectComposer>
+          <SSAO
+            blendFunction={BlendFunction[ssao.blendFunction as keyof typeof BlendFunction]}
+            samples={ssao.samples}
+            rings={ssao.rings}
+            distanceThreshold={ssao.distanceThreshold}
+            distanceFalloff={ssao.distanceFalloff}
+            rangeThreshold={ssao.rangeThreshold}
+            rangeFalloff={ssao.rangeFalloff}
+            luminanceInfluence={ssao.luminanceInfluence}
+            radius={ssao.radius}
+            intensity={ssao.intensity}
+            bias={ssao.bias}
+            fade={ssao.fade}
+            color={new THREE.Color(ssao.color)}
+            distanceScaling={ssao.distanceScaling}
+            depthAwareUpsampling={ssao.depthAwareUpsampling}
+            resolutionScale={ssao.resolutionScale}
+          />
+        </EffectComposer> */}
         <Lights />
         <CameraController treeHeight={treeHeight} />
-        <ChristmasTree 
+        <ChristmasTree
           onTreeHeightChange={handleTreeHeightChange}
           onTreeLevelsHeightChange={handleTreeLevelsHeightChange}
           treeRef={treeRef}
