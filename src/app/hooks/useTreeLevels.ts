@@ -9,7 +9,6 @@ export interface UseTreeLevelsReturn {
 }
 
 const MIN_LEVELS = 3;
-const MAX_LEVELS = 8;
 
 /**
  * Hook to manage tree levels, coordinating UI interactions with the tree levels logic
@@ -18,9 +17,7 @@ export function useTreeLevels(): UseTreeLevelsReturn {
   const { tree, setTree } = useDebugUI();
 
   const increaseLevels = useCallback(() => {
-    if (tree.levels < MAX_LEVELS) {
-      setTree({ levels: tree.levels + 1 });
-    }
+    setTree({ levels: tree.levels + 1 });
   }, [tree, setTree]);
 
   const decreaseLevels = useCallback(() => {
@@ -31,7 +28,7 @@ export function useTreeLevels(): UseTreeLevelsReturn {
 
   const setLevels = useCallback(
     (newLevels: number) => {
-      const clamped = Math.max(MIN_LEVELS, Math.min(MAX_LEVELS, newLevels));
+      const clamped = Math.max(MIN_LEVELS, newLevels);
       setTree({ levels: clamped });
     },
     [setTree]

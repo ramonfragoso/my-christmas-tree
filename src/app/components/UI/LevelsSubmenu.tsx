@@ -25,7 +25,6 @@ export function LevelsSubmenu() {
           variant="secondary"
           size="sm"
           onClick={increaseLevels}
-          disabled={levels >= 8}
           className="flex-1"
         >
           + Increase

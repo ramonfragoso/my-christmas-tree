@@ -177,7 +177,7 @@ export const useDebugUI = () => {
   const [treeControls, setTree] = useControls(
     "Tree",
     () => ({
-      levels: { value: 3, min: 3, max: 8, step: 1 },
+      levels: { value: 3, min: 3, step: 1 },
     }),
     { collapsed: true }
   );

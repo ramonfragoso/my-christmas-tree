@@ -4,15 +4,12 @@ import { useState, useEffect } from "react";
 import { Button } from "./Button";
 
 export function LoadingScreen() {
-  const { active, item, total, loaded } = useProgress();
+  const { active, total } = useProgress();
   const [isComplete, setIsComplete] = useState(false);
   const [isFadingOut, setIsFadingOut] = useState(false);
 
   useEffect(() => {
-    // Handle completion: either when active becomes false and progress is 100,
-    // or when progress reaches 100 (for cached/instant loads)
     if ((!active && total >= 95) || total >= 95) {
-      // Small delay to ensure smooth transition
       const timer = setTimeout(() => {
         setIsComplete(true);
       }, 300);

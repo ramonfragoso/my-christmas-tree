@@ -31,8 +31,11 @@ export function ChristmasTree({
   }, [externalTreeRef]);
   const { treeTexture, model, tree } = useDebugUI();
   
-  // Use levels from debug UI, clamped between 3 and 8
-  const clampedLevels = Math.max(3, Math.min(8, tree.levels));
+  // Use levels from debug UI, clamped to minimum of 3
+  const clampedLevels = Math.max(3, tree.levels);
+  
+  // Persist rotation Y values for each level index
+  const rotationsRef = useRef<Map<number, number>>(new Map());
 
   const [colorMap, heightMap, normalMap, aoMap, roughnessMap] = useLoader(
     THREE.TextureLoader,
@@ -199,47 +202,51 @@ export function ChristmasTree({
     treeTexture.flatShading,
   ]);
 
-  // Calculate level positions and scales
   const { levelConfigs, totalTreeHeight } = useMemo(() => {
     if (!treeLevelObject) return { levelConfigs: [], totalTreeHeight: 0 };
     
-    const configs: Array<{ position: [number, number, number]; scale: number }> = [];
+    const configs: Array<{ position: [number, number, number]; scale: number, rotationY: number }> = [];
     let currentY = 0;
     
-    // Get the bounding box of the tree_level object to determine its height
     const box = new THREE.Box3().setFromObject(treeLevelObject);
     const treeLevelHeight = box.max.y - box.min.y;
     
     for (let i = 0; i < clampedLevels; i++) {
       const scale = Math.pow(.85, i); 
       const levelHeight = (treeLevelHeight/2.3) * scale;
-      
-      // Position: start from bottom, each level sits on top of the previous one
-      // We need to account for the scale when positioning
       const position: [number, number, number] = [0, currentY + (levelHeight / 2), 0];
       
-      configs.push({ position, scale });
+      // Get existing rotation or generate a new one for this level index
+      if (!rotationsRef.current.has(i)) {
+        rotationsRef.current.set(i, Math.random());
+      }
+      const rotationY = rotationsRef.current.get(i)!;
       
-      // Move up for next level
+      configs.push({ position, scale, rotationY });
+      
       currentY += levelHeight;
+    }
+    
+    // Clean up rotations for levels that no longer exist
+    if (rotationsRef.current.size > clampedLevels) {
+      for (let i = clampedLevels; i < rotationsRef.current.size; i++) {
+        rotationsRef.current.delete(i);
+      }
     }
     
     return { levelConfigs: configs, totalTreeHeight: currentY };
   }, [treeLevelObject, clampedLevels]);
 
-  // Report tree height changes to parent (include trunk height from scenery)
   useEffect(() => {
     const fullHeight = totalTreeHeight + trunkHeight;
     if (onTreeHeightChange && fullHeight > 0) {
       onTreeHeightChange(fullHeight);
     }
-    // Also report just the tree levels height for star positioning
     if (onTreeLevelsHeightChange && totalTreeHeight > 0) {
       onTreeLevelsHeightChange(totalTreeHeight);
     }
   }, [totalTreeHeight, trunkHeight, onTreeHeightChange, onTreeLevelsHeightChange]);
 
-  // Auto-rotate animation
   useFrame(() => {
     if (modelRef.current && model.autoRotate) {
       modelRef.current.rotation.y += model.rotationSpeed;
@@ -251,10 +258,8 @@ export function ChristmasTree({
     return null;
   }
 
-  // Store treeLevelObject in a const to help TypeScript with type narrowing
   const treeLevel = treeLevelObject;
 
-  // Helper function to apply material to an object
   const applyMaterialToObject = (obj: THREE.Object3D) => {
     obj.traverse((child: THREE.Object3D) => {
       if (child instanceof THREE.Mesh) {
@@ -287,6 +292,7 @@ export function ChristmasTree({
             key={index}
             position={config.position}
             scale={[config.scale, config.scale, config.scale]}
+            rotation={[0, config.rotationY, 0]}
           >
             <primitive object={clonedTreeLevel} />
           </group>
