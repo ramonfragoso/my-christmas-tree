@@ -1,10 +1,12 @@
 "use client";
-import { useRef, useState, useEffect, useMemo, useCallback } from "react";
+import { useRef, useState, useEffect, useCallback } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import { useDebugUI } from "../hooks/useDebugUI";
 import { useSpheresUI, OrbType } from "../hooks/useSpheresUI";
+import { useOrbMeshes } from "../hooks/useOrbMeshes";
+import { Sphere } from "./Sphere";
 
 interface SphereData {
   position: THREE.Vector3;
@@ -21,39 +23,13 @@ export function Spheres({ treeRef }: SpheresProps) {
   const { clickSpheres } = useDebugUI();
   const { selectedOrbType } = useSpheresUI();
   
-  // Load the orbs model
-  const { nodes, materials } = useGLTF("/orbs.glb");
+  const { orbMeshes, chainMeshes } = useOrbMeshes();
   
   const [sphereDataList, setSphereDataList] = useState<SphereData[]>([]);
   const sphereDataListRef = useRef<SphereData[]>([]);
   const prevClearSpheresRef = useRef(false);
   const previewRef = useRef<THREE.Group>(null);
   const previewNormalRef = useRef<THREE.Vector3>(new THREE.Vector3());
-  
-  // Extract orb meshes (excluding chain meshes)
-  const orbMeshes = useMemo(() => {
-    const orbs: Record<string, { geometry: THREE.BufferGeometry; material: THREE.Material }> = {};
-    Object.keys(nodes).forEach((key) => {
-      const node = nodes[key as keyof typeof nodes];
-      if (node instanceof THREE.Mesh && key.startsWith("orb_") && !key.includes("chain")) {
-        let material: THREE.Material;
-        if (node.material instanceof THREE.Material) {
-          material = node.material;
-        } else if (Array.isArray(node.material) && node.material.length > 0) {
-          material = node.material[0];
-        } else {
-          // Try to get material from materials object
-          const materialName = (node.material as { name?: string })?.name || 'Material.011';
-          material = materials[materialName as keyof typeof materials] as THREE.Material || node.material as THREE.Material;
-        }
-        orbs[key] = {
-          geometry: node.geometry,
-          material: material,
-        };
-      }
-    });
-    return orbs;
-  }, [nodes, materials]);
 
   useEffect(() => {
     sphereDataListRef.current = sphereDataList;
@@ -245,37 +221,39 @@ export function Spheres({ treeRef }: SpheresProps) {
     const scaleFactor = clickSpheres.sphereSize / 0.8;
     previewMesh.scale.set(scaleFactor, scaleFactor, scaleFactor);
     previewRef.current.add(previewMesh);
-  }, [selectedOrbType, orbMeshes, clickSpheres.sphereSize]);
+
+    // Add chain meshes to preview
+    if (chainMeshes.length > 0) {
+      const chainGroup = new THREE.Group();
+      chainMeshes.forEach((chainMesh) => {
+        const chainPreviewMesh = new THREE.Mesh(chainMesh.geometry, chainMesh.material.clone());
+        chainPreviewMesh.material.transparent = true;
+        chainPreviewMesh.material.opacity = 0.5;
+        chainPreviewMesh.scale.set(scaleFactor, scaleFactor, scaleFactor);
+        chainGroup.add(chainPreviewMesh);
+      });
+      // Position chain at the top of the orb (along the normal)
+      // The chain should be positioned at sphere center + normal * radius
+      // Since previewRef position is already at offsetPosition, we need to add another radius along normal
+      chainGroup.position.copy(previewNormalRef.current.clone().multiplyScalar(clickSpheres.sphereSize));
+      previewRef.current.add(chainGroup);
+    }
+  }, [selectedOrbType, orbMeshes, chainMeshes, clickSpheres.sphereSize]);
 
   // Always render placed orbs, regardless of placement mode
   return (
     <>
-      {sphereDataList.map((data, index) => {
-        if (!data.orbType || !orbMeshes[data.orbType]) {
-          return null;
-        }
-
-        // Calculate offset position: move orb center outward by radius along normal
-        const offsetPosition = data.position.clone().add(
-          data.normal.clone().multiplyScalar(clickSpheres.sphereSize)
-        );
-        
-        const orbMesh = orbMeshes[data.orbType];
-        // Scale: original orb scale is 0.339, so to get sphereSize radius, scale by sphereSize / 0.8
-        const scaleFactor = clickSpheres.sphereSize / 0.8;
-        
-        return (
-          <group key={index} position={offsetPosition}>
-            <mesh
-              geometry={orbMesh.geometry}
-              material={orbMesh.material}
-              scale={[scaleFactor, scaleFactor, scaleFactor]}
-              castShadow
-              receiveShadow
-            />
-          </group>
-        );
-      })}
+      {sphereDataList.map((data, index) => (
+        <Sphere
+          key={index}
+          orbType={data.orbType}
+          position={data.position}
+          normal={data.normal}
+          sphereSize={clickSpheres.sphereSize}
+          orbMeshes={orbMeshes}
+          chainMeshes={chainMeshes}
+        />
+      ))}
       
       <group ref={previewRef} visible={false} raycast={() => {}} />
     </>
