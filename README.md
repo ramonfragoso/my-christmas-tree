@@ -1,68 +1,32 @@
-# Three.js Simple Project
+# My christmas tree
 
-A minimal Three.js application built with Next.js 15, React 19, and TypeScript. This project features a simple cube that you can rotate around using orbit controls.
+A customizable Christmas tree built with Next.js, React Three Fiber, WebGPU (with a WebGL fallback) and Rapier physics. Add or remove levels, pick a star and place orbs on the tree, in a cozy room with a fireplace and moonlight through the window.
 
-## Features
-
-- 🎮 Interactive cube with orbit controls (rotate, zoom, pan)
-- 🎛️ Leva debug panel (ready for customization)
-- 🎨 Modern styling with Tailwind CSS
-- ⚡ Fast development with Next.js 15 and Turbopack
-- 🔧 TypeScript support with proper Three.js types
-- 🎪 Same canvas configuration as the full threejs-game project
-
-## Getting Started
-
-### Development
+## Getting started
 
 ```bash
+npm install
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) to view the project in your browser.
+Open [http://localhost:3000](http://localhost:3000). The `/sphere` page is the Orb Lab, a physics playground for orbs hanging from a chain.
 
-### Build
+## Tuning and debugging
 
-```bash
-npm run build
-npm start
-```
+Under `npm run dev` the Leva panel in the top-right corner holds every tuning slider (lighting, foliage, glass, fire, orbs, bloom, ambient occlusion) and a **Debug** toggle that shows light helpers and the GPU time per frame. Values saved from the **Tuning** folder are written to `public/tuning.json`. The panel is hidden in production.
 
-## Project Structure
+## Scripts
 
-```
-src/
-├── app/
-│   ├── components/          # Ready for future components
-│   ├── constants/          # Ready for constants
-│   ├── hooks/
-│   │   └── useDebugUI.ts   # Empty debug UI hook
-│   ├── utils/              # Ready for utilities
-│   ├── globals.css         # Global styles
-│   ├── layout.tsx          # App layout
-│   └── page.tsx            # Main page with cube
-├── types/
-│   └── glsl.d.ts           # GLSL type definitions
-└── ...
-```
+| Script                                          | What it does                                       |
+| ----------------------------------------------- | -------------------------------------------------- |
+| `npm run dev`                                   | Start the dev server                               |
+| `npm run build`                                 | Build for production                               |
+| `npm run check`                                 | Type check, lint and check formatting              |
+| `npm run format`                                | Fix lint issues and format every file              |
+| `npm run models:compress -- <in.glb> <out.glb>` | Compress a model (KTX2 textures, meshopt geometry) |
 
-## Controls
+## Project docs
 
-- **Mouse**: Rotate the camera around the cube
-- **Mouse Wheel**: Zoom in/out
-- **Right Click + Drag**: Pan the camera
-
-## Debug Panel
-
-The project includes an empty Leva debug panel in the top-right corner, ready for you to add your custom controls in `src/app/hooks/useDebugUI.ts`.
-
-## Technologies
-
-- **Next.js 15** - React framework with App Router
-- **React 19** - UI library
-- **Three.js** - 3D graphics library
-- **@react-three/fiber** - React renderer for Three.js
-- **@react-three/drei** - Useful helpers for React Three Fiber
-- **Leva** - Debug UI controls
-- **TypeScript** - Type safety
-- **Tailwind CSS** - Utility-first CSS framework
+- [`CONTEXT.md`](./CONTEXT.md): the glossary of project terms
+- [`CLAUDE.md`](./CLAUDE.md): architecture, conventions and constraints
+- [`docs/adr`](./docs/adr): architecture decisions

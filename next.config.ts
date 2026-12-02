@@ -1,16 +1,5 @@
-import type { NextConfig } from "next";
+import type { NextConfig } from "next"
 
-const nextConfig: NextConfig = {
-  experimental: {
-    turbo: {
-      rules: {
-        "*.{glsl,vs,fs,vert,frag}": {
-          loaders: ["raw-loader"],
-          as: "*.js",
-        },
-      },
-    },
-  },
-};
+const nextConfig: NextConfig = {}
 
-export default nextConfig;
+export default nextConfig
