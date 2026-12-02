@@ -1,17 +1,23 @@
 import { Environment } from "@react-three/drei"
 import type { Vector3Tuple } from "three"
-import { TreeCamera } from "@/camera/TreeCamera"
+import { Physics } from "@react-three/rapier"
+import { Balls } from "@/balls/Balls"
 import { GpuTime } from "@/debug/GpuTime"
+import { useDebugMode } from "@/debug/useDebugMode"
 import { Lights } from "@/lights/Lights"
 import { LoadingBoundary } from "@/loading/LoadingBoundary"
 import { WarmUp } from "@/loading/WarmUp"
+import { Player } from "@/player/Player"
 import { PostProcessing } from "@/postprocessing/PostProcessing"
+import { FloorCollider } from "@/room/FloorCollider"
 import { Room } from "@/room/Room"
 import { Star } from "@/stars/Star"
+import { ThrowPath } from "@/throwing/ThrowPath"
 import { Tree } from "@/tree/Tree"
 import { useTuningPersistence } from "@/tuning/useTuningPersistence"
 import { PIXEL_RATIO, SOFT_SHADOWS } from "./canvasSettings"
 import { NoGraphicsMessage } from "./NoGraphicsMessage"
+import { GRAVITY, PHYSICS_STEP_PRIORITY, PHYSICS_TIME_STEP } from "./physicsSettings"
 import { TuningPanel } from "./TuningPanel"
 import { WebGPUCanvas } from "./WebGPUCanvas"
 
@@ -19,7 +25,7 @@ const INITIAL_CAMERA_POSITION: Vector3Tuple = [5, 5, 5]
 
 const INITIAL_CAMERA = {
   position: INITIAL_CAMERA_POSITION,
-  fov: 45,
+  fov: 60,
   near: 0.1,
   far: 500,
 }
@@ -46,15 +52,27 @@ export function World() {
 
 function Scene() {
   useTuningPersistence()
+  const debugMode = useDebugMode()
 
   return (
     <>
       <Environment preset={NIGHT_SKY} />
       <Lights />
-      <TreeCamera />
       <Tree />
       <Star />
       <Room />
+      <Physics
+        debug={debugMode}
+        timeStep={PHYSICS_TIME_STEP}
+        gravity={GRAVITY}
+        colliders={false}
+        updatePriority={PHYSICS_STEP_PRIORITY}
+      >
+        <FloorCollider />
+        <Player />
+        <Balls />
+        <ThrowPath />
+      </Physics>
       <PostProcessing />
       <WarmUp />
       <GpuTime />

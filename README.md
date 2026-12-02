@@ -1,6 +1,6 @@
 # My christmas tree
 
-A customizable Christmas tree built with Next.js, React Three Fiber, WebGPU (with a WebGL fallback) and Rapier physics. Add or remove levels, pick a star and place orbs on the tree, in a cozy room with a fireplace and moonlight through the window.
+A customizable Christmas tree built with Next.js, React Three Fiber, WebGPU (with a WebGL fallback) and Rapier physics. Add or remove levels, pick a star and place orbs on the tree, on a wide moonlit floor.
 
 ## Getting started
 
@@ -11,9 +11,17 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000). The `/sphere` page is the Orb Lab, a physics playground for orbs hanging from a chain.
 
+## Controls
+
+| Action       | Keyboard and mouse                                   | Gamepad     |
+| ------------ | ---------------------------------------------------- | ----------- |
+| Walk         | WASD or arrow keys                                   | Left stick  |
+| Look around  | Click the canvas, then move the mouse (Esc frees it) | Right stick |
+| Place an orb | Choose it under Spheres, then click the tree         |             |
+
 ## Tuning and debugging
 
-Under `npm run dev` the Leva panel in the top-right corner holds every tuning slider (lighting, foliage, glass, fire, orbs, bloom, ambient occlusion) and a **Debug** toggle that shows light helpers and the GPU time per frame. Values saved from the **Tuning** folder are written to `public/tuning.json`. The panel is hidden in production.
+Under `npm run dev` the Leva panel in the top-right corner holds every tuning slider (lighting, foliage, orbs, bloom, ambient occlusion) and a **Debug** toggle that shows light helpers and the GPU time per frame. Values saved from the **Tuning** folder are written to `public/tuning.json`. The panel is hidden in production.
 
 ## Scripts
 

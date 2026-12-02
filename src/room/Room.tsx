@@ -1,11 +1,9 @@
 import { useMemo } from "react"
 import { partOf } from "@/models/modelPart"
 import { useModel } from "@/models/useModel"
-import { Fireplace } from "./Fireplace"
-import { Painting } from "./Painting"
+import { Floor } from "./Floor"
 import { RoofShadow } from "./RoofShadow"
 import { ROOM_MODEL, ROOM_PARTS } from "./roomModels"
-import { WindowGlass } from "./WindowGlass"
 
 export function Room() {
   const { nodes } = useModel(ROOM_MODEL)
@@ -16,9 +14,7 @@ export function Room() {
 
   return (
     <group name="room">
-      <Fireplace />
-      <WindowGlass />
-      <Painting />
+      <Floor />
       <RoofShadow />
       {parts.map(({ name, geometry, material }) => (
         <mesh

@@ -1,6 +1,6 @@
 # My christmas tree
 
-A Christmas Tree customizer built with Next.js 15, React 19, React Three Fiber, WebGPU and Rapier physics. The viewer adds or removes Levels, picks a Star and places Orbs on the Tree, inside a Room with a Fireplace, a Painting and Moonlight through the window. The `/sphere` page is the Orb Lab, where Orbs hang from a Chain under physics.
+A Christmas Tree customizer built with Next.js 15, React 19, React Three Fiber, WebGPU and Rapier physics. The viewer adds or removes Levels, picks a Star and places Orbs on the Tree, on a wide Floor under Moonlight, where a capsule Player Walks with a third-person Follow Camera, on keyboard and mouse or gamepad. The `/sphere` page is the Orb Lab, where Orbs hang from a Chain under physics.
 
 The project follows the patterns of its sibling project 6AM (`/home/ramon/6AM`): same libraries and versions, feature folders, Leva Tuning with saved defaults, the WebGPU canvas with a WebGL fallback, the counted Loading Screen with Warm-up, TSL post-processing and the same lint and format rules. When adding something 6AM already solved, look there first.
 
@@ -20,26 +20,30 @@ There is no test suite yet.
 
 Code is organized by feature, not by kind of file. `src/app` holds only routing.
 
-| Folder               | Holds                                                                                                                    |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `src/app`            | `layout.tsx`, `page.tsx` (server component: lists the assets, renders `Customizer`), `sphere/page.tsx`, the tuning API   |
-| `src/world`          | `Customizer` (client boundary: Loading Screen, Menu, lazy `World`), `World` (canvas and scene), `WebGPUCanvas`, Leva     |
-| `src/loading`        | The Loading Screen: the asset list, counted downloads, `LoadingBoundary`, the Warm-up that compiles the scene in batches |
-| `src/models`         | `useModel` (KTX2 and meshopt ready, reuses the counted downloads), `useModelPart`, `partOf`/`nodeOf`                     |
-| `src/tree`           | The Tree: Levels (`levelCount` store, `stackLevels`), Foliage material, Tree height for the camera, Leva Tree, Foliage   |
-| `src/stars`          | The Star: the four kinds, the chosen Star store, the spinning Star and `starSpot` (height, measured from the top Level)  |
-| `src/orbs`           | Orbs: kinds, the Placing stores, aiming at Levels, the Preview, placed Orbs, spacing rules, Leva Orbs                    |
-| `src/orbLab`         | The Orb Lab: an Orb hanging from its Chain with rope joints under Rapier, Leva Orb Lab                                   |
-| `src/room`           | The Room: its parts, Fireplace and Flames, Painting, Window Glass, Roof Shadow, Leva Fire and Window Glass               |
-| `src/lights`         | Moonlight, Fire, Ember and Fill Lights, their sway, Leva Lighting                                                        |
-| `src/camera`         | The Tree Camera: framing the Tree's height, easing on Level changes, orbit limits                                        |
-| `src/menu`           | The Menu and its submenus (Levels, Spheres, Star), `Button`                                                              |
-| `src/postprocessing` | WebGPU `RenderPipeline`: Bloom and ambient occlusion (GTAO), both off by default                                         |
-| `src/tuning`         | `useTuningControls` (Leva with saved defaults), Save/Revert buttons, `public/tuning.json`, `fallbackTuning.json`         |
-| `src/debug`          | `IN_DEVELOPMENT`, the Debug toggle, the `slider` helper for Leva, the GPU time readout                                   |
-| `src/events`         | `eventChannel` (emit/listen) and `valueStore` (a value with `get`, `set` and a `use` hook)                               |
-| `tools/models`       | `compress-model.mjs` (`npm run models:compress`)                                                                         |
-| `tools/browser`      | `launch-chrome.sh` and `drive.mjs`: a WebGPU-capable Chrome driven over CDP, for checking anything visual                |
+| Folder               | Holds                                                                                                                                   |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/app`            | `layout.tsx`, `page.tsx` (server component: lists the assets, renders `Customizer`), `sphere/page.tsx`, the tuning API                  |
+| `src/world`          | `Customizer` (client boundary: Loading Screen, Menu, lazy `World`), `World` (canvas and scene), `WebGPUCanvas`, Leva                    |
+| `src/loading`        | The Loading Screen: the asset list, counted downloads, `LoadingBoundary`, the Warm-up that compiles the scene in batches                |
+| `src/models`         | `useModel` (KTX2 and meshopt ready, reuses the counted downloads), `useModelPart`, `partOf`/`nodeOf`                                    |
+| `src/tree`           | The Tree: Levels (`levelCount` store, `stackLevels`), Foliage material, Leva Tree, Foliage                                              |
+| `src/stars`          | The Star: the four kinds, the chosen Star store, the spinning Star and `starSpot` (height, measured from the top Level)                 |
+| `src/orbs`           | Orbs: kinds, the Placing stores, aiming at Levels, the Preview, placed Orbs, spacing rules, Leva Orbs                                   |
+| `src/orbLab`         | The Orb Lab: an Orb hanging from its Chain with rope joints under Rapier, Leva Orb Lab                                                  |
+| `src/room`           | The Room: the mat and Trunk, the instanced Floor grid, Roof Shadow, the Floor's collider (`FloorCollider`, one box over the whole grid) |
+| `src/lights`         | Moonlight, Fire, Ember and Fill Lights, their sway, Leva Lighting                                                                       |
+| `src/camera`         | The Follow Camera: its orbit position behind the Player (`followPosition`), Leva Camera                                                 |
+| `src/player`         | The Player: Rapier capsule, Walk and Look (`usePlayerControls`, `useLookControls`), the orbit view, pointer lock, respawn, Leva Player  |
+| `src/input`          | Copied from 6AM: `readGamepad` (both sticks, triggers, buttons by position), `InputAxis`/`readAxis`, `useHeldKeys`, pointer lock        |
+| `src/balls`          | The Balls: random physics spheres, Grab (`useBallGrabbing`, `ballHold`), the prompt for the Grab and Aim buttons                        |
+| `src/throwing`       | Aim and Throw: `aimState`, Leva Aim, `useBallThrowing`, the Throw Path, Crosshair and Throw Bar                                         |
+| `src/menu`           | The Menu and its submenus (Levels, Spheres, Star), `Button`                                                                             |
+| `src/postprocessing` | WebGPU `RenderPipeline`: Bloom and ambient occlusion (GTAO), both off by default                                                        |
+| `src/tuning`         | `useTuningControls` (Leva with saved defaults), Save/Revert buttons, `public/tuning.json`, `fallbackTuning.json`                        |
+| `src/debug`          | `IN_DEVELOPMENT`, the Debug toggle, the `slider` helper for Leva, the GPU time readout                                                  |
+| `src/events`         | `eventChannel` (emit/listen) and `valueStore` (a value with `get`, `set` and a `use` hook)                                              |
+| `tools/models`       | `compress-model.mjs` (`npm run models:compress`)                                                                                        |
+| `tools/browser`      | `launch-chrome.sh` and `drive.mjs`: a WebGPU-capable Chrome driven over CDP, for checking anything visual                               |
 
 New features get their own folder (for example `src/snow` or `src/gifts`) with their components and hooks together.
 
@@ -60,7 +64,7 @@ New features get their own folder (for example `src/snow` or `src/gifts`) with t
 ## Models
 
 - Models live in `public/models`, textures in `public/textures`. Load Models with `useModel(url)` (never drei's `useGLTF`, which would bypass the counted downloads) and take meshes with `partOf(nodes, url, name)` or `useModelPart`, which throw a clear error when a node is missing.
-- Parts are drawn by their geometry alone, so a node's own transform is ignored unless the code applies it (the Painting copies its nodes' position, quaternion and scale).
+- Parts are drawn by their geometry alone, so a node's own transform is ignored unless the code applies it.
 - **Compression**: `npm run models:compress -- <in.glb> <out.glb>` dedups and prunes, encodes textures to KTX2 with the `ktx` CLI (ETC1S for color and data, UASTC for normal maps, mipmaps, sizes rounded up to a multiple of 4, which WebGPU requires for block-compressed textures), and compresses geometry with meshopt. It quantizes only normals and tangents: quantized positions move a dequantize transform into the node, which the parts would ignore. Encodes are cached in `node_modules/.cache/compress-model`. The first time a Model with textures is compressed it copies three's basis transcoder into `public/basis`, which `useModel` needs for KTX2. The Models are not compressed yet (about 66 MB, `christmas_scenery.glb` alone 44 MB); the painting goes from 827 KB to 158 KB with about 2 % brightness change. Check every compressed Model in the browser before replacing the original.
 
 ## Rendering
@@ -73,10 +77,10 @@ New features get their own folder (for example `src/snow` or `src/gifts`) with t
 
 ## Performance
 
-- **Never re-create meshes or materials on a tuning change.** Keep object counts stable and update uniforms and material properties in place (`material.setValues`, `color.set`), as the Foliage, Window Glass and Flames do. A new material compiles a new pipeline, which stalls WebGPU.
+- **Never re-create meshes or materials on a tuning change.** Keep object counts stable and update uniforms and material properties in place (`material.setValues`, `color.set`), as the Foliage does. A new material compiles a new pipeline, which stalls WebGPU.
 - Level copies are made once per place in the stack and reused when Levels are removed and added back; they share one geometry and the one Foliage material.
-- Apply physical material values in their declared order: `reflectivity` is a setter that overwrites `ior`, so the later one wins (both the Foliage and the Window Glass end up with the `ior` their `reflectivity` gives, as in the first version).
-- The Window Glass uses transmission, which renders the scene a second time. Prefer alpha blending for new glass.
+- Apply physical material values in their declared order: `reflectivity` is a setter that overwrites `ior`, so the later one wins (the Foliage ends up with the `ior` its `reflectivity` gives, as in the first version).
+- Avoid transmission on materials: it renders the scene a second time. Prefer alpha blending for glass.
 - **Lights**: every light is compiled into every lit shader, so adding or removing a light recompiles the scene. Keep the light count fixed and change intensity instead.
 - Allocate vectors and matrices once (`useMemo`, refs, module scratch objects), never per frame.
 
@@ -108,7 +112,9 @@ Prettier (no semicolons, 100 columns) plus ESLint. The Claude Code hook `.claude
 - Leva must stay at 0.10.1 or later: in 0.10.0, slider hints crash the panel.
 - `world/identitySwizzle.ts` drops the `swizzle: "rgba"` that three r186 puts on every WebGPU texture view, which pre-151 Chromium builds reject. Remove it once three stops sending it.
 - R3F 9.8 logs "THREE.Clock: This module has been deprecated"; it is R3F's, not ours.
-- The main page has no `<Physics>`: placed Orbs are static meshes. The physics Orb with its Chain (`HangingOrb`) needs `<Physics>` and lives in the Orb Lab until it works on the Tree (the Tree has no colliders yet, so a dynamic Orb would fall through it).
+- **Physics**: `World` wraps the Floor's collider and the Player in Rapier's `<Physics>` (60 Hz fixed step at `PHYSICS_STEP_PRIORITY`, interpolated). Input is read at `READ_INPUT_PRIORITY`, before the step; the Follow Camera runs at the default priority 0, after it, so it sees interpolated positions. Only the Floor and the Player have colliders: the Tree, Star and placed Orbs are not physical. Positive `useFrame` priorities take over rendering; only post-processing uses one.
+- Placed Orbs are static meshes. The physics Orb with its Chain (`HangingOrb`) lives in the Orb Lab until it works on the Tree (the Tree has no colliders yet, so a dynamic Orb would fall through it).
+- **Input** works like 6AM: never branch on the device per action; describe each control as an `InputAxis` (keys plus a gamepad reader) and read it with `readAxis`. Gamepads are polled with `readGamepad()` inside `useFrame` and only appear after a button press with the page open. The pointer locks on a canvas click only while no Orb kind is chosen (`canLockPointer`), and choosing one frees it, so Placing still clicks where the cursor is.
 
 ## Verifying changes
 
@@ -117,7 +123,8 @@ Prettier (no semicolons, 100 columns) plus ESLint. The Claude Code hook `.claude
    - `tools/browser/launch-chrome.sh [port]` (run it in the background) opens Chrome 155 with WebGPU flags, a separate profile and remote debugging on port 9333, placed off-screen.
    - `node --experimental-websocket tools/browser/drive.mjs 9333 steps.json` runs a JSON list of steps: `{"op":"viewport","width":1600,"height":900}`, `{"op":"goto","url":"http://localhost:3000/"}`, `{"op":"waitFor","expr":"…"}`, `{"op":"eval","expr":"…"}`, `{"op":"move","x":800,"y":450}`, `{"op":"wait","ms":1000}`, `{"op":"shot","path":"/abs/path.png"}` and `{"op":"logs"}` (console messages and exceptions since the last `logs`). Read the screenshots to check them.
    - Wait for the Loading Screen with `{"op":"waitFor","expr":"[...document.querySelectorAll('button')].some(b => b.textContent.includes('Customize Tree'))"}` and click it from an `eval`.
-   - Click the canvas with a DOM event from an `eval` (`canvas.dispatchEvent(new MouseEvent('click', {clientX, clientY, bubbles: true}))`), not a CDP mouse press: while a CDP button is held, the real cursor sends stray pointer moves that spin the Tree Camera.
+   - Click the canvas with a DOM event from an `eval` (`canvas.dispatchEvent(new MouseEvent('click', {clientX, clientY, bubbles: true}))`), not a CDP mouse press: while a CDP button is held, the real cursor sends stray pointer moves that spin the Follow Camera.
+   - Walk by dispatching keys from an `eval` (`window.dispatchEvent(new KeyboardEvent('keydown', {code: 'KeyW'}))`, then `keyup`). Fake a gamepad by replacing `navigator.getGamepads` with a function returning `[{id, connected: true, mapping: 'standard', axes: [leftX, leftY, rightX, rightY], buttons}]` (stick y is negative up).
    - Leva inputs have the path as id: `document.getElementById('Bloom.enabled').click()`.
    - The lights sway, so compare brightness over several frames, not one.
    - After a WebGPU validation error or a lost device (`A valid external Instance reference no longer exists`) the Chrome GPU process can stay broken even for WebGL. Restart that Chrome before trusting more results.
