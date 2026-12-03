@@ -6,13 +6,19 @@ export function useJumpTuning() {
     "Jump",
     {
       maxJumpHeight: slider(2, 0.2, 6, 0.05, "Meters the feet rise while Jump is held"),
-      minJumpHeight: slider(0.6, 0.1, 4, 0.05, "Meters the feet rise on a tap of Jump"),
+      minJumpHeight: slider(
+        0.6,
+        0.1,
+        4,
+        0.05,
+        "Meters the feet rise on a tap of Jump; after letting go the Player always coasts up about this much more",
+      ),
       timeToPeak: slider(
         0.38,
         0.1,
         1.5,
         0.01,
-        "Seconds from take-off to the top of a held Jump; sets the rising gravity and launch speed",
+        "Seconds from take-off to the top of a held Jump; with the two heights it sets the launch speed, how long holding keeps the Player rising, and the gravity it coasts under",
       ),
       peakHangSpeed: slider(
         1.5,

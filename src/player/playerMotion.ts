@@ -1,13 +1,7 @@
 import type { RapierRigidBody } from "@react-three/rapier"
 import { Vector3 } from "three"
 import { type ButtonPress, takePress } from "@/input/inputButton"
-import {
-  type ArcPhase,
-  cutGravityFor,
-  gravityNow,
-  type JumpArc,
-  liftSpeedFor,
-} from "@/jump/jumpArc"
+import { type ArcPhase, gravityNow, type JumpArc, liftSpeedFor } from "@/jump/jumpArc"
 import type { JumpTuning } from "@/jump/useJumpTuning"
 import { ledgeFound, ledgeTrace, type LedgeRays, probeLedge } from "@/ledges/ledgeProbe"
 import type { LedgeTuning } from "@/ledges/useLedgeTuning"
@@ -49,7 +43,7 @@ export type PlayerMotion = {
   mayCoyote: boolean
   jumpBufferedAt: number
   phase: ArcPhase
-  cutGravity: number
+  thrustLeft: number
   hanging: boolean
   hangOutward: Vector3
   hangShift: Vector3
@@ -99,7 +93,7 @@ export function createPlayerMotion(): PlayerMotion {
     mayCoyote: false,
     jumpBufferedAt: NEVER,
     phase: "none",
-    cutGravity: 0,
+    thrustLeft: 0,
     hanging: false,
     hangOutward: new Vector3(),
     hangShift: new Vector3(),
@@ -129,7 +123,7 @@ export function stepPlayerMotion(
     letGo(motion)
   }
   jumpIfAsked(motion, input, tuning)
-  if (motion.phase === "held" && !input.jump.held) cutJump(motion, tuning)
+  if (motion.phase === "held" && !input.jump.held) coast(motion)
 
   if (motion.hanging) {
     desired.copy(motion.hangShift)
@@ -161,6 +155,7 @@ function jumpIfAsked(motion: PlayerMotion, input: MotionInput, tuning: MotionTun
   if (motion.hanging) letGo(motion)
   motion.velocity.y = tuning.arc.launchSpeed
   motion.phase = "held"
+  motion.thrustLeft = tuning.arc.thrustTime
   motion.jumpBufferedAt = NEVER
   motion.mayCoyote = false
   motion.grounded = false
@@ -168,18 +163,21 @@ function jumpIfAsked(motion: PlayerMotion, input: MotionInput, tuning: MotionTun
   motion.highest = feet.y
 }
 
-function cutJump(motion: PlayerMotion, tuning: MotionTuning) {
-  const risen = feet.y - motion.takeoffHeight
-  motion.phase = "cut"
-  motion.cutGravity = cutGravityFor(tuning.arc, tuning.jump, motion.velocity.y, risen)
+function coast(motion: PlayerMotion) {
+  motion.phase = "coast"
+  motion.thrustLeft = 0
 }
 
 function fallFor(motion: PlayerMotion, tuning: MotionTuning, seconds: number) {
+  const thrusting = Math.min(motion.thrustLeft, seconds)
+  motion.thrustLeft -= thrusting
+  const thrustRise = motion.velocity.y * thrusting
+  const falling = seconds - thrusting
   const before = motion.velocity.y
-  const gravity = gravityNow(tuning.arc, tuning.jump, motion.phase, before, motion.cutGravity)
-  const after = Math.max(before - gravity * seconds, -tuning.jump.maxFallSpeed)
+  const gravity = gravityNow(tuning.arc, tuning.jump, motion.phase, before)
+  const after = Math.max(before - gravity * falling, -tuning.jump.maxFallSpeed)
   motion.velocity.y = after
-  return ((before + after) / 2) * seconds
+  return thrustRise + ((before + after) / 2) * falling
 }
 
 function bumpIntoObstacles(motion: PlayerMotion, controller: CharacterController) {
@@ -188,7 +186,10 @@ function bumpIntoObstacles(motion: PlayerMotion, controller: CharacterController
     const collision = controller.computedCollision(index)
     if (!collision) continue
     const normal = collision.normal1
-    if (normal.y < CEILING && motion.velocity.y > 0) motion.velocity.y = 0
+    if (normal.y < CEILING && motion.velocity.y > 0) {
+      motion.velocity.y = 0
+      motion.thrustLeft = 0
+    }
     if (Math.abs(normal.y) >= WALL) continue
     wallNormal.set(normal.x, 0, normal.z).normalize()
     const into = motion.velocity.x * wallNormal.x + motion.velocity.z * wallNormal.z
@@ -214,7 +215,7 @@ function followGround(motion: PlayerMotion, touchingGround: boolean) {
 }
 
 function land(motion: PlayerMotion) {
-  if (motion.phase === "held" || motion.phase === "cut") {
+  if (motion.phase === "held" || motion.phase === "coast") {
     motion.lastJumpPeak = motion.highest - motion.takeoffHeight
   }
   motion.mayCoyote = false
@@ -264,6 +265,7 @@ function assistOntoLedge(motion: PlayerMotion, tuning: MotionTuning, height: num
   if (motion.velocity.y >= lift) return
   motion.velocity.y = lift
   motion.phase = "assist"
+  motion.thrustLeft = 0
   motion.mayCoyote = false
   const toward = motion.velocity.x * heading.x + motion.velocity.z * heading.z
   if (toward >= ONTO_LEDGE_SPEED) return
@@ -274,6 +276,7 @@ function assistOntoLedge(motion: PlayerMotion, tuning: MotionTuning, height: num
 function grabLedge(motion: PlayerMotion, tuning: MotionTuning, height: number) {
   motion.hanging = true
   motion.phase = "none"
+  motion.thrustLeft = 0
   motion.mayCoyote = false
   motion.velocity.set(0, 0, 0)
   motion.hangOutward.copy(ledgeFound.wallNormal)
@@ -303,6 +306,7 @@ function respawn(motion: PlayerMotion, body: RapierRigidBody, spawn: Vector3) {
   motion.velocity.set(0, 0, 0)
   motion.hanging = false
   motion.phase = "none"
+  motion.thrustLeft = 0
   motion.grounded = false
   motion.mayCoyote = false
 }
