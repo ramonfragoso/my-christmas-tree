@@ -6,7 +6,7 @@ import {
   useRapier,
 } from "@react-three/rapier"
 import { useEffect, useMemo, useRef } from "react"
-import { MathUtils, type Object3D, Vector3, type Vector3Tuple } from "three"
+import { MathUtils, type Object3D, Vector3 } from "three"
 import { useFollowCamera } from "@/camera/useFollowCamera"
 import { jumpArcOf } from "@/jump/jumpArc"
 import { useJumpTuning } from "@/jump/useJumpTuning"
@@ -23,6 +23,7 @@ import {
   type MotionInput,
   stepPlayerMotion,
 } from "./playerMotion"
+import { holdPlayer, playerSpawn } from "./playerSpawn"
 import { playerSpot } from "./playerSpot"
 import { usePlayerControls } from "./usePlayerControls"
 import { usePlayerTuning } from "./usePlayerTuning"
@@ -36,12 +37,10 @@ const STAIR_LANDING_WIDTH = 0.2
 
 const STEPS_ONTO_BALLS = false
 
-type Spawn = { feet: Vector3Tuple; yaw: number; elevation: number }
-
-export function usePlayerMovement(spawn: Spawn) {
+export function usePlayerMovement() {
   const body = useRef<RapierRigidBody>(null)
   const lookTarget = useRef<Object3D>(null!)
-  const view = useRef(createOrbitView(spawn.yaw, spawn.elevation))
+  const view = useRef(createOrbitView(playerSpawn.yaw, playerSpawn.elevation))
   const controller = useRef<CharacterController | null>(null)
   const { world, rapier } = useRapier()
   const readControls = usePlayerControls()
@@ -52,7 +51,6 @@ export function usePlayerMovement(spawn: Spawn) {
   const aim = useAimTuning()
   const arc = useMemo(() => jumpArcOf(jump), [jump])
   const motion = useMemo(createPlayerMotion, [])
-  const spawnPoint = useMemo(() => new Vector3(...spawn.feet), [spawn.feet])
   const rays = useMemo<LedgeRays>(
     () => ({
       down: createSceneRay(rapier),
@@ -104,6 +102,7 @@ export function usePlayerMovement(spawn: Spawn) {
     const player = body.current
     const characterController = controller.current
     if (!player || !characterController) return
+    if (holdPlayer(player, motion, view.current, input.jump)) return
     configureOnce(characterController, walk)
     stepPlayerMotion(
       motion,
@@ -122,7 +121,7 @@ export function usePlayerMovement(spawn: Spawn) {
         rays,
       },
       physicsWorld.timestep,
-      spawnPoint,
+      playerSpawn.feet,
     )
   })
 
