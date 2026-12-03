@@ -2,6 +2,7 @@ import { useFrame, useThree } from "@react-three/fiber"
 import { type RefObject, useMemo } from "react"
 import { MathUtils, type Object3D, type PerspectiveCamera, Vector3 } from "three"
 import type { OrbitView } from "@/player/orbitView"
+import { isPlayerFrozen } from "@/player/playerSpawn"
 import { playerSpot } from "@/player/playerSpot"
 import { aimState } from "@/throwing/aimState"
 import { useAimTuning } from "@/throwing/useAimTuning"
@@ -25,6 +26,7 @@ export function useFollowCamera(lookTarget: RefObject<Object3D>, view: RefObject
   )
 
   useFrame((_, delta) => {
+    if (isPlayerFrozen()) return
     const blend = MathUtils.smoothstep(aimState.blend, 0, 1)
     lookTarget.current.getWorldPosition(live)
     footing.onSomething = playerSpot.grounded || playerSpot.hanging

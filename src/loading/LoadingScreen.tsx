@@ -1,8 +1,13 @@
-import { Button } from "@/menu/Button"
+import type { ReactNode } from "react"
 import type { SceneAsset } from "./downloads"
 import { useLoadingScreen } from "./useLoadingScreen"
 
-export function LoadingScreen({ assets }: { assets: readonly SceneAsset[] }) {
+type LoadingScreenProps = {
+  assets: readonly SceneAsset[]
+  children: (dismiss: () => void) => ReactNode
+}
+
+export function LoadingScreen({ assets, children }: LoadingScreenProps) {
   const { percent, fill, ready, dismissed, dismiss } = useLoadingScreen(assets)
 
   if (dismissed) return null
@@ -12,12 +17,7 @@ export function LoadingScreen({ assets }: { assets: readonly SceneAsset[] }) {
       <div className="w-full max-w-md px-8">
         {ready ? (
           <div className="animate-fade-in flex flex-col items-center gap-6">
-            <div className="text-center">
-              <h2 className="mb-2 text-3xl font-bold text-white">Ready to Customize!</h2>
-            </div>
-            <Button variant="primary" size="lg" onClick={dismiss} className="min-w-[200px]">
-              Customize Tree
-            </Button>
+            {children(dismiss)}
           </div>
         ) : (
           <div role="progressbar" aria-label="Loading">

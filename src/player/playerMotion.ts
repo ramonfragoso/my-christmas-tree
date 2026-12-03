@@ -300,7 +300,7 @@ function letGo(motion: PlayerMotion) {
   motion.hangShift.set(0, 0, 0)
 }
 
-function respawn(motion: PlayerMotion, body: RapierRigidBody, spawn: Vector3) {
+export function respawn(motion: PlayerMotion, body: RapierRigidBody, spawn: Vector3) {
   body.setTranslation(spawn, WAKE_UP)
   body.setNextKinematicTranslation(spawn)
   motion.velocity.set(0, 0, 0)
