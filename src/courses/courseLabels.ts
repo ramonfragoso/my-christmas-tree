@@ -1,5 +1,5 @@
 import { BufferAttribute, BufferGeometry, CanvasTexture, SRGBColorSpace } from "three"
-import type { PlaytestLabel } from "./playtestPieces"
+import type { CourseLabel } from "./course"
 
 const CELL_WIDTH = 512
 
@@ -21,7 +21,7 @@ const CORNERS_PER_LABEL = 4
 
 const TRIANGLE_CORNERS_PER_LABEL = 6
 
-export function createLabelAtlas(labels: readonly PlaytestLabel[]) {
+export function createLabelAtlas(labels: readonly CourseLabel[]) {
   const rows = Math.ceil(labels.length / COLUMNS)
   const canvas = document.createElement("canvas")
   canvas.width = CELL_WIDTH * COLUMNS
@@ -41,11 +41,11 @@ export function createLabelAtlas(labels: readonly PlaytestLabel[]) {
   return { texture, geometry: labelGeometry(labels, rows) }
 }
 
-function labelGeometry(labels: readonly PlaytestLabel[], rows: number) {
+function labelGeometry(labels: readonly CourseLabel[], rows: number) {
   const positions = new Float32Array(labels.length * CORNERS_PER_LABEL * 3)
   const uvs = new Float32Array(labels.length * CORNERS_PER_LABEL * 2)
   const indices = new Uint16Array(labels.length * TRIANGLE_CORNERS_PER_LABEL)
-  labels.forEach(({ at: [x, y, z] }, index) => {
+  labels.forEach(({ position: [x, y, z] }, index) => {
     const left = x - LABEL_WIDTH / 2
     const right = x + LABEL_WIDTH / 2
     const far = z - LABEL_DEPTH / 2
