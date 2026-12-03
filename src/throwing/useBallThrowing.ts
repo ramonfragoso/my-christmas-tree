@@ -4,8 +4,9 @@ import { type RefObject, useRef } from "react"
 import { MathUtils, Vector3 } from "three"
 import { carryPoint, NOT_HELD, releaseBody } from "@/balls/ballHold"
 import type { BallSpec } from "@/balls/ballSpecs"
-import type { BallInput } from "@/balls/useBallInput"
 import { readGamepad } from "@/input/gamepad"
+import { useHeldKeys } from "@/input/useHeldKeys"
+import { playerSpot } from "@/player/playerSpot"
 import { CARRY_PRIORITY } from "@/world/physicsSettings"
 import { isAimPressed, isThrowPressed } from "./aimInput"
 import { aimingStore, aimState, chargeStore, throwPlan } from "./aimState"
@@ -28,10 +29,10 @@ type BallThrowing = {
   bodies: RefObject<(RapierRigidBody | null)[]>
   held: RefObject<number>
   specs: readonly BallSpec[]
-  input: BallInput
 }
 
-export function useBallThrowing({ bodies, held, specs, input }: BallThrowing) {
+export function useBallThrowing({ bodies, held, specs }: BallThrowing) {
+  const heldKeys = useHeldKeys()
   const camera = useThree((state) => state.camera)
   const tuning = useAimTuning()
   const charging = useRef(false)
@@ -40,7 +41,7 @@ export function useBallThrowing({ bodies, held, specs, input }: BallThrowing) {
 
   useFrame((_, delta) => {
     const gamepad = readGamepad()
-    const keys = input.heldKeys.current
+    const keys = heldKeys.current
     const carrying = held.current !== NOT_HELD
     const aiming = isAimPressed(keys, gamepad)
     const throwHeld = isThrowPressed(keys, gamepad)
@@ -79,7 +80,7 @@ export function useBallThrowing({ bodies, held, specs, input }: BallThrowing) {
     throwPlan.body = body
     throwPlan.active = true
 
-    if (charging.current && justReleased && body) {
+    if (charging.current && justReleased && body && !playerSpot.hanging) {
       releaseBody(body)
       body.setLinvel(throwPlan.velocity, WAKE_UP)
       held.current = NOT_HELD

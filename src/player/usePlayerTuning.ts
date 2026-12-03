@@ -5,7 +5,6 @@ export function usePlayerTuning() {
   return useTuningControls(
     "Player",
     {
-      walkSpeed: slider(4, 0.5, 15, 0.1, "Meters per second at full tilt"),
       capsuleRadius: slider(
         0.3,
         0.1,

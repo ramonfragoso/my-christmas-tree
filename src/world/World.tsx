@@ -4,10 +4,14 @@ import { Physics } from "@react-three/rapier"
 import { Balls } from "@/balls/Balls"
 import { GpuTime } from "@/debug/GpuTime"
 import { useDebugMode } from "@/debug/useDebugMode"
+import { Interact } from "@/interact/Interact"
+import { LedgeTrace } from "@/ledges/LedgeTrace"
 import { Lights } from "@/lights/Lights"
 import { LoadingBoundary } from "@/loading/LoadingBoundary"
 import { WarmUp } from "@/loading/WarmUp"
+import { MotionReadout } from "@/player/MotionReadout"
 import { Player } from "@/player/Player"
+import { PlaytestCourse } from "@/playtest/PlaytestCourse"
 import { PostProcessing } from "@/postprocessing/PostProcessing"
 import { FloorCollider } from "@/room/FloorCollider"
 import { Room } from "@/room/Room"
@@ -69,9 +73,13 @@ function Scene() {
         updatePriority={PHYSICS_STEP_PRIORITY}
       >
         <FloorCollider />
+        <PlaytestCourse />
         <Player />
         <Balls />
+        <Interact />
         <ThrowPath />
+        <LedgeTrace />
+        <MotionReadout />
       </Physics>
       <PostProcessing />
       <WarmUp />

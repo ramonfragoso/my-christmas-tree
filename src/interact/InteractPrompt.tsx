@@ -1,7 +1,7 @@
-import { ballPrompt } from "./ballPrompt"
+import { interactPrompt } from "./interactPrompt"
 
-export function BallPrompt() {
-  const prompt = ballPrompt.use()
+export function InteractPrompt() {
+  const prompt = interactPrompt.use()
   if (!prompt) return null
 
   return (

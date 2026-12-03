@@ -4,6 +4,7 @@ export type PointerMovement = { x: number; y: number }
 
 export function usePointerLockMovement(target: HTMLElement, mayLock: () => boolean) {
   const movement = useRef<PointerMovement>({ x: 0, y: 0 })
+  const taken = useRef<PointerMovement>({ x: 0, y: 0 })
 
   useEffect(() => {
     function lockPointer() {
@@ -27,10 +28,11 @@ export function usePointerLockMovement(target: HTMLElement, mayLock: () => boole
   }, [target, mayLock])
 
   return useCallback((): PointerMovement => {
-    const taken = { ...movement.current }
+    taken.current.x = movement.current.x
+    taken.current.y = movement.current.y
     movement.current.x = 0
     movement.current.y = 0
-    return taken
+    return taken.current
   }, [])
 }
 

@@ -1,8 +1,10 @@
-import { useCallback } from "react"
+import { useCallback, useMemo } from "react"
 import { Vector2 } from "three"
 import { readGamepad } from "@/input/gamepad"
+import { createButtonPress, followButton, isButtonHeld } from "@/input/inputButton"
 import { readAxis, type InputAxis } from "@/input/inputAxis"
 import { useHeldKeys } from "@/input/useHeldKeys"
+import { JUMP_BUTTON } from "@/jump/jumpInput"
 import { useLookControls } from "./useLookControls"
 
 const MAX_WALK_TILT = 1
@@ -19,24 +21,27 @@ const WALK: InputAxis = {
   gamepad: (gamepad) => gamepad.leftStick.y,
 }
 
-export type PlayerControls = {
-  walk: Vector2
-  look: Vector2
-}
-
-export const STANDING_STILL: PlayerControls = { walk: new Vector2(), look: new Vector2() }
-
 export function usePlayerControls() {
   const heldKeys = useHeldKeys()
   const readLook = useLookControls()
+  const controls = useMemo(
+    () => ({ walk: new Vector2(), look: new Vector2(), jump: createButtonPress() }),
+    [],
+  )
 
   return useCallback(
-    (delta: number): PlayerControls => {
+    (delta: number) => {
       const gamepad = readGamepad()
       const keys = heldKeys.current
-      const walk = new Vector2(readAxis(STRAFE, keys, gamepad), readAxis(WALK, keys, gamepad))
-      return { walk: walk.clampLength(0, MAX_WALK_TILT), look: readLook(delta, keys, gamepad) }
+      controls.walk
+        .set(readAxis(STRAFE, keys, gamepad), readAxis(WALK, keys, gamepad))
+        .clampLength(0, MAX_WALK_TILT)
+      readLook(controls.look, delta, keys, gamepad)
+      followButton(controls.jump, isButtonHeld(JUMP_BUTTON, keys, gamepad))
+      return controls
     },
-    [heldKeys, readLook],
+    [heldKeys, readLook, controls],
   )
 }
+
+export type PlayerControls = ReturnType<ReturnType<typeof usePlayerControls>>

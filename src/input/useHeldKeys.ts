@@ -8,6 +8,10 @@ export const MOUSE_SECONDARY = "MouseSecondary"
 
 const BUTTON_KEYS: Record<number, string> = { 0: MOUSE_PRIMARY, 2: MOUSE_SECONDARY }
 
+const GAME_KEYS = new Set(["Space"])
+
+const TYPING_TAGS = new Set(["INPUT", "TEXTAREA", "SELECT"])
+
 export function useHeldKeys(): RefObject<HeldKeys> {
   const held = useRef(new Set<string>())
 
@@ -15,10 +19,13 @@ export function useHeldKeys(): RefObject<HeldKeys> {
     const keys = held.current
 
     function handleKeyDown(event: KeyboardEvent) {
+      if (isTyping(event)) return
+      keepFromPage(event)
       keys.add(event.code)
     }
 
     function handleKeyUp(event: KeyboardEvent) {
+      keepFromPage(event)
       keys.delete(event.code)
     }
 
@@ -58,4 +65,12 @@ export function useHeldKeys(): RefObject<HeldKeys> {
   }, [])
 
   return held
+}
+
+function isTyping(event: KeyboardEvent) {
+  return event.target instanceof HTMLElement && TYPING_TAGS.has(event.target.tagName)
+}
+
+function keepFromPage(event: KeyboardEvent) {
+  if (GAME_KEYS.has(event.code) && !isTyping(event)) event.preventDefault()
 }

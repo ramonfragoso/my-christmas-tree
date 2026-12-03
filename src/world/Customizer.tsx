@@ -1,8 +1,8 @@
 "use client"
 
 import dynamic from "next/dynamic"
-import { BallPrompt } from "@/balls/BallPrompt"
 import type { SceneAsset } from "@/loading/downloads"
+import { InteractPrompt } from "@/interact/InteractPrompt"
 import { LoadingScreen } from "@/loading/LoadingScreen"
 import { Crosshair } from "@/throwing/Crosshair"
 import { ThrowBar } from "@/throwing/ThrowBar"
@@ -16,7 +16,7 @@ export function Customizer({ assets }: { assets: readonly SceneAsset[] }) {
       <LoadingScreen assets={assets} />
       <Menu />
       <World />
-      <BallPrompt />
+      <InteractPrompt />
       <Crosshair />
       <ThrowBar />
     </div>

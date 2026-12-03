@@ -3,7 +3,6 @@ import { useMemo } from "react"
 import { BALL_COUNT, makeBallSpecs } from "./ballSpecs"
 import { useBallThrowing } from "@/throwing/useBallThrowing"
 import { useBallGrabbing } from "./useBallGrabbing"
-import { useBallInput } from "./useBallInput"
 
 const BOUNCINESS = 0.6
 
@@ -13,14 +12,8 @@ const SEGMENTS = 32
 
 export function Balls() {
   const specs = useMemo(() => makeBallSpecs(BALL_COUNT), [])
-  const input = useBallInput()
-  const { bodies, held } = useBallGrabbing(specs, input)
-  useBallThrowing({
-    bodies,
-    held,
-    specs,
-    input,
-  })
+  const { bodies, held } = useBallGrabbing(specs)
+  useBallThrowing({ bodies, held, specs })
 
   return (
     <>
