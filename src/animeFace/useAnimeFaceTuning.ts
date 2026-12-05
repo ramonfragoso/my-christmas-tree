@@ -1,3 +1,4 @@
+import { useFrame } from "@react-three/fiber"
 import { button, folder, levaStore } from "leva"
 import { type RefObject, useEffect, useRef } from "react"
 import type { Vector3Tuple } from "three"
@@ -134,6 +135,23 @@ export function useAnimeFaceTuning(face: AnimeFace, head: HeadFit) {
   }, [face, head, panel])
 
   usePointerLook(face, panel.lookMode === "pointer")
+  useToneMappingFollowing(face)
+}
+
+function useToneMappingFollowing(face: AnimeFace) {
+  const { faceFollowsToneMapping } = useTuningControls("Render", {
+    Color: folder({
+      faceFollowsToneMapping: {
+        value: true,
+        label: "face parts follow tone mapping",
+        hint: "Off pre-compensates the face colors so the tone mapper gives back the prototype's pure white and #141418 ink (Linear, Reinhard, Cineon, ACESFilmic; AgX and Neutral cannot be inverted and keep following). Also flips the face materials' toneMapped flag, which WebGPU ignores",
+      },
+    }),
+  })
+
+  useFrame(({ gl }) => {
+    face.followToneMapping(faceFollowsToneMapping, gl.toneMapping, gl.toneMappingExposure)
+  })
 }
 
 function faceSchema(tuned: RefObject<AnimeFace>, head: HeadFit) {

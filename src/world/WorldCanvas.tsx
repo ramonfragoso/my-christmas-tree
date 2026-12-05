@@ -6,11 +6,13 @@ import { GpuTime } from "@/debug/GpuTime"
 import { useDebugMode } from "@/debug/useDebugMode"
 import { LedgeTrace } from "@/ledges/LedgeTrace"
 import { Lights } from "@/lights/Lights"
+import { RenderLights } from "@/lights/RenderLights"
 import { LoadingBoundary } from "@/loading/LoadingBoundary"
 import { WarmUp } from "@/loading/WarmUp"
 import { MotionReadout } from "@/player/MotionReadout"
 import { Player } from "@/player/Player"
 import { PostProcessing } from "@/postprocessing/PostProcessing"
+import { RenderColor } from "@/render/RenderColor"
 import { FloorCollider } from "@/room/FloorCollider"
 import { Room } from "@/room/Room"
 import { Star } from "@/stars/Star"
@@ -59,6 +61,8 @@ function Scene({ children }: { children: ReactNode }) {
     <>
       <Environment preset={NIGHT_SKY} />
       <Lights />
+      <RenderLights />
+      <RenderColor />
       <Tree />
       <Star />
       <Room />

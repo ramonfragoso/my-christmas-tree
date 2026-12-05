@@ -6,6 +6,7 @@ import {
   Group,
   Mesh,
   SphereGeometry,
+  type ToneMapping,
   Vector3,
 } from "three"
 import { MeshBasicNodeMaterial } from "three/webgpu"
@@ -34,6 +35,7 @@ import {
   SHADER_UNIT,
 } from "./faceParts"
 import { shadeFacePart } from "./faceShaders"
+import { canCompensate, compensate, createToneCompensation } from "./faceToneCompensation"
 import { createFaceUniforms, EXPRESSION_UNIFORMS, effectUniform } from "./faceUniforms"
 
 type FacePartView = {
@@ -90,6 +92,8 @@ const GUIDE_HEIGHT_SEGMENTS = 16
 
 const UNIT_HEAD = 1
 
+const FOLLOWING_TONE_MAPPING = 0
+
 export function easeFor(perFrame: number, seconds: number) {
   return 1 - Math.pow(1 - perFrame, seconds * PROTOTYPE_FRAMES_PER_SECOND)
 }
@@ -105,6 +109,8 @@ export class AnimeFace {
   private readonly effects = { ...STARTING_EFFECTS }
   private readonly listeners = new Set<() => void>()
   private readonly cameraSpot = new Vector3()
+  private readonly toneCompensation = createToneCompensation()
+  private followsToneMapping = true
   private goal: Expression = EXPRESSIONS[STARTING_EXPRESSION]
   private shownExpression: ExpressionName = STARTING_EXPRESSION
   private shownMouth: MouthShape = EXPRESSIONS[STARTING_EXPRESSION].mouth
@@ -217,6 +223,18 @@ export class AnimeFace {
     this.root.scale.setScalar(radius)
   }
 
+  followToneMapping(follows: boolean, toneMapping: ToneMapping, exposure: number) {
+    const compensated = !follows && canCompensate(toneMapping)
+    this.toneCompensation.toneMapping.value = compensated ? toneMapping : FOLLOWING_TONE_MAPPING
+    this.toneCompensation.exposure.value = exposure
+    if (this.followsToneMapping === follows) return
+    this.followsToneMapping = follows
+    for (const view of this.views) {
+      view.mesh.material.toneMapped = follows
+      view.mesh.material.needsUpdate = true
+    }
+  }
+
   showHeadGuide(shown: boolean) {
     this.headGuide.visible = shown
   }
@@ -269,9 +287,9 @@ export class AnimeFace {
       depthWrite: false,
       side: DoubleSide,
     })
-    material.colorNode = shading.color
+    material.colorNode = compensate(shading.color, this.toneCompensation)
     material.opacityNode = shading.alpha
-    material.toneMapped = false
+    material.toneMapped = this.followsToneMapping
     const placement = { ...part.placement }
     const radius = this.patchRadius(placement)
     const mesh = new Mesh(this.patchOf(part, placement, radius), material)
