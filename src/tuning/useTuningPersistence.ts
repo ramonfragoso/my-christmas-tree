@@ -1,6 +1,7 @@
 import { button, levaStore, monitor, useControls } from "leva"
 import { useRef, type RefObject } from "react"
 import { fetchSavedTuning, writeSavedTuning, type SavedTuning } from "./savedTuning"
+import { isLeftUnsaved } from "./unsavedTuning"
 import { sameKind } from "./useTuningControls"
 
 const NOT_SAVED_FROM_PANEL = false
@@ -45,7 +46,10 @@ async function revert(status: RefObject<string>) {
 
 function currentTuning(): SavedTuning {
   const values = Object.entries(levaStore.getData())
-    .filter(([path, item]) => "value" in item && !path.split(".").includes(UNSAVED_FOLDER))
+    .filter(
+      ([path, item]) =>
+        "value" in item && !path.split(".").includes(UNSAVED_FOLDER) && !isLeftUnsaved(path),
+    )
     .map(([path, item]) => [path, (item as { value: unknown }).value])
   return Object.fromEntries(values)
 }
