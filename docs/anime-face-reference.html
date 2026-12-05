@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Floating Anime Face</title>
+<style>
+/* VOICE: playful toy-box, calm. IDEA: a vinyl toy head with sticker-like face parts floating just off its surface.
+   PICTURE: the live 3D head; every face part is its own floating SDF patch. COLOUR: warm cream ground, ink, pink accent.
+   TYPE: Fredoka. LAYOUT: canvas fills the screen, a scrollable control panel floats on the left. */
+:root{color-scheme:light dark;--bg:light-dark(#f4f1ea,#1b1a1f);--ink:light-dark(#1d1e22,#f1ede4);--card:light-dark(#ffffffe0,#26252ce0);--line:light-dark(#0002,#fff2);--acc:#f7a8c4}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.45 "Fredoka",system-ui,sans-serif;overflow:hidden}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&display=swap">
+</head>
+<body>
+<style>
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.card{position:fixed;left:16px;top:16px;bottom:16px;width:min(330px,calc(100% - 32px));overflow:auto;background:var(--card);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:9px}
+h1{font-size:18px;font-weight:600;margin:0}
+.sub{font-size:13px;opacity:.7;margin:0}
+.k{font-size:12px;font-weight:600;opacity:.6;margin:6px 0 -3px}
+.row{display:flex;gap:6px;flex-wrap:wrap}
+button{font:inherit;font-size:14px;font-weight:600;min-height:34px;padding:0 11px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+button.on,button.solid{background:var(--ink);color:var(--bg)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+label{display:grid;grid-template-columns:6.5em 1fr 3em;align-items:center;gap:8px;font-size:13px}
+label output{font-size:12px;opacity:.6;text-align:right;font-variant-numeric:tabular-nums}
+label.chk{grid-template-columns:auto 1fr}
+input[type=range]{width:100%;accent-color:var(--acc)}
+input[type=color]{width:100%;height:26px;border:0;background:none;padding:0}
+select{font:inherit;font-size:15px;min-height:36px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);padding:0 8px}
+select option{color:#111}
+#status{font-size:12px;opacity:.6;margin:4px 0 0}
+@media(max-width:600px){.card{top:auto;left:8px;right:8px;bottom:8px;width:auto;max-height:48%}}
+</style>
+<canvas id="c"></canvas>
+<div class="card">
+  <h1>Floating anime face</h1>
+  <p class="sub">Each part is its own mesh hovering off the head, drawn with SDFs in TSL. Drag to orbit (look from the side to see the gap); the eyes follow the pointer.</p>
+
+  <p class="k">Expression</p>
+  <div class="row" id="expr"></div>
+
+  <p class="k">Effects</p>
+  <div class="row" id="fx"></div>
+
+  <p class="k">Mouth</p>
+  <div class="row" id="mouth"></div>
+
+  <div class="row">
+    <button id="blink" class="solid">Blink</button>
+    <button id="auto" class="on" aria-pressed="true">Auto-blink</button>
+    <button id="hair" class="on" aria-pressed="true">Hair</button>
+  </div>
+
+  <p class="k">Place a part</p>
+  <select id="part" aria-label="Part to edit"></select>
+  <label class="chk"><input type="checkbox" id="mirror" checked> Mirror left/right pairs</label>
+  <label>Around <input id="s_yaw" type="range" min="-1.4" max="1.4" step="0.01"><output id="o_yaw"></output></label>
+  <label>Up/down <input id="s_pitch" type="range" min="-0.9" max="1.1" step="0.01"><output id="o_pitch"></output></label>
+  <label>Float <input id="s_float" type="range" min="0" max="0.4" step="0.005"><output id="o_float"></output></label>
+  <label>Size <input id="s_size" type="range" min="0.3" max="3" step="0.01"><output id="o_size"></output></label>
+  <label>Rotate <input id="s_roll" type="range" min="-1.57" max="1.57" step="0.01"><output id="o_roll"></output></label>
+  <div class="row"><button id="reset">Reset this part</button></div>
+
+  <p class="k">Everything</p>
+  <label>Float all <input id="g_float" type="range" min="-0.05" max="0.3" step="0.005" value="0"><output id="o_gfloat">+0</output></label>
+  <label>Brow weight <input id="bw" type="range" min="0.08" max="0.3" step="0.005" value="0.17"><output></output></label>
+  <label>Iris <input id="iris" type="color" value="#141418"><span></span></label>
+  <label>Blush <input id="blushc" type="color" value="#f7a8c4"><span></span></label>
+  <p id="status">Loading three.js…</p>
+</div>
+
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.webgpu.js",
+  "three/webgpu":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.webgpu.js",
+  "three/tsl":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.tsl.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+}}
+</script>
+<script type="module">
+import * as THREE from 'three/webgpu';
+import { uv, vec2, vec3, float, uniform, length, smoothstep, mix, abs, max, min, clamp, sqrt, select, fwidth, color, atan, fract, sin, cos, dot, time, PI } from 'three/tsl';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const status = document.getElementById('status');
+try {
+  const canvas = document.getElementById('c');
+  const renderer = new THREE.WebGPURenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  await renderer.init();
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 50);
+  camera.position.set(0, 0.2, 5.6);
+  const controls = new OrbitControls(camera, canvas);
+  controls.enableDamping = true; controls.enablePan = false;
+  controls.minDistance = 2.2; controls.maxDistance = 9;
+
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a7a70, 1.6));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.8); sun.position.set(2, 3, 4); scene.add(sun);
+
+  // ---------- character ----------
+  const rig = new THREE.Group(); scene.add(rig);
+  const std = c => new THREE.MeshStandardNodeMaterial({ color: c, roughness: 0.75 });
+  const head = new THREE.Mesh(new THREE.SphereGeometry(1, 96, 64), std('#f3dcc8'));
+  rig.add(head);
+  // hair cap with bangs that come down over the forehead (brows float above it)
+  const hair = new THREE.Mesh(new THREE.SphereGeometry(1.06, 96, 48, 0, Math.PI * 2, 0, 1.33), std('#6b3f2a'));
+  rig.add(hair);
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.45, 0.35, 8, 24), std('#f3dcc8'));
+  body.position.y = -1.3; scene.add(body);
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(1.4, 48), new THREE.MeshBasicNodeMaterial({ color: '#000', transparent: true, opacity: 0.1 }));
+  floor.rotation.x = -Math.PI / 2; floor.position.y = -1.9; scene.add(floor);
+
+  // ---------- shared uniforms ----------
+  const uLook = uniform(new THREE.Vector2());
+  const uBlink = uniform(1);
+  const uLidOpen = uniform(1), uLidTilt = uniform(0), uBrowTilt = uniform(0), uBrowCurve = uniform(0.35);
+  const uMouth = uniform(0);   // 0 smile, 1 frown, 2 o, 3 :3, 4 flat
+  const uSpiral = uniform(0), uBlushOn = uniform(1), uShy = uniform(0), uSweat = uniform(0), uAnger = uniform(0);
+  const uBrowW = uniform(0.17);
+  const uIris = uniform(new THREE.Color('#141418'));
+  const uBlushC = uniform(new THREE.Color('#f7a8c4'));
+  const INK = color('#141418'), WHITE = color('#ffffff');
+
+  const fill = d => float(1).sub(smoothstep(fwidth(d).negate(), fwidth(d), d));
+  const ell = (q, a, b) => length(q.div(vec2(a, b))).sub(1).mul(min(a, b));
+  const seg = (p, a, b, r) => { const pa = p.sub(a), ba = b.sub(a); const h = clamp(dot(pa, ba).div(dot(ba, ba)), 0, 1); return length(pa.sub(ba.mul(h))).sub(r); };
+  const local = (w, h) => uv().sub(0.5).mul(vec2(w, h));   // patch-local coords in "units"
+
+  // ---------- part shaders: each returns { col, a } in its own patch space ----------
+  const eyeShader = side => {
+    const W = float(1), H = float(1.36);
+    const q = local(2.5, 3.2);
+    const xs = q.x.mul(side);
+    const xn = clamp(q.x, -1, 1);
+    const arch = sqrt(float(1).sub(xn.mul(xn)));
+    const open = uBlink.mul(uLidOpen);
+    const yc = mix(H.mul(-1.02), H.mul(0.9), open);
+    const drop = mix(H.mul(-1.02), H.mul(0.6), smoothstep(0, 0.3, open));
+    const lidY = yc.sub(float(1).sub(arch).mul(drop)).sub(xs.negate().mul(uLidTilt).mul(H).mul(0.35).mul(min(open, 1)));
+    const below = fill(q.y.sub(lidY));
+    const sclera = fill(ell(q, W, H)).mul(below);
+    const ic = uLook.mul(vec2(0.3, 0.22));
+    const iris = fill(ell(q.sub(ic), W.mul(0.64), H.mul(0.8))).mul(sclera);
+    const hl = fill(ell(q.sub(ic.add(vec2(-0.2, 0.4))), float(0.2), float(0.36))).mul(sclera);
+    const t = H.mul(0.17).mul(float(1).add(xs.mul(0.6))).mul(smoothstep(0, 0.55, arch));
+    const lid = fill(abs(q.y.sub(lidY).sub(t.mul(0.2))).sub(t.mul(0.6))).mul(fill(ell(q, W.mul(1.04), H.mul(1.07))));
+    const lower = fill(abs(ell(q, W.mul(0.97), H.mul(0.99))).sub(0.038)).mul(fill(q.y.add(H.mul(0.78))));
+
+    let col = mix(vec3(INK), vec3(WHITE), sclera);
+    col = mix(col, vec3(uIris), iris);
+    col = mix(col, vec3(WHITE), hl);
+    col = mix(col, vec3(INK), max(lid, lower));
+    const aNormal = max(max(sclera, lid), lower);
+
+    // hand-drawn spiral: wobbly Archimedean spiral, slowly spinning
+    const r = length(q.div(vec2(1, 1.15)));
+    const th = atan(q.y, q.x).mul(side);
+    const wob = sin(th.mul(3).add(time.mul(2))).mul(0.035).add(sin(th.mul(7).sub(time)).mul(0.02));
+    const a = float(0.06);
+    const s = fract(r.add(wob).div(PI.mul(2).mul(a)).sub(th.div(PI.mul(2))).add(time.mul(0.35)));
+    const ds = min(s, float(1).sub(s)).mul(PI.mul(2).mul(a)).sub(float(0.055).mul(sin(th.mul(4)).mul(0.25).add(1)));
+    const spiral = fill(max(ds, r.sub(1.12)));
+
+    return { col: mix(col, vec3(INK), uSpiral), a: mix(aNormal, spiral, uSpiral) };
+  };
+
+  const browShader = side => {
+    const q = local(3.2, 2);
+    const L = float(1.15);
+    const bx = q.x.mul(side).sub(0.1);
+    const by = q.y.sub(bx.mul(uBrowTilt));
+    const bxn = bx.div(L);
+    const cy = bxn.mul(bxn).mul(uBrowCurve).mul(L).negate().add(uBrowCurve.mul(0.5));
+    const slope = bxn.mul(uBrowCurve).mul(2);
+    const thick = uBrowW.mul(float(1).sub(bxn.mul(bxn).mul(0.75)));
+    const d = max(abs(by.sub(cy)).div(sqrt(slope.mul(slope).add(1))).sub(thick), abs(bx).sub(L));
+    return { col: vec3(INK), a: fill(d) };
+  };
+
+  const mouthShader = () => {
+    const q = local(2.2, 1.6);
+    const tk = float(0.1);
+    const dSmile = max(abs(length(q.sub(vec2(0, 0.2))).sub(0.5)).sub(tk), q.y.sub(0.2));
+    const dFrown = max(abs(length(q.add(vec2(0, 0.25))).sub(0.5)).sub(tk), q.y.add(0.25).negate());
+    const dO = ell(q, float(0.28), float(0.36));
+    const w = vec2(abs(q.x).sub(0.3), q.y.sub(0.1));                    // ":3" = two little lower arcs (ω)
+    const d3 = max(abs(length(w).sub(0.3)).sub(tk), w.y);
+    const dFlat = seg(q, vec2(-0.4, 0), vec2(0.4, 0), tk);
+    const d = select(uMouth.lessThan(0.5), dSmile, select(uMouth.lessThan(1.5), dFrown, select(uMouth.lessThan(2.5), dO, select(uMouth.lessThan(3.5), d3, dFlat))));
+    return { col: vec3(INK), a: fill(d) };
+  };
+
+  const blushShader = () => {
+    const q = local(2.4, 1.6);
+    const soft = float(1).sub(smoothstep(0.25, 1, length(q.div(vec2(1, 0.62))))).mul(0.8).mul(uBlushOn);
+    let lines = float(0);
+    for (const x of [-0.5, 0, 0.5]) lines = max(lines, fill(seg(q, vec2(x - 0.12, -0.2), vec2(x + 0.12, 0.2), float(0.055))));
+    lines = lines.mul(uShy);
+    return { col: mix(vec3(uBlushC), vec3(color('#d9456f')), lines), a: max(soft, lines) };
+  };
+
+  const sweatShader = () => {
+    const q = local(1.3, 1.9).add(vec2(0, 0.3));
+    // uneven capsule: round bottom (r1) tapering to a point (r2) at height h
+    const r1 = 0.42, r2 = 0.02, h = 0.95, b = (r1 - r2) / h, ac = Math.sqrt(1 - b * b);
+    const p = vec2(abs(q.x), q.y);
+    const k = dot(p, vec2(-b, ac));
+    const d = select(k.lessThan(0), length(p).sub(r1), select(k.greaterThan(ac * h), length(p.sub(vec2(0, h))).sub(r2), dot(p, vec2(ac, b)).sub(r1)));
+    const body = fill(d);
+    const outline = fill(abs(d).sub(0.06));
+    const hl = fill(ell(q.sub(vec2(-0.16, 0.02)), float(0.08), float(0.16)));
+    let col = mix(vec3(color('#bfe6f7')), vec3(WHITE), hl);
+    col = mix(col, vec3(color('#2f6f9f')), outline);
+    return { col, a: max(body, outline).mul(uSweat) };
+  };
+
+  const angerShader = () => {
+    const q = local(1.7, 1.7);
+    const p = abs(q);
+    // in each quadrant: a thick arc bowing toward the centre, broken off near the axes
+    const d0 = abs(length(p.sub(vec2(0.78, 0.78))).sub(0.56)).sub(0.1);
+    const d = max(max(d0, float(0.13).sub(min(p.x, p.y))), length(p).sub(0.8));
+    return { col: vec3(color('#e0342b')), a: fill(d).mul(uAnger) };
+  };
+
+  // ---------- floating parts ----------
+  const BASE = 0.13;                 // world size of one shader "unit"
+  const PARTS = [
+    { id: 'eyeL',  name: 'Eye (left)',    w: 2.5, h: 3.2, pair: 'eyeR',  shader: () => eyeShader(-1), order: 3, def: { yaw: -0.3,  pitch: 0.02,  float: 0.04, size: 1, roll: 0 } },
+    { id: 'eyeR',  name: 'Eye (right)',   w: 2.5, h: 3.2, pair: 'eyeL',  shader: () => eyeShader(1),  order: 3, def: { yaw: 0.3,   pitch: 0.02,  float: 0.04, size: 1, roll: 0 } },
+    { id: 'browL', name: 'Brow (left)',   w: 3.2, h: 2,   pair: 'browR', shader: () => browShader(-1), order: 4, def: { yaw: -0.32, pitch: 0.33,  float: 0.11, size: 1, roll: 0 } },
+    { id: 'browR', name: 'Brow (right)',  w: 3.2, h: 2,   pair: 'browL', shader: () => browShader(1),  order: 4, def: { yaw: 0.32,  pitch: 0.33,  float: 0.11, size: 1, roll: 0 } },
+    { id: 'mouth', name: 'Mouth',         w: 2.2, h: 1.6, shader: mouthShader, order: 3, def: { yaw: 0, pitch: -0.3, float: 0.03, size: 1, roll: 0 } },
+    { id: 'blushL',name: 'Blush (left)',  w: 2.4, h: 1.6, pair: 'blushR', shader: blushShader, order: 2, def: { yaw: -0.48, pitch: -0.2, float: 0.02, size: 1, roll: 0 } },
+    { id: 'blushR',name: 'Blush (right)', w: 2.4, h: 1.6, pair: 'blushL', shader: blushShader, order: 2, def: { yaw: 0.48,  pitch: -0.2, float: 0.02, size: 1, roll: 0 } },
+    { id: 'sweat', name: 'Sweat drop',    w: 1.3, h: 1.9, shader: sweatShader, order: 5, def: { yaw: 0.62, pitch: 0.48, float: 0.14, size: 1.1, roll: -0.15 } },
+    { id: 'anger', name: 'Anger mark',    w: 1.7, h: 1.7, shader: angerShader, order: 5, def: { yaw: -0.5, pitch: 0.58, float: 0.14, size: 1, roll: 0 } },
+  ];
+  const byId = {};
+  let gFloat = 0;
+
+  // a small spherical patch centred on +Z, hugging a sphere of radius R
+  const patch = (w, h, R) => {
+    const g = new THREE.PlaneGeometry(w, h, 14, 14), pos = g.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const ax = pos.getX(i) / R, ay = pos.getY(i) / R;
+      pos.setXYZ(i, R * Math.sin(ax) * Math.cos(ay), R * Math.sin(ay), R * Math.cos(ax) * Math.cos(ay));
+    }
+    g.computeVertexNormals();
+    return g;
+  };
+
+  for (const P of PARTS) {
+    P.cfg = { ...P.def };
+    const s = P.shader();
+    const mat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide });
+    mat.colorNode = s.col; mat.opacityNode = s.a;
+    P.pivot = new THREE.Group();
+    P.mesh = new THREE.Mesh(undefined, mat);
+    P.mesh.renderOrder = P.order;
+    P.pivot.add(P.mesh); rig.add(P.pivot);
+    P.anim = { pitch: 0, roll: 0, scale: 1 };
+    byId[P.id] = P;
+  }
+  const rebuild = P => {
+    const c = P.cfg;
+    P.mesh.geometry?.dispose();
+    const R = 1 + Math.max(0, c.float + gFloat);
+    P.mesh.geometry = patch(P.w * BASE * c.size, P.h * BASE * c.size, R).translate(0, 0, -R);
+    P.mesh.position.z = R;   // keep the mesh origin at the part's centre so scaling pops in place
+  };
+  PARTS.forEach(rebuild);
+
+  // ---------- expressions ----------
+  const FX = ['blush', 'shy', 'sweat', 'anger', 'spiral'];
+  const FX_LABEL = { blush: 'Blush', shy: 'Shy lines', sweat: 'Sweat drop', anger: 'Anger mark', spiral: 'Spiral eyes' };
+  const FX_U = { blush: uBlushOn, shy: uShy, sweat: uSweat, anger: uAnger, spiral: uSpiral };
+  const fx = { blush: true, shy: false, sweat: false, anger: false, spiral: false };
+  const MOUTHS = ['Smile', 'Frown', 'O', ':3', 'Flat'];
+
+  const EXPR = {
+    Neutral:   { lidOpen: 1,    lidTilt: 0,    browY: 0,     browTilt: 0,     browCurve: 0.35, mouth: 0, fx: {} },
+    Happy:     { lidOpen: 0.82, lidTilt: -0.15,browY: 0.02,  browTilt: -0.12, browCurve: 0.5,  mouth: 0, fx: {} },
+    Angry:     { lidOpen: 0.78, lidTilt: 0.9,  browY: -0.035,browTilt: 0.5,   browCurve: 0.05, mouth: 1, fx: { anger: true } },
+    Sad:       { lidOpen: 0.85, lidTilt: -0.8, browY: 0.015, browTilt: -0.45, browCurve: 0.15, mouth: 1, fx: {} },
+    Surprised: { lidOpen: 1.12, lidTilt: 0,    browY: 0.06,  browTilt: 0,     browCurve: 0.6,  mouth: 2, fx: {} },
+    Sleepy:    { lidOpen: 0.42, lidTilt: -0.3, browY: -0.01, browTilt: -0.15, browCurve: 0.2,  mouth: 0, fx: {} },
+    Shy:       { lidOpen: 0.78, lidTilt: -0.35,browY: 0.02,  browTilt: -0.35, browCurve: 0.25, mouth: 3, fx: { shy: true } },
+    Upset:     { lidOpen: 0.5,  lidTilt: 0.05, browY: -0.01, browTilt: -0.2,  browCurve: 0.1,  mouth: 4, fx: { sweat: true } },
+    Dizzy:     { lidOpen: 1,    lidTilt: 0,    browY: 0.02,  browTilt: -0.4,  browCurve: 0.2,  mouth: 1, fx: { spiral: true } },
+  };
+  const UE = { lidOpen: uLidOpen, lidTilt: uLidTilt, browTilt: uBrowTilt, browCurve: uBrowCurve };
+  let goal = EXPR.Neutral, browY = 0, current = 'Neutral';
+
+  const exprRow = document.getElementById('expr'), fxRow = document.getElementById('fx'), mouthRow = document.getElementById('mouth');
+  const paint = () => {
+    for (const b of exprRow.children) b.classList.toggle('on', b.dataset.k === current);
+    for (const b of fxRow.children) { b.classList.toggle('on', fx[b.dataset.k]); b.setAttribute('aria-pressed', fx[b.dataset.k]); }
+    for (const b of mouthRow.children) b.classList.toggle('on', +b.dataset.k === uMouth.value);
+  };
+  exprRow.innerHTML = Object.keys(EXPR).map(k => `<button data-k="${k}">${k}</button>`).join('');
+  fxRow.innerHTML = FX.map(k => `<button data-k="${k}">${FX_LABEL[k]}</button>`).join('');
+  mouthRow.innerHTML = MOUTHS.map((m, i) => `<button data-k="${i}">${m}</button>`).join('');
+
+  const pop = id => { if (byId[id]) byId[id].anim.scale = 0.4; };
+  const setFx = (k, v) => {
+    if (fx[k] === v) return; fx[k] = v;
+    if (v) ({ sweat: ['sweat'], anger: ['anger'], shy: ['blushL', 'blushR'], spiral: ['eyeL', 'eyeR'] }[k] || []).forEach(pop);
+  };
+  exprRow.onclick = e => {
+    const k = e.target.dataset?.k; if (!k) return;
+    current = k; goal = EXPR[k]; uMouth.value = goal.mouth; pop('mouth');
+    for (const f of FX) if (f !== 'blush') setFx(f, !!goal.fx[f]);
+    paint();
+  };
+  fxRow.onclick = e => { const k = e.target.dataset?.k; if (!k) return; setFx(k, !fx[k]); paint(); };
+  mouthRow.onclick = e => { const k = e.target.dataset?.k; if (k == null) return; uMouth.value = +k; pop('mouth'); paint(); };
+  paint();
+
+  // ---------- placement panel ----------
+  const sel = document.getElementById('part');
+  sel.innerHTML = PARTS.map(P => `<option value="${P.id}">${P.name}</option>`).join('');
+  const KEYS = ['yaw', 'pitch', 'float', 'size', 'roll'];
+  const fmt = (k, v) => k === 'size' ? v.toFixed(2) + '×' : k === 'float' ? v.toFixed(2) : (v * 180 / Math.PI).toFixed(0) + '°';
+  const showPart = () => {
+    const P = byId[sel.value];
+    for (const k of KEYS) { document.getElementById('s_' + k).value = P.cfg[k]; document.getElementById('o_' + k).textContent = fmt(k, P.cfg[k]); }
+  };
+  const mirrorOn = () => document.getElementById('mirror').checked;
+  for (const k of KEYS) {
+    document.getElementById('s_' + k).oninput = e => {
+      const v = +e.target.value, P = byId[sel.value];
+      P.cfg[k] = v; document.getElementById('o_' + k).textContent = fmt(k, v);
+      if (P.pair && mirrorOn()) { const Q = byId[P.pair]; Q.cfg[k] = (k === 'yaw' || k === 'roll') ? -v : v; rebuild(Q); }
+      rebuild(P);
+    };
+  }
+  sel.onchange = showPart;
+  document.getElementById('reset').onclick = () => {
+    const P = byId[sel.value]; P.cfg = { ...P.def }; rebuild(P);
+    if (P.pair && mirrorOn()) { const Q = byId[P.pair]; Q.cfg = { ...Q.def }; rebuild(Q); }
+    showPart();
+  };
+  showPart();
+
+  document.getElementById('g_float').oninput = e => { gFloat = +e.target.value; document.getElementById('o_gfloat').textContent = (gFloat >= 0 ? '+' : '') + gFloat.toFixed(2); PARTS.forEach(rebuild); };
+  document.getElementById('bw').oninput = e => uBrowW.value = +e.target.value;
+  document.getElementById('iris').oninput = e => uIris.value.set(e.target.value);
+  document.getElementById('blushc').oninput = e => uBlushC.value.set(e.target.value);
+  const toggleBtn = (id, fn) => { const b = document.getElementById(id); b.onclick = () => { const on = !b.classList.contains('on'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); fn(on); }; };
+  let auto = true;
+  toggleBtn('auto', on => auto = on);
+  toggleBtn('hair', on => hair.visible = on);
+
+  // ---------- blink + look ----------
+  const blinks = [];
+  let nextBlink = performance.now() / 1000 + 1.2;
+  const queueBlink = (now, delay = 0) => blinks.push({ start: now + delay, dur: 0.17 });
+  const blinkCurve = k => k < 0.4 ? 1 - k / 0.4 : (k - 0.4) / 0.6;
+  document.getElementById('blink').onclick = () => queueBlink(performance.now() / 1000);
+
+  const target = new THREE.Vector2(), look = new THREE.Vector2();
+  let lastMove = 0, nextGlance = 0;
+  addEventListener('pointermove', e => {
+    target.set((e.clientX / innerWidth) * 2 - 1, -((e.clientY / innerHeight) * 2 - 1)).clampLength(0, 1);
+    lastMove = performance.now() / 1000;
+  });
+
+  const resize = () => { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); };
+  const ro = new ResizeObserver(resize); ro.observe(document.body); resize();
+  status.textContent = 'Running on ' + (renderer.backend?.isWebGPUBackend ? 'WebGPU' : 'WebGL2 fallback') + '.';
+
+  renderer.setAnimationLoop(() => {
+    const now = performance.now() / 1000;
+
+    if (auto && now > nextBlink && !fx.spiral) {
+      queueBlink(now); if (Math.random() < 0.2) queueBlink(now, 0.24);
+      nextBlink = now + 2 + Math.random() * 3.5;
+    }
+    let o = 1;
+    for (let i = blinks.length - 1; i >= 0; i--) {
+      const k = (now - blinks[i].start) / blinks[i].dur;
+      if (k < 0) continue; if (k >= 1) { blinks.splice(i, 1); continue; }
+      o = Math.min(o, blinkCurve(k));
+    }
+    uBlink.value = o;
+
+    for (const key in UE) UE[key].value += (goal[key] - UE[key].value) * 0.18;
+    browY += (goal.browY - browY) * 0.18;
+    for (const f of FX) {
+      const goalV = fx[f] ? 1 : 0, u = FX_U[f];
+      u.value += (goalV - u.value) * 0.25;
+      if (Math.abs(goalV - u.value) < 0.01) u.value = goalV;
+    }
+
+    if (now - lastMove > 2.5 && now > nextGlance) { target.set(Math.random() * 1.6 - 0.8, Math.random() - 0.5); nextGlance = now + 1 + Math.random() * 2; }
+    look.lerp(target, 0.12); uLook.value.copy(look);
+
+    // per-part extra motion on top of the user's placement
+    byId.browL.anim.pitch = byId.browR.anim.pitch = browY - (1 - o) * 0.02;
+    byId.sweat.anim.pitch = -((now * 0.35) % 1) * 0.06;                       // slow slide down
+    byId.anger.anim.scale = 1 + 0.12 * Math.pow(Math.max(0, Math.sin(now * 9)), 6);  // throb
+    for (const P of PARTS) {
+      const c = P.cfg, a = P.anim;
+      P.pivot.rotation.set(-(c.pitch + a.pitch), c.yaw, c.roll, 'YXZ');
+      if (P.id !== 'anger') a.scale += (1 - a.scale) * 0.2;                  // pop back after a switch
+      P.mesh.scale.setScalar(a.scale);
+    }
+
+    rig.rotation.y = look.x * 0.12; rig.rotation.x = -look.y * 0.08;
+    rig.position.y = Math.sin(now * 1.6) * 0.02;
+    controls.update();
+    renderer.render(scene, camera);
+  });
+} catch (err) {
+  status.textContent = 'Could not start the renderer: ' + err.message;
+  console.error(err);
+}
+</script>
+</body>
+</html>
