@@ -2,6 +2,8 @@ import { useFrame } from "@react-three/fiber"
 import { useEffect, useMemo } from "react"
 import { useAnimeFaceTuning } from "@/animeFace/useAnimeFaceTuning"
 import { useModel } from "@/models/useModel"
+import { PlayerSkin } from "@/skin/PlayerSkin"
+import { useSkinTuning } from "@/skin/useSkinTuning"
 import { attachPlayerFace } from "./playerFace"
 import { dressPlayerModel, PLAYER_MODEL } from "./playerModel"
 import { usePlayerFacing } from "./usePlayerFacing"
@@ -10,16 +12,27 @@ import { usePlayerTuning } from "./usePlayerTuning"
 export function usePlayerModel() {
   const { scene } = useModel(PLAYER_MODEL)
   const { facingTime } = usePlayerTuning()
-  const { model, face, head } = useMemo(() => {
+  const { model, face, head, skin } = useMemo(() => {
     const dressed = dressPlayerModel(scene)
-    return { model: dressed, ...attachPlayerFace(dressed) }
+    const { headCenter, ...attached } = attachPlayerFace(dressed)
+    return { model: dressed, ...attached, skin: new PlayerSkin(dressed, headCenter) }
   }, [scene])
   const facing = usePlayerFacing(facingTime)
   useAnimeFaceTuning(face, head)
+  useSkinTuning(skin)
 
-  useEffect(() => () => face.dispose(), [face])
+  useEffect(
+    () => () => {
+      face.dispose()
+      skin.dispose()
+    },
+    [face, skin],
+  )
 
-  useFrame((state, delta) => face.update(delta, state.camera))
+  useFrame((state, delta) => {
+    face.update(delta, state.camera)
+    skin.update()
+  })
 
   return { model, facing }
 }

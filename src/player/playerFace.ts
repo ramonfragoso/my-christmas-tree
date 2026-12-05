@@ -1,4 +1,4 @@
-import type { Object3D } from "three"
+import { type Object3D, Vector3 } from "three"
 import { AnimeFace } from "@/animeFace/AnimeFace"
 import { measureHead } from "@/animeFace/headFit"
 
@@ -11,6 +11,7 @@ export function attachPlayerFace(model: Object3D) {
   const head = measureHead(anchor, anchor, model)
   const face = new AnimeFace()
   face.root.rotation.y = FACE_ANCHOR.frontTurn
+  const headCenter = anchor.localToWorld(new Vector3().copy(head.center))
   anchor.add(face.root)
-  return { face, head }
+  return { face, head, headCenter }
 }

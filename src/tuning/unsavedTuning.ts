@@ -1,12 +1,12 @@
-const unsavedFolders = new Set<string>()
+const unsavedPaths = new Set<string>()
 
-export function leaveUnsaved(...folderPaths: string[]) {
-  for (const folderPath of folderPaths) unsavedFolders.add(folderPath)
+export function leaveUnsaved(...paths: string[]) {
+  for (const path of paths) unsavedPaths.add(path)
 }
 
 export function isLeftUnsaved(path: string) {
-  for (const folderPath of unsavedFolders) {
-    if (path.startsWith(`${folderPath}.`)) return true
+  for (const unsaved of unsavedPaths) {
+    if (path === unsaved || path.startsWith(`${unsaved}.`)) return true
   }
   return false
 }
