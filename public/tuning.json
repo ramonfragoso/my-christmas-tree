@@ -104,7 +104,7 @@
   "Lighting.swayRange": 0.98,
   "Lighting.swaySpeed": 2,
   "Orbs.size": 0.1,
-  "Player.capsuleRadius": 0.36,
+  "Player.capsuleRadius": 0.2,
   "Player.color": "#d9d2c3",
   "Player.mouseSensitivity": 0.0013,
   "Player.stickLookSpeed": 6.6,

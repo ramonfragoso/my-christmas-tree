@@ -1,0 +1,14 @@
+import type { Mesh, Object3D } from "three"
+import { clone } from "three/examples/jsm/utils/SkeletonUtils.js"
+
+export const PLAYER_MODEL = "/models/player.glb"
+
+export function dressPlayerModel(scene: Object3D) {
+  const model = clone(scene)
+  model.traverse((object) => {
+    if (!(object as Mesh).isMesh) return
+    object.castShadow = true
+    object.receiveShadow = true
+  })
+  return model
+}

@@ -13,6 +13,7 @@ The project follows the patterns of its sibling project 6AM (`/home/ramon/6AM`):
 - `npm run format`: ESLint autofix, then Prettier
 - `npm run build`: production build
 - `npm run models:compress -- <input.glb> <output.glb>`: KTX2 textures and meshopt geometry (see Models)
+- `<blender> -b <file.blend> --python tools/blender/export_player_model.py`: export the selected objects as the Player Model to `public/models/player.glb`, compressed (see Models). In a running Blender, run the same file from its Python console or through the Blender MCP.
 
 There is no test suite yet.
 
@@ -33,7 +34,7 @@ Code is organized by feature, not by kind of file. `src/app` holds only routing.
 | `src/room`           | The Room: the mat and Trunk, the instanced Floor grid, Roof Shadow, the Floor's collider (`FloorCollider`, one box over the whole grid)                                                                                                                  |
 | `src/lights`         | Moonlight, Fire, Ember and Fill Lights, their sway, Leva Lighting                                                                                                                                                                                        |
 | `src/camera`         | The Follow Camera: its orbit position behind the Player (`followPosition`), its follow damping (`dampFollow`), Leva Camera                                                                                                                               |
-| `src/player`         | The Player: kinematic Rapier capsule moved by the character controller (`playerMotion`), Walk (`walking`), Look, Leva Player and Walk                                                                                                                    |
+| `src/player`         | The Player: kinematic Rapier capsule moved by the character controller (`playerMotion`), Walk (`walking`), Look, the Player Model and its facing, Leva Player and Walk                                                                                   |
 | `src/jump`           | Jump: the Jump button, the arc (`jumpArc`: rise, cut, peak and fall gravity), Leva Jump                                                                                                                                                                  |
 | `src/ledges`         | Ledge Grab and Ledge Assist: the two-ray `probeLedge`, Leva Ledges, the Debug guides and ray lines                                                                                                                                                       |
 | `src/blobShadow`     | The Blob Shadow: one ray down and one TSL gradient quad, Leva Blob Shadow                                                                                                                                                                                |
@@ -49,6 +50,7 @@ Code is organized by feature, not by kind of file. `src/app` holds only routing.
 | `src/debug`          | `IN_DEVELOPMENT`, the Debug toggle, the `slider` helper for Leva, the GPU time readout                                                                                                                                                                   |
 | `src/events`         | `eventChannel` (emit/listen) and `valueStore` (a value with `get`, `set` and a `use` hook)                                                                                                                                                               |
 | `tools/models`       | `compress-model.mjs` (`npm run models:compress`)                                                                                                                                                                                                         |
+| `tools/blender`      | `export_player_model.py`: the Player Model from the selected objects in Blender                                                                                                                                                                          |
 | `tools/browser`      | `launch-chrome.sh` and `drive.mjs`: a WebGPU-capable Chrome driven over CDP, for checking anything visual                                                                                                                                                |
 
 New features get their own folder (for example `src/snow` or `src/gifts`) with their components and hooks together.
@@ -74,6 +76,7 @@ New features get their own folder (for example `src/snow` or `src/gifts`) with t
 - Models live in `public/models`, textures in `public/textures`. Load Models with `useModel(url)` (never drei's `useGLTF`, which would bypass the counted downloads) and take meshes with `partOf(nodes, url, name)` or `useModelPart`, which throw a clear error when a node is missing.
 - Parts are drawn by their geometry alone, so a node's own transform is ignored unless the code applies it.
 - **Compression**: `npm run models:compress -- <in.glb> <out.glb>` dedups and prunes, encodes textures to KTX2 with the `ktx` CLI (ETC1S for color and data, UASTC for normal maps, mipmaps, sizes rounded up to a multiple of 4, which WebGPU requires for block-compressed textures), and compresses geometry with meshopt. It quantizes only normals and tangents: quantized positions move a dequantize transform into the node, which the parts would ignore. Encodes are cached in `node_modules/.cache/compress-model`. The first time a Model with textures is compressed it copies three's basis transcoder into `public/basis`, which `useModel` needs for KTX2. The Models are not compressed yet (about 66 MB, `christmas_scenery.glb` alone 44 MB); the painting goes from 827 KB to 158 KB with about 2 % brightness change. Check every compressed Model in the browser before replacing the original.
+- **The Player Model** (`player.glb`) is exported from Blender, not hand-placed: `tools/blender/export_player_model.py` exports the selected objects (the `head` mesh must be among them; Mirror applied, no animations, no vertex colors), wraps them in a `player` root node that puts the feet at the origin and scales the model to `PLAYER_HEIGHT`, turns an emission-only material into a lit base color (metalness 0, roughness 1), then runs `npm run models:compress`. Re-run it after changing the model; it overwrites the file. `PlayerModel` draws a clone of the whole scene (`SkeletonUtils.clone`, ready for a rig), so node transforms apply, unlike the parts.
 
 ## Rendering
 
