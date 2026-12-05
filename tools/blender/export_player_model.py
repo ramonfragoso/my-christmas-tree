@@ -1,8 +1,10 @@
+import argparse
 import json
 import struct
 import subprocess
 import sys
 import tempfile
+from contextlib import contextmanager
 from pathlib import Path
 
 import bpy
@@ -17,6 +19,18 @@ PLAYER_HEIGHT = 1.6
 ROOT_NODE_NAME = "player"
 
 HEAD_OBJECT_NAME = "head"
+
+SUBDIVISION_LEVELS = (0, 1, 2)
+
+DEFAULT_SUBDIVISION = 1
+
+DEFAULT_AO_SAMPLES = 128
+
+DEFAULT_AO_DISTANCE_METERS = 0.15
+
+AO_ATTRIBUTE = "AO"
+
+EXPORT_SUFFIX = "__player_export"
 
 UNLIT_BASE_COLOR = [0, 0, 0, 1]
 
@@ -37,39 +51,122 @@ GLB_ALIGNMENT = 4
 GLB_VERSION = 2
 
 
-def export_player_model(output_path=OUTPUT_PATH):
+def export_player_model(
+    output_path=OUTPUT_PATH,
+    subdivision=DEFAULT_SUBDIVISION,
+    ao_samples=DEFAULT_AO_SAMPLES,
+    ao_distance=DEFAULT_AO_DISTANCE_METERS,
+):
+    if not bpy.app.background:
+        raise RuntimeError(
+            "Run the export headless, on a saved file: "
+            "blender -b <file.blend> --python tools/blender/export_player_model.py"
+        )
+    if subdivision not in SUBDIVISION_LEVELS:
+        raise ValueError(f"Subdivision must be one of {SUBDIVISION_LEVELS}, not {subdivision}")
+    scene = bpy.context.scene
     chosen = bpy.context.selected_objects
-    meshes = [obj for obj in chosen if obj.type == "MESH"]
-    if not any(obj.name == HEAD_OBJECT_NAME for obj in meshes):
+    sources = [obj for obj in chosen if obj.type == "MESH"]
+    if not any(obj.name == HEAD_OBJECT_NAME for obj in sources):
         raise RuntimeError(
             f'Select the Player Model with its "{HEAD_OBJECT_NAME}" mesh before exporting; '
             f"selected now: {sorted(obj.name for obj in chosen)}"
         )
-    low, high = bounds_of(meshes)
-    scale = PLAYER_HEIGHT / (high.z - low.z)
-    with tempfile.TemporaryDirectory(prefix="player-model-") as work:
-        exported = Path(work) / "exported.glb"
-        fitted = Path(work) / "fitted.glb"
-        export_selection(exported)
-        document, binary = read_glb(exported)
-        stand_on_feet(document, scale, low.z)
-        light_emission_only_materials(document)
-        write_glb(fitted, document, binary)
-        compress(fitted, Path(output_path))
-    return report(meshes, scale, low.z, document, output_path)
+    triangles_before = {obj.name: triangle_count(evaluated_mesh_of(obj)) for obj in sources}
+    with only_copies_shown(scene) as created:
+        copies = [export_copy(source, scene, subdivision, created) for source in sources]
+        select_only(copies)
+        low, high = bounds_of(copies)
+        scale = PLAYER_HEIGHT / (high.z - low.z)
+        bake_ambient_occlusion(scene, copies, ao_samples, ao_distance / scale)
+        triangles_after = {name_of(copy): triangle_count(copy.data) for copy in copies}
+        with tempfile.TemporaryDirectory(prefix="player-model-") as work:
+            exported = Path(work) / "exported.glb"
+            fitted = Path(work) / "fitted.glb"
+            export_selection(exported)
+            document, binary = read_glb(exported)
+            restore_names(document)
+            stand_on_feet(document, scale, low.z)
+            light_emission_only_materials(document)
+            write_glb(fitted, document, binary)
+            compress(fitted, Path(output_path))
+        return report(copies, scale, low.z, document, output_path, triangles_before, triangles_after)
 
 
-def bounds_of(objects):
+@contextmanager
+def only_copies_shown(scene):
+    hidden = {obj: obj.hide_render for obj in scene.objects}
+    for obj in hidden:
+        obj.hide_render = True
+    created = []
+    try:
+        yield created
+    finally:
+        for obj in created:
+            mesh = obj.data
+            bpy.data.objects.remove(obj, do_unlink=True)
+            if mesh.users == 0:
+                bpy.data.meshes.remove(mesh)
+        for obj, was_hidden in hidden.items():
+            obj.hide_render = was_hidden
+
+
+def select_only(objects):
+    for obj in bpy.context.view_layer.objects:
+        obj.select_set(obj in objects)
+    bpy.context.view_layer.objects.active = objects[0]
+
+
+def evaluated_mesh_of(source):
     depsgraph = bpy.context.evaluated_depsgraph_get()
-    points = []
-    for obj in objects:
-        evaluated = obj.evaluated_get(depsgraph)
-        mesh = evaluated.to_mesh()
-        points.extend(obj.matrix_world @ vertex.co for vertex in mesh.vertices)
-        evaluated.to_mesh_clear()
-    low = Vector(tuple(min(point[axis] for point in points) for axis in range(3)))
-    high = Vector(tuple(max(point[axis] for point in points) for axis in range(3)))
-    return low, high
+    evaluated = source.evaluated_get(depsgraph)
+    return bpy.data.meshes.new_from_object(evaluated, preserve_all_data_layers=True, depsgraph=depsgraph)
+
+
+def export_copy(source, scene, subdivision, created):
+    mesh = evaluated_mesh_of(source)
+    mesh.name = source.data.name + EXPORT_SUFFIX
+    copy = bpy.data.objects.new(source.name + EXPORT_SUFFIX, mesh)
+    created.append(copy)
+    scene.collection.objects.link(copy)
+    copy.matrix_world = source.matrix_world.copy()
+    if subdivision > 0:
+        subdivide(copy, subdivision)
+    for attribute in list(copy.data.color_attributes):
+        copy.data.color_attributes.remove(attribute)
+    copy.data.shade_smooth()
+    return copy
+
+
+def subdivide(copy, levels):
+    modifier = copy.modifiers.new("Subdivision", "SUBSURF")
+    modifier.levels = levels
+    modifier.render_levels = levels
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    depsgraph.update()
+    subdivided = bpy.data.meshes.new_from_object(
+        copy.evaluated_get(depsgraph), preserve_all_data_layers=True, depsgraph=depsgraph
+    )
+    copy.modifiers.remove(modifier)
+    unsubdivided = copy.data
+    name = unsubdivided.name
+    copy.data = subdivided
+    bpy.data.meshes.remove(unsubdivided)
+    subdivided.name = name
+
+
+def bake_ambient_occlusion(scene, copies, samples, distance):
+    scene.render.engine = "CYCLES"
+    scene.cycles.samples = samples
+    if scene.world is None:
+        scene.world = bpy.data.worlds.new(AO_ATTRIBUTE)
+    scene.world.light_settings.distance = distance
+    scene.render.bake.target = "VERTEX_COLORS"
+    for copy in copies:
+        copy.hide_render = False
+        attribute = copy.data.color_attributes.new(AO_ATTRIBUTE, "FLOAT_COLOR", "POINT")
+        copy.data.color_attributes.active_color = attribute
+    bpy.ops.object.bake(type="AO", target="VERTEX_COLORS")
 
 
 def export_selection(path):
@@ -82,7 +179,8 @@ def export_selection(path):
         export_texcoords=True,
         export_normals=True,
         export_materials="EXPORT",
-        export_vertex_color="NONE",
+        export_vertex_color="NAME",
+        export_vertex_color_name=AO_ATTRIBUTE,
         export_all_vertex_colors=False,
         export_animations=False,
         export_skins=True,
@@ -90,6 +188,33 @@ def export_selection(path):
         export_lights=False,
         export_extras=False,
     )
+
+
+def name_of(copy):
+    return copy.name.removesuffix(EXPORT_SUFFIX)
+
+
+def triangle_count(mesh):
+    mesh.calc_loop_triangles()
+    count = len(mesh.loop_triangles)
+    if mesh.users == 0:
+        bpy.data.meshes.remove(mesh)
+    return count
+
+
+def bounds_of(objects):
+    points = []
+    for obj in objects:
+        points.extend(obj.matrix_world @ vertex.co for vertex in obj.data.vertices)
+    low = Vector(tuple(min(point[axis] for point in points) for axis in range(3)))
+    high = Vector(tuple(max(point[axis] for point in points) for axis in range(3)))
+    return low, high
+
+
+def restore_names(document):
+    for entry in document.get("nodes", []) + document.get("meshes", []):
+        if "name" in entry:
+            entry["name"] = entry["name"].removesuffix(EXPORT_SUFFIX)
 
 
 def stand_on_feet(document, scale, feet_height):
@@ -149,19 +274,19 @@ def compress(source, target):
     )
 
 
-def report(meshes, scale, feet_height, document, output_path):
+def report(copies, scale, feet_height, document, output_path, triangles_before, triangles_after):
     def in_game(point):
         return [round(point.x * scale, 4), round((point.z - feet_height) * scale, 4), round(-point.y * scale, 4)]
 
     sizes = {}
-    for obj in meshes:
-        low, high = bounds_of([obj])
+    for copy in copies:
+        low, high = bounds_of([copy])
         game_low, game_high = in_game(low), in_game(high)
-        sizes[obj.name] = {
+        sizes[name_of(copy)] = {
             "min": [min(game_low[axis], game_high[axis]) for axis in range(3)],
             "max": [max(game_low[axis], game_high[axis]) for axis in range(3)],
         }
-    low, high = bounds_of(meshes)
+    low, high = bounds_of(copies)
     return {
         "output": str(output_path),
         "scale": round(scale, 6),
@@ -170,10 +295,33 @@ def report(meshes, scale, feet_height, document, output_path):
         "width": round((high.x - low.x) * scale, 4),
         "depth": round((high.y - low.y) * scale, 4),
         "nodes": [node.get("name") for node in document["nodes"]],
+        "triangles_before": {**triangles_before, "total": sum(triangles_before.values())},
+        "triangles_after": {**triangles_after, "total": sum(triangles_after.values())},
         "bounds": sizes,
     }
 
 
+def parsed_arguments():
+    arguments = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
+    parser = argparse.ArgumentParser(prog="export_player_model.py")
+    parser.add_argument("--subdiv", type=int, choices=SUBDIVISION_LEVELS, default=DEFAULT_SUBDIVISION)
+    parser.add_argument("--ao-samples", type=int, default=DEFAULT_AO_SAMPLES)
+    parser.add_argument("--ao-distance", type=float, default=DEFAULT_AO_DISTANCE_METERS)
+    parser.add_argument("--output", type=Path, default=OUTPUT_PATH)
+    return parser.parse_args(arguments)
+
+
 if __name__ == "__main__":
-    print(json.dumps(export_player_model(), indent=2))
+    options = parsed_arguments()
+    print(
+        json.dumps(
+            export_player_model(
+                output_path=options.output,
+                subdivision=options.subdiv,
+                ao_samples=options.ao_samples,
+                ao_distance=options.ao_distance,
+            ),
+            indent=2,
+        )
+    )
     sys.stdout.flush()
