@@ -3,6 +3,7 @@ import {
   Float32BufferAttribute,
   Group,
   type Material,
+  Matrix4,
   Mesh,
   MeshBasicMaterial,
   type Object3D,
@@ -35,6 +36,8 @@ export const SKIN_MESHES = ["body", "head", "ears"]
 
 const HEAD_MESH = "head"
 
+const HEAD_BONE = "mixamorigHead"
+
 const AO_ATTRIBUTE = "color"
 
 const AO_ITEM_SIZE = 4
@@ -64,6 +67,10 @@ export class PlayerSkin {
   )
   private readonly listeners = new Set<() => void>()
   private readonly spot = new Vector3()
+  private readonly headBone: Object3D | null
+  private readonly restHeadInverse = new Matrix4()
+  private readonly headMotion = new Matrix4()
+  private readonly inModel = new Matrix4()
   private settings = copySkinSettings(DEFAULT_SKIN_SETTINGS)
   private colorInput: SkinColorInput = SKIN_COLOR_INPUTS[0]
   private view: SkinView = "final"
@@ -93,7 +100,11 @@ export class PlayerSkin {
       gizmo.name = id
       this.gizmos.add(gizmo)
     }
+    this.gizmos.matrixAutoUpdate = false
     model.add(this.gizmos)
+    model.updateWorldMatrix(true, true)
+    this.headBone = model.getObjectByName(HEAD_BONE) ?? null
+    if (this.headBone) this.restHeadInverse.copy(this.headInModel(this.headBone)).invert()
     this.show()
   }
 
@@ -144,15 +155,19 @@ export class PlayerSkin {
 
   update() {
     this.model.updateWorldMatrix(true, false)
+    this.followHead()
     this.uniforms.headCenter.value.copy(
       this.model.localToWorld(
-        this.spot.copy(this.headCenter).add(vectorOf(this.settings.headCenterOffset)),
+        this.spot
+          .copy(this.headCenter)
+          .add(vectorOf(this.settings.headCenterOffset))
+          .applyMatrix4(this.headMotion),
       ),
     )
     WARM_ZONE_IDS.forEach((id, index) => {
       const zone = this.settings.zones[id]
       this.uniforms.zones[index].center.value.copy(
-        this.model.localToWorld(this.spot.fromArray(zone.position)),
+        this.model.localToWorld(this.spot.fromArray(zone.position).applyMatrix4(this.headMotion)),
       )
     })
     this.uniforms.towardKeyLight.value.copy(keyLight.towardLight)
@@ -163,6 +178,17 @@ export class PlayerSkin {
     this.ramp.dispose()
     this.gizmoGeometry.dispose()
     this.gizmoMaterial.dispose()
+  }
+
+  private followHead() {
+    if (!this.headBone) return
+    this.headBone.updateWorldMatrix(true, false)
+    this.headMotion.copy(this.headInModel(this.headBone)).multiply(this.restHeadInverse)
+    this.gizmos.matrix.copy(this.headMotion)
+  }
+
+  private headInModel(bone: Object3D) {
+    return this.inModel.copy(this.model.matrixWorld).invert().multiply(bone.matrixWorld)
   }
 
   private show() {

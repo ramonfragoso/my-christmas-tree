@@ -48,6 +48,8 @@ async function run(step) {
       deviceScaleFactor: 1,
       mobile: false,
     })
+  } else if (step.op === "init") {
+    await send("Page.addScriptToEvaluateOnNewDocument", { source: step.expr })
   } else if (step.op === "goto") {
     await send("Page.navigate", { url: step.url })
   } else if (step.op === "wait") {

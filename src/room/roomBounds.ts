@@ -33,6 +33,6 @@ export function roomBoundaries({ center, halfSize }: FloorSlab): BoundaryBox[] {
       center: [centerX, wallCenterY, centerZ + halfZ + half],
       halfSize: [reachX, wallHalfHeight, half],
     },
-    { center: [centerX, floorTop + ROOM_HEIGHT + half, centerZ], halfSize: [reachX, half, reachZ] },
+    // { center: [centerX, floorTop + ROOM_HEIGHT + half, centerZ], halfSize: [reachX, half, reachZ] },
   ]
 }

@@ -1,14 +1,15 @@
 import argparse
 import json
+import math
 import struct
 import subprocess
 import sys
 import tempfile
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from pathlib import Path
 
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
@@ -19,6 +20,14 @@ PLAYER_HEIGHT = 1.6
 ROOT_NODE_NAME = "player"
 
 HEAD_OBJECT_NAME = "head"
+
+HIPS_BONE_NAME = "mixamorig:Hips"
+
+RUN_ACTION_NAME = "run"
+
+TOE_BONE_NAMES = ("mixamorig:LeftToe_End", "mixamorig:RightToe_End")
+
+TURN_AROUND = math.pi
 
 SUBDIVISION_LEVELS = (0, 1, 2)
 
@@ -65,8 +74,15 @@ def export_player_model(
     if subdivision not in SUBDIVISION_LEVELS:
         raise ValueError(f"Subdivision must be one of {SUBDIVISION_LEVELS}, not {subdivision}")
     scene = bpy.context.scene
+    if bpy.context.object and bpy.context.object.mode != "OBJECT":
+        bpy.ops.object.mode_set(mode="OBJECT")
     chosen = bpy.context.selected_objects
-    sources = [obj for obj in chosen if obj.type == "MESH"]
+    armature = next((obj for obj in chosen if obj.type == "ARMATURE"), None)
+    sources = (
+        [child for child in armature.children if child.type == "MESH"]
+        if armature
+        else [obj for obj in chosen if obj.type == "MESH"]
+    )
     if not any(obj.name == HEAD_OBJECT_NAME for obj in sources):
         raise RuntimeError(
             f'Select the Player Model with its "{HEAD_OBJECT_NAME}" mesh before exporting; '
@@ -74,16 +90,23 @@ def export_player_model(
         )
     triangles_before = {obj.name: triangle_count(evaluated_mesh_of(obj)) for obj in sources}
     with only_copies_shown(scene) as created:
-        copies = [export_copy(source, scene, subdivision, created) for source in sources]
-        select_only(copies)
-        low, high = bounds_of(copies)
-        scale = PLAYER_HEIGHT / (high.z - low.z)
-        bake_ambient_occlusion(scene, copies, ao_samples, ao_distance / scale)
+        with at_rest(armature):
+            copies = [export_copy(source, scene, subdivision, created) for source in sources]
+            if armature:
+                for copy, source in zip(copies, sources):
+                    attach_to_armature(copy, source, armature)
+            select_only(copies)
+            low, high = bounds_of(copies)
+            scale = PLAYER_HEIGHT / (high.z - low.z)
+            bake_ambient_occlusion(scene, copies, ao_samples, ao_distance / scale)
+        if armature:
+            prepare_clips(armature, scene)
+            select_only(copies + [armature])
         triangles_after = {name_of(copy): triangle_count(copy.data) for copy in copies}
         with tempfile.TemporaryDirectory(prefix="player-model-") as work:
             exported = Path(work) / "exported.glb"
             fitted = Path(work) / "fitted.glb"
-            export_selection(exported)
+            export_selection(exported, armature is not None)
             document, binary = read_glb(exported)
             restore_names(document)
             stand_on_feet(document, scale, low.z)
@@ -109,6 +132,122 @@ def only_copies_shown(scene):
                 bpy.data.meshes.remove(mesh)
         for obj, was_hidden in hidden.items():
             obj.hide_render = was_hidden
+
+
+def at_rest(armature):
+    return rest_pose_of(armature) if armature else nullcontext()
+
+
+@contextmanager
+def rest_pose_of(armature):
+    shown = armature.data.pose_position
+    armature.data.pose_position = "REST"
+    bpy.context.view_layer.update()
+    try:
+        yield
+    finally:
+        armature.data.pose_position = shown
+        bpy.context.view_layer.update()
+
+
+def attach_to_armature(copy, source, armature):
+    copy.parent = armature
+    copy.matrix_parent_inverse = source.matrix_parent_inverse.copy()
+    copy.matrix_basis = source.matrix_basis.copy()
+    for group in source.vertex_groups:
+        copy.vertex_groups.new(name=group.name)
+    modifier = copy.modifiers.new("Armature", "ARMATURE")
+    modifier.object = armature
+
+
+def keyed_frames(action):
+    return sorted(
+        {
+            round(key.co[0])
+            for layer in action.layers
+            for strip in layer.strips
+            for bag in strip.channelbags
+            for curve in bag.fcurves
+            for key in curve.keyframe_points
+        }
+    )
+
+
+def hips_curves(action):
+    prefix = f'pose.bones["{HIPS_BONE_NAME}"].'
+    return {
+        (curve.data_path.removeprefix(prefix), curve.array_index): curve
+        for layer in action.layers
+        for strip in layer.strips
+        for bag in strip.channelbags
+        for curve in bag.fcurves
+        if curve.data_path.startswith(prefix)
+    }
+
+
+def prepare_clips(armature, scene):
+    animation = armature.animation_data
+    run = bpy.data.actions[RUN_ACTION_NAME]
+    animation.action = run
+    animation.action_slot = run.slots[0]
+    center_the_run(armature, scene, run)
+    animation.action = None
+    for track in animation.nla_tracks:
+        track.mute = False
+        for strip in track.strips:
+            fit_strip_to_action(strip)
+
+
+def fit_strip_to_action(strip):
+    first, last = strip.action.frame_range
+    strip.action_frame_start = first
+    strip.action_frame_end = last
+    strip.frame_end = strip.frame_start + (last - first) * strip.scale * strip.repeat
+
+
+def center_the_run(armature, scene, action):
+    hips = armature.pose.bones[HIPS_BONE_NAME]
+    toes = [armature.pose.bones[name] for name in TOE_BONE_NAMES]
+    world = armature.matrix_world
+    rest_hips = world @ hips.bone.matrix_local.translation
+    rest_toe_height = min((world @ toe.bone.head_local).z for toe in toes)
+    frames = keyed_frames(action)
+    hips_poses = {}
+    lowest_toe = math.inf
+    for frame in frames:
+        scene.frame_set(frame)
+        hips_poses[frame] = world @ hips.matrix
+        lowest_toe = min(lowest_toe, *((world @ toe.head).z for toe in toes))
+    mean = sum((pose.translation for pose in hips_poses.values()), Vector()) / len(frames)
+    shift = Vector((rest_hips.x - mean.x, rest_hips.y - mean.y, rest_toe_height - lowest_toe))
+    curves = hips_curves(action)
+    previous = None
+    for frame, pose in hips_poses.items():
+        spot = pose.translation.copy()
+        turned = (
+            Matrix.Translation(spot)
+            @ Matrix.Rotation(TURN_AROUND, 4, "Z")
+            @ Matrix.Translation(-spot)
+            @ pose
+        )
+        turned.translation = spot + shift
+        basis = hips.bone.matrix_local.inverted() @ world.inverted() @ turned
+        location, rotation, _ = basis.decompose()
+        if previous and rotation.dot(previous) < 0:
+            rotation.negate()
+        previous = rotation.copy()
+        write_key(curves, "location", frame, location)
+        write_key(curves, "rotation_quaternion", frame, rotation)
+    for curve in curves.values():
+        curve.update()
+    scene.frame_set(frames[0])
+
+
+def write_key(curves, path, frame, values):
+    for index, value in enumerate(values):
+        for key in curves[(path, index)].keyframe_points:
+            if round(key.co[0]) == frame:
+                key.co[1] = value
 
 
 def select_only(objects):
@@ -169,12 +308,12 @@ def bake_ambient_occlusion(scene, copies, samples, distance):
     bpy.ops.object.bake(type="AO", target="VERTEX_COLORS")
 
 
-def export_selection(path):
+def export_selection(path, animated):
     bpy.ops.export_scene.gltf(
         filepath=str(path),
         export_format="GLB",
         use_selection=True,
-        export_apply=True,
+        export_apply=not animated,
         export_yup=True,
         export_texcoords=True,
         export_normals=True,
@@ -182,7 +321,12 @@ def export_selection(path):
         export_vertex_color="NAME",
         export_vertex_color_name=AO_ATTRIBUTE,
         export_all_vertex_colors=False,
-        export_animations=False,
+        export_animations=animated,
+        export_animation_mode="NLA_TRACKS",
+        export_frame_range=False,
+        export_force_sampling=True,
+        export_anim_slide_to_zero=True,
+        export_def_bones=False,
         export_skins=True,
         export_cameras=False,
         export_lights=False,
@@ -212,7 +356,8 @@ def bounds_of(objects):
 
 
 def restore_names(document):
-    for entry in document.get("nodes", []) + document.get("meshes", []):
+    entries = document.get("nodes", []) + document.get("meshes", []) + document.get("skins", [])
+    for entry in entries:
         if "name" in entry:
             entry["name"] = entry["name"].removesuffix(EXPORT_SUFFIX)
 
@@ -295,9 +440,20 @@ def report(copies, scale, feet_height, document, output_path, triangles_before, 
         "width": round((high.x - low.x) * scale, 4),
         "depth": round((high.y - low.y) * scale, 4),
         "nodes": [node.get("name") for node in document["nodes"]],
+        "animations": animations_of(document),
         "triangles_before": {**triangles_before, "total": sum(triangles_before.values())},
         "triangles_after": {**triangles_after, "total": sum(triangles_after.values())},
         "bounds": sizes,
+    }
+
+
+def animations_of(document):
+    return {
+        animation.get("name"): round(
+            max(document["accessors"][sampler["input"]]["max"][0] for sampler in animation["samplers"]),
+            4,
+        )
+        for animation in document.get("animations", [])
     }
 
 

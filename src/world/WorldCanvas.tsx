@@ -19,6 +19,7 @@ import { Star } from "@/stars/Star"
 import { Tree } from "@/tree/Tree"
 import { useTuningPersistence } from "@/tuning/useTuningPersistence"
 import { PIXEL_RATIO, SOFT_SHADOWS } from "./canvasSettings"
+import { FramePacer } from "./FramePacer"
 import { NoGraphicsMessage } from "./NoGraphicsMessage"
 import { GRAVITY, PHYSICS_STEP_PRIORITY, PHYSICS_TIME_STEP } from "./physicsSettings"
 import { TuningPanel } from "./TuningPanel"
@@ -35,6 +36,8 @@ const INITIAL_CAMERA = {
 
 const NIGHT_SKY = "night"
 
+const PACED_BY_FRAME_PACER = "never"
+
 export function WorldCanvas({ children }: { children: ReactNode }) {
   return (
     <>
@@ -44,7 +47,9 @@ export function WorldCanvas({ children }: { children: ReactNode }) {
         dpr={PIXEL_RATIO}
         camera={INITIAL_CAMERA}
         fallback={<NoGraphicsMessage />}
+        frameloop={PACED_BY_FRAME_PACER}
       >
+        <FramePacer />
         <LoadingBoundary>
           <Scene>{children}</Scene>
         </LoadingBoundary>

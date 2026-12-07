@@ -1,4 +1,5 @@
 import type { PieceShape } from "@/courses/course"
+import { leaveAxisView, lookAlongAxis, type ViewAxis } from "./axisView"
 import { redo, select, undo } from "./courseDraft"
 import { saveDraft } from "./courseSaving"
 import { editorMode, enterPlay, type GizmoMode, setGizmoMode, togglePlay } from "./editorMode"
@@ -18,10 +19,24 @@ const SHAPE_KEYS: Record<string, PieceShape> = {
   Digit3: "cylinder",
 }
 
+const AXIS_VIEW_KEYS: Record<string, ViewAxis> = {
+  Digit4: "x",
+  Numpad4: "x",
+  Digit5: "y",
+  Numpad5: "y",
+  Digit6: "z",
+  Numpad6: "z",
+}
+
+const PERSPECTIVE_KEYS = new Set(["Digit7", "Numpad7"])
+
 const DELETE_KEYS = new Set(["Delete", "Backspace"])
 
 export const EDIT_SHORTCUTS: Shortcut[] = [
   { keys: "Right mouse + WASD", does: "Fly; Q/E down/up, Shift faster" },
+  { keys: "4 / 5 / 6", does: "Look along X / Y / Z; again for −X / −Y / −Z" },
+  { keys: "7", does: "Back to perspective" },
+  { keys: "Axis View", does: "Right mouse drags or + WASD pans, wheel zooms" },
   { keys: "Click", does: "Select a Piece or the Spawn" },
   { keys: "W / E / R", does: "Move / Turn / Size" },
   { keys: "1 / 2 / 3", does: "Add Box / Ramp / Cylinder" },
@@ -51,6 +66,8 @@ export function handleEditorKey(event: KeyboardEvent, flying: boolean) {
   if (event.altKey) return
   if (GIZMO_KEYS[event.code]) setGizmoMode(GIZMO_KEYS[event.code])
   else if (SHAPE_KEYS[event.code]) addPiece(SHAPE_KEYS[event.code])
+  else if (AXIS_VIEW_KEYS[event.code]) lookAlongAxis(AXIS_VIEW_KEYS[event.code])
+  else if (PERSPECTIVE_KEYS.has(event.code)) leaveAxisView()
   else if (DELETE_KEYS.has(event.key)) deleteSelected()
   else if (event.code === "KeyF") focusOnSelection()
   else if (event.code === "Escape") select(null)

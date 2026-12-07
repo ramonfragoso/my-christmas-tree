@@ -12,6 +12,7 @@ import { useEditorMode } from "./editorMode"
 import { SelectionPanel } from "./SelectionPanel"
 import { ShortcutList } from "./ShortcutList"
 import { Toolbar } from "./Toolbar"
+import { ViewAxes } from "./ViewAxes"
 import { useCourseEditor } from "./useCourseEditor"
 
 const World = dynamic(() => import("./EditorWorld").then(editorWorldOf), { ssr: false })
@@ -34,10 +35,15 @@ export function CourseEditor({ assets, courses }: CourseEditorProps) {
       </LoadingScreen>
       <World />
       {draft && (
-        <div className="pointer-events-none fixed top-0 left-0 z-40 flex max-w-[calc(100vw-380px)] flex-col items-start gap-2 p-2">
+        <div className="pointer-events-none fixed top-0 left-0 z-40 flex max-w-[calc(100vw-520px)] flex-col items-start gap-2 p-2">
           <Toolbar draft={draft} onOpenChooser={() => setChoosing(true)} />
           {!playing && <SelectionPanel draft={draft} />}
           <ShortcutList shortcuts={playing ? PLAY_SHORTCUTS : EDIT_SHORTCUTS} />
+        </div>
+      )}
+      {draft && !playing && (
+        <div className="pointer-events-none fixed top-0 right-[380px] z-40 p-2">
+          <ViewAxes />
         </div>
       )}
       {choosing && (

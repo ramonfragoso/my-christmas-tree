@@ -2,6 +2,8 @@ import { useEffect } from "react"
 import { CourseColliders } from "@/courses/CourseColliders"
 import { CourseLabels } from "@/courses/CourseLabels"
 import { CoursePieces } from "@/courses/CoursePieces"
+import { useAxisView } from "./axisView"
+import { AxisViewCamera } from "./AxisViewCamera"
 import { useCourseDraft } from "./courseDraft"
 import { snapping, useEditorMode } from "./editorMode"
 import { EditorGizmo } from "./EditorGizmo"
@@ -15,6 +17,7 @@ export function EditorScene() {
   const tuning = useCourseEditorTuning()
   const draft = useCourseDraft()
   const editing = useEditorMode() === "edit"
+  const axisView = useAxisView()
   useFlyCamera(tuning)
   useScenePicking()
 
@@ -38,6 +41,7 @@ export function EditorScene() {
       <CourseLabels labels={course.labels} />
       {editing && <SpawnMarker spawn={course.spawn} selected={selection === "spawn"} />}
       <EditorGizmo tuning={tuning} />
+      {editing && axisView && <AxisViewCamera view={axisView} />}
     </>
   )
 }

@@ -2,6 +2,7 @@ import type { Vector3Tuple } from "three"
 import { type Piece, type PieceShape, rounded } from "@/courses/course"
 import { changeCourse, currentDraft } from "./courseDraft"
 import { snapping } from "./editorMode"
+import { axisFraming, centerAxisView, currentAxisView } from "./axisView"
 import { focusOn, pointAhead } from "./flyView"
 
 export type PieceField = "position" | "rotation" | "size"
@@ -22,7 +23,9 @@ const SMALLEST_SIDE = 0.05
 
 export function addPiece(shape: PieceShape) {
   const size = NEW_PIECE_SIZE[shape]
-  const [x, z] = pointAhead(ADD_DISTANCE)
+  const [x, z] = currentAxisView()
+    ? [axisFraming.center.x, axisFraming.center.z]
+    : pointAhead(ADD_DISTANCE)
   const piece: Piece = {
     shape,
     position: [onGrid(x), size[1] / 2, onGrid(z)],
@@ -79,8 +82,12 @@ export function renameCourse(name: string) {
 export function focusOnSelection() {
   const draft = currentDraft()
   if (!draft || draft.selection === null) return
-  if (draft.selection === "spawn") focusOn(draft.course.spawn.position)
-  else focusOn(draft.course.pieces[draft.selection].position)
+  const target =
+    draft.selection === "spawn"
+      ? draft.course.spawn.position
+      : draft.course.pieces[draft.selection].position
+  focusOn(target)
+  centerAxisView(target)
 }
 
 export function selectedPiece() {
