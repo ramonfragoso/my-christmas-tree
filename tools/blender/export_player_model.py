@@ -25,6 +25,14 @@ HIPS_BONE_NAME = "mixamorig:Hips"
 
 RUN_ACTION_NAME = "run"
 
+HANG_ACTION_NAME = "hang"
+
+POSED_ON_THE_RUN = ("ball_run",)
+
+POSED_ON_THE_SPOT = ("aim_initial",)
+
+STASH_TRACK_PREFIX = "[Action Stash]"
+
 TOE_BONE_NAMES = ("mixamorig:LeftToe_End", "mixamorig:RightToe_End")
 
 TURN_AROUND = math.pi
@@ -187,12 +195,28 @@ def hips_curves(action):
 
 def prepare_clips(armature, scene):
     animation = armature.animation_data
-    run = bpy.data.actions[RUN_ACTION_NAME]
-    animation.action = run
-    animation.action_slot = run.slots[0]
-    center_the_run(armature, scene, run)
+    run_poses, lowest_toe = hips_poses_of(armature, scene, bpy.data.actions[RUN_ACTION_NAME])
+    run_spots = spots_of(run_poses)
+    onto_the_spot = shift_onto_the_spot(armature, run_spots, lowest_toe)
+    turn_around(armature, bpy.data.actions[RUN_ACTION_NAME], run_poses, run_spots, onto_the_spot)
+    for name in POSED_ON_THE_RUN:
+        action = bpy.data.actions[name]
+        poses, _ = hips_poses_of(armature, scene, action)
+        turn_around(armature, action, poses, run_spots, onto_the_spot)
+    for name in POSED_ON_THE_SPOT:
+        action = bpy.data.actions[name]
+        poses, _ = hips_poses_of(armature, scene, action)
+        origin = armature.matrix_world.translation
+        turn_around(armature, action, poses, {frame: origin for frame in poses}, Vector())
+    hang = bpy.data.actions[HANG_ACTION_NAME]
+    hang_poses, _ = hips_poses_of(armature, scene, hang)
+    turn_around(armature, hang, hang_poses, spots_of(hang_poses), Vector())
     animation.action = None
-    for track in animation.nla_tracks:
+    scene.frame_set(scene.frame_start)
+    for track in list(animation.nla_tracks):
+        if track.name.startswith(STASH_TRACK_PREFIX):
+            animation.nla_tracks.remove(track)
+            continue
         track.mute = False
         for strip in track.strips:
             fit_strip_to_action(strip)
@@ -205,32 +229,50 @@ def fit_strip_to_action(strip):
     strip.frame_end = strip.frame_start + (last - first) * strip.scale * strip.repeat
 
 
-def center_the_run(armature, scene, action):
+def hips_poses_of(armature, scene, action):
+    animation = armature.animation_data
+    animation.action = action
+    animation.action_slot = action.slots[0]
     hips = armature.pose.bones[HIPS_BONE_NAME]
     toes = [armature.pose.bones[name] for name in TOE_BONE_NAMES]
     world = armature.matrix_world
-    rest_hips = world @ hips.bone.matrix_local.translation
-    rest_toe_height = min((world @ toe.bone.head_local).z for toe in toes)
-    frames = keyed_frames(action)
-    hips_poses = {}
+    poses = {}
     lowest_toe = math.inf
-    for frame in frames:
+    for frame in keyed_frames(action):
         scene.frame_set(frame)
-        hips_poses[frame] = world @ hips.matrix
+        poses[frame] = world @ hips.matrix
         lowest_toe = min(lowest_toe, *((world @ toe.head).z for toe in toes))
-    mean = sum((pose.translation for pose in hips_poses.values()), Vector()) / len(frames)
-    shift = Vector((rest_hips.x - mean.x, rest_hips.y - mean.y, rest_toe_height - lowest_toe))
+    return poses, lowest_toe
+
+
+def spots_of(poses):
+    return {frame: pose.translation.copy() for frame, pose in poses.items()}
+
+
+def shift_onto_the_spot(armature, spots, lowest_toe):
+    world = armature.matrix_world
+    rest_hips = world @ armature.pose.bones[HIPS_BONE_NAME].bone.matrix_local.translation
+    rest_toe_height = min(
+        (world @ armature.pose.bones[name].bone.head_local).z for name in TOE_BONE_NAMES
+    )
+    mean = sum(spots.values(), Vector()) / len(spots)
+    return Vector((rest_hips.x - mean.x, rest_hips.y - mean.y, rest_toe_height - lowest_toe))
+
+
+def turn_around(armature, action, poses, pivots, shift):
+    hips = armature.pose.bones[HIPS_BONE_NAME]
+    world = armature.matrix_world
     curves = hips_curves(action)
     previous = None
-    for frame, pose in hips_poses.items():
-        spot = pose.translation.copy()
+    for frame, pose in poses.items():
+        pivot = pivots.get(frame, pose.translation)
         turned = (
-            Matrix.Translation(spot)
+            Matrix.Translation(pivot)
             @ Matrix.Rotation(TURN_AROUND, 4, "Z")
-            @ Matrix.Translation(-spot)
+            @ Matrix.Translation(-pivot)
             @ pose
         )
-        turned.translation = spot + shift
+        turned.translation = turned.translation + shift
         basis = hips.bone.matrix_local.inverted() @ world.inverted() @ turned
         location, rotation, _ = basis.decompose()
         if previous and rotation.dot(previous) < 0:
@@ -240,7 +282,6 @@ def center_the_run(armature, scene, action):
         write_key(curves, "rotation_quaternion", frame, rotation)
     for curve in curves.values():
         curve.update()
-    scene.frame_set(frames[0])
 
 
 def write_key(curves, path, frame, values):

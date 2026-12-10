@@ -1,4 +1,5 @@
 import { Matrix3, type Object3D, Quaternion, Vector3 } from "three"
+import { type Limb, limbOf, measureLimb, solveLimb } from "./twoBoneSolve"
 
 export type LegTuning = {
   keepFeetPlanted: number
@@ -14,9 +15,7 @@ const LEG_BONES = [
 
 const SOLVER_PASSES = 2
 
-const SHORTEST_REACH = 1e-4
-
-const STRAIGHT_KNEE_EPSILON = 1e-8
+const NO_STRETCH = 1
 
 const UP = new Vector3(0, 1, 0)
 
@@ -24,88 +23,103 @@ const MODEL_FORWARD = new Vector3(0, 0, -1)
 
 const modelTurn = new Quaternion()
 
-type Leg = {
-  thigh: Object3D
-  shin: Object3D
-  foot: Object3D
+type Leg = Limb & {
   ankleTarget: Vector3
   footTurn: Quaternion
 }
 
-const hipJoint = new Vector3()
-
-const knee = new Vector3()
+const forward = new Vector3()
 
 const ankle = new Vector3()
 
-const toTarget = new Vector3()
-
-const bend = new Vector3()
-
-const solvedKnee = new Vector3()
-
-const reachedAnkle = new Vector3()
-
-const from = new Vector3()
-
-const to = new Vector3()
+const origin = new Vector3()
 
 const parentAxes = new Matrix3()
-
-const delta = new Quaternion()
-
-const partial = new Quaternion()
 
 const parentTurn = new Quaternion()
 
 const settledFoot = new Quaternion()
 
-const identity = new Quaternion()
-
 const lift = new Vector3()
 
 export class LegSolver {
   private readonly legs: Leg[]
+  private readonly ankleHeight: number
 
   constructor(
     private readonly model: Object3D,
     private readonly hips: Object3D,
   ) {
-    this.legs = LEG_BONES.map(([thigh, shin, foot]) => ({
-      thigh: boneNamed(model, thigh),
-      shin: boneNamed(model, shin),
-      foot: boneNamed(model, foot),
+    this.legs = LEG_BONES.map((bones) => ({
+      ...limbOf(model, bones),
       ankleTarget: new Vector3(),
       footTurn: new Quaternion(),
     }))
+    model.updateMatrixWorld(true)
+    const floor = model.getWorldPosition(origin).y
+    this.ankleHeight = Math.min(
+      ...this.legs.map((leg) => leg.end.getWorldPosition(ankle).y - floor),
+    )
   }
 
   capture() {
     for (const leg of this.legs) {
-      leg.foot.getWorldPosition(leg.ankleTarget)
-      leg.foot.getWorldQuaternion(leg.footTurn)
+      leg.end.getWorldPosition(leg.ankleTarget)
+      leg.end.getWorldQuaternion(leg.footTurn)
     }
   }
 
-  solve(weight: number, tuning: LegTuning) {
+  takePosed(share: number) {
+    if (share <= 0) return
+    for (const leg of this.legs) {
+      leg.ankleTarget.lerp(leg.end.getWorldPosition(ankle), share)
+      leg.footTurn.slerp(leg.end.getWorldQuaternion(settledFoot), share)
+    }
+  }
+
+  limbs(): readonly Limb[] {
+    return this.legs
+  }
+
+  betweenAnkles(target: Vector3) {
+    target.set(0, 0, 0)
+    for (const leg of this.legs) target.add(leg.ankleTarget)
+    return target.divideScalar(this.legs.length)
+  }
+
+  standOn(floorHeight: number) {
+    const lowestAnkle = floorHeight + this.ankleHeight
+    for (const leg of this.legs) leg.ankleTarget.y = Math.max(leg.ankleTarget.y, lowestAnkle)
+  }
+
+  solve(weight: number, tuning: LegTuning, longestStretch = NO_STRETCH) {
     if (weight <= 0) return
     this.hips.updateWorldMatrix(true, true)
+    if (longestStretch > NO_STRETCH) this.stretchToReach(weight, tuning, longestStretch)
     this.lowerHipsToReach(weight, tuning)
+    this.model.getWorldQuaternion(modelTurn)
+    forward.copy(MODEL_FORWARD).applyQuaternion(modelTurn)
     for (let pass = 0; pass < SOLVER_PASSES; pass++) {
       for (const leg of this.legs) this.solveLeg(leg, weight, tuning)
     }
   }
 
-  private bendForward(along: Vector3) {
-    this.model.getWorldQuaternion(modelTurn)
-    bend.copy(MODEL_FORWARD).applyQuaternion(modelTurn)
-    bend.addScaledVector(along, -bend.dot(along))
+  private stretchToReach(weight: number, tuning: LegTuning, longest: number) {
+    for (const leg of this.legs) {
+      const { reach, length } = measureLimb(leg, leg.ankleTarget)
+      const needed = Math.min(reach / (length * tuning.maxLegStretch), longest)
+      if (needed <= NO_STRETCH) continue
+      const shown = 1 + (needed - 1) * weight
+      leg.lower.position.multiplyScalar(shown)
+      leg.end.position.multiplyScalar(shown)
+    }
+    this.hips.updateWorldMatrix(false, true)
   }
 
   private lowerHipsToReach(weight: number, tuning: LegTuning) {
     let drop = 0
     for (const leg of this.legs) {
-      const { reach, length } = measure(leg)
+      const { reach, length } = measureLimb(leg, leg.ankleTarget)
       drop = Math.max(drop, reach - length * tuning.maxLegStretch)
     }
     if (drop <= 0 || !this.hips.parent) return
@@ -116,68 +130,10 @@ export class LegSolver {
   }
 
   private solveLeg(leg: Leg, weight: number, tuning: LegTuning) {
-    const { thighLength, shinLength } = measure(leg)
-    toTarget.subVectors(leg.ankleTarget, hipJoint)
-    const reach = Math.min(
-      Math.max(toTarget.length(), SHORTEST_REACH),
-      (thighLength + shinLength) * tuning.maxLegStretch,
-    )
-    toTarget.normalize()
-    const cosine = clampUnit(
-      (thighLength ** 2 + reach ** 2 - shinLength ** 2) / (2 * thighLength * reach),
-    )
-    bend.subVectors(knee, hipJoint)
-    bend.addScaledVector(toTarget, -bend.dot(toTarget))
-    if (bend.lengthSq() < STRAIGHT_KNEE_EPSILON) this.bendForward(toTarget)
-    bend.normalize()
-    solvedKnee
-      .copy(hipJoint)
-      .addScaledVector(toTarget, thighLength * cosine)
-      .addScaledVector(bend, thighLength * Math.sqrt(1 - cosine * cosine))
-    aim(leg.thigh, from.subVectors(knee, hipJoint), to.subVectors(solvedKnee, hipJoint), weight)
-    leg.thigh.updateWorldMatrix(false, true)
-    leg.shin.getWorldPosition(knee)
-    leg.foot.getWorldPosition(ankle)
-    reachedAnkle.copy(hipJoint).addScaledVector(toTarget, reach)
-    aim(leg.shin, from.subVectors(ankle, knee), to.subVectors(reachedAnkle, knee), weight)
-    leg.shin.updateWorldMatrix(false, true)
-    leg.shin.getWorldQuaternion(parentTurn)
+    solveLimb(leg, leg.ankleTarget, weight, tuning.maxLegStretch, forward)
+    leg.lower.getWorldQuaternion(parentTurn)
     settledFoot.copy(parentTurn).invert().multiply(leg.footTurn)
-    leg.foot.quaternion.slerp(settledFoot, weight)
-    leg.foot.updateWorldMatrix(false, true)
+    leg.end.quaternion.slerp(settledFoot, weight)
+    leg.end.updateWorldMatrix(false, true)
   }
-}
-
-function measure(leg: Leg) {
-  leg.thigh.getWorldPosition(hipJoint)
-  leg.shin.getWorldPosition(knee)
-  leg.foot.getWorldPosition(ankle)
-  const thighLength = hipJoint.distanceTo(knee)
-  const shinLength = knee.distanceTo(ankle)
-  return {
-    thighLength,
-    shinLength,
-    length: thighLength + shinLength,
-    reach: hipJoint.distanceTo(leg.ankleTarget),
-  }
-}
-
-function aim(bone: Object3D, current: Vector3, wanted: Vector3, weight: number) {
-  if (!bone.parent) return
-  parentAxes.setFromMatrix4(bone.parent.matrixWorld).invert()
-  current.applyMatrix3(parentAxes).normalize()
-  wanted.applyMatrix3(parentAxes).normalize()
-  delta.setFromUnitVectors(current, wanted)
-  partial.copy(identity).slerp(delta, weight)
-  bone.quaternion.premultiply(partial)
-}
-
-function clampUnit(value: number) {
-  return Math.min(Math.max(value, -1), 1)
-}
-
-function boneNamed(model: Object3D, name: string) {
-  const bone = model.getObjectByName(name)
-  if (!bone) throw new Error(`The Player Model has no "${name}" bone; export it again`)
-  return bone
 }

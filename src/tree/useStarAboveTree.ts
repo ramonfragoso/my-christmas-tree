@@ -7,11 +7,11 @@ const UPDATE_PARENTS = true
 
 const UPDATE_CHILDREN = false
 
-export function useStarAboveTree(topLevel: Object3D) {
+export function useStarAboveTree(treeTop: Object3D) {
   const bounds = useMemo(() => new Box3(), [])
 
   useFrame(() => {
-    topLevel.updateWorldMatrix(UPDATE_PARENTS, UPDATE_CHILDREN)
-    placeStarAbove(bounds.setFromObject(topLevel).max.y)
+    treeTop.updateWorldMatrix(UPDATE_PARENTS, UPDATE_CHILDREN)
+    placeStarAbove(bounds.setFromObject(treeTop).max.y)
   })
 }

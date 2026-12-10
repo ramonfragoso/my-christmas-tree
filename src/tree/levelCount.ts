@@ -2,7 +2,9 @@ import { valueStore } from "@/events/valueStore"
 
 export const FEWEST_LEVELS = 3
 
-const levelCount = valueStore(FEWEST_LEVELS)
+const STARTING_LEVELS = 6
+
+const levelCount = valueStore(STARTING_LEVELS)
 
 export function useLevelCount() {
   return levelCount.use()

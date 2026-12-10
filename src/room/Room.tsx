@@ -4,6 +4,7 @@ import { useModel } from "@/models/useModel"
 import { Floor } from "./Floor"
 import { RoofShadow } from "./RoofShadow"
 import { ROOM_MODEL, ROOM_PARTS } from "./roomModels"
+import { Trunk } from "./Trunk"
 
 export function Room() {
   const { nodes } = useModel(ROOM_MODEL)
@@ -16,6 +17,7 @@ export function Room() {
     <group name="room">
       <Floor />
       <RoofShadow />
+      <Trunk />
       {parts.map(({ name, geometry, material }) => (
         <mesh
           key={name}

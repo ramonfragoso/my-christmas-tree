@@ -4,23 +4,40 @@ import {
   AnimationMixer,
   LoopOnce,
   type Object3D,
+  Quaternion,
+  Vector3,
 } from "three"
-import { CLIPS, clipNamed, HEAD_BONE, HIPS_BONE, JUMP_MARKS, SPINE_BONES } from "./clips"
+import { ArmSolver, type HandTargets } from "./armSolver"
+import { type BallInput, type BallTuning, type BodyShares, CarryAnimation } from "./carryAnimation"
+import { CLIPS, clipNamed, HEAD_BONE, HIPS_BONE, JUMP_MARKS, NECK_BONE, SPINE_BONES } from "./clips"
 import { BodyLean, type LeanTuning } from "./bodyLean"
+import { BodySquash } from "./bodySquash"
+import { ClipPose } from "./clipPose"
 import { easeToward } from "./easing"
+import { GrabBounce, type GrabBounceTuning } from "./grabBounce"
 import { type BounceTuning, LandingBounce } from "./landingBounce"
 import { type LegTuning, LegSolver } from "./legSolver"
+import { boneNamed } from "./twoBoneSolve"
 
 export type AnimatorInput = {
   grounded: boolean
   hanging: boolean
   upwardSpeed: number
   groundSpeed: number
+  reaching: boolean
+  hands: HandTargets
+  floorHeight: number
+  ball: BallInput
 }
 
 export type AnimatorTuning = BounceTuning &
+  BallTuning &
+  GrabBounceTuning &
   LeanTuning &
   LegTuning & {
+    reachTime: number
+    swingInTime: number
+    maxArmStretch: number
     cycleSpeed: number
     maxPlaybackRate: number
     blendTime: number
@@ -38,14 +55,28 @@ export type AnimatorTuning = BounceTuning &
 
 export type AnimatorPhase = "ground" | "rise" | "peak" | "fall" | "hang" | "land"
 
+const NO_SHARE = 0
+
+const modelRoot = new Vector3()
+
+const modelShift = new Vector3()
+
+const underHands = new Vector3()
+
+const parentTurn = new Quaternion()
+
+const handsPivot = new Vector3()
+
 export class PlayerAnimator {
   readonly mixer: AnimationMixer
+  readonly ball: CarryAnimation
   private readonly model: Object3D
   phase: AnimatorPhase = "ground"
   private readonly idle: AnimationAction
   private readonly run: AnimationAction
   private readonly jump: AnimationAction
   private readonly fallIdle: AnimationAction
+  private readonly hang: AnimationAction
   private jumpTime = 0
   private fallingFor = 0
   private landingFor = 0
@@ -54,9 +85,25 @@ export class PlayerAnimator {
   private fallIdleWeight = 0
   private fallingSpeed = 0
   private legWeight = 1
-  private readonly bounce: LandingBounce
+  private hangWeight = 0
+  private reachWeight = 0
+  private heldShare = 0
+  private readonly heldShift = new Vector3()
+  private readonly heldFrom = new Vector3()
+  private readonly shownAt = new Vector3()
+  private readonly pose: ClipPose
+  private readonly bounce = new LandingBounce()
+  private readonly grabBounce = new GrabBounce()
+  private readonly squash: BodySquash
   private readonly lean: BodyLean
   private readonly legs: LegSolver
+  private readonly arms: ArmSolver
+  private readonly shares: BodyShares = {
+    run: 0,
+    ground: 1,
+    walking: false,
+    airborne: false,
+  }
 
   constructor(model: Object3D, clips: AnimationClip[]) {
     this.mixer = new AnimationMixer(model)
@@ -64,9 +111,9 @@ export class PlayerAnimator {
     this.run = this.mixer.clipAction(clipNamed(clips, CLIPS.run))
     this.jump = this.mixer.clipAction(clipNamed(clips, CLIPS.jump))
     this.fallIdle = this.mixer.clipAction(clipNamed(clips, CLIPS.fallIdle))
-    const head = model.getObjectByName(HEAD_BONE)
-    if (!head) throw new Error(`The Player Model has no "${HEAD_BONE}" bone; export it again`)
-    this.bounce = new LandingBounce(model, head)
+    this.hang = this.mixer.clipAction(clipNamed(clips, CLIPS.hang))
+    const head = boneNamed(model, HEAD_BONE)
+    this.squash = new BodySquash(model, head)
     const hips = boneNamed(model, HIPS_BONE)
     this.lean = new BodyLean(
       model,
@@ -75,6 +122,14 @@ export class PlayerAnimator {
       head,
     )
     this.legs = new LegSolver(model, hips)
+    this.ball = new CarryAnimation(model, clips, {
+      hips,
+      spine: [...SPINE_BONES, NECK_BONE].map((name) => boneNamed(model, name)),
+      head,
+      legs: this.legs,
+    })
+    this.arms = new ArmSolver(model)
+    this.pose = new ClipPose(model)
     this.model = model
     this.jump.setLoop(LoopOnce, 1)
     this.jump.clampWhenFinished = true
@@ -91,6 +146,7 @@ export class PlayerAnimator {
   }
 
   update(input: AnimatorInput, tuning: AnimatorTuning, seconds: number) {
+    this.pose.restore()
     this.advancePhase(input, tuning, seconds)
     this.easeWeights(input, tuning, seconds)
     this.applyWeights()
@@ -99,8 +155,8 @@ export class PlayerAnimator {
       runPlaybackRate(input.groundSpeed, tuning.cycleSpeed, tuning.maxPlaybackRate),
     )
     this.mixer.update(seconds)
+    this.pose.remember()
     this.shapeBody(input, tuning, seconds)
-    this.bounce.update(seconds, tuning)
     if (!input.grounded) this.fallingSpeed = Math.max(-input.upwardSpeed, 0)
   }
 
@@ -112,16 +168,65 @@ export class PlayerAnimator {
       tuning.legSolverBlendTime,
       seconds,
     )
-    this.model.updateWorldMatrix(true, true)
+    this.reachWeight = input.hanging
+      ? 1
+      : easeToward(this.reachWeight, input.reaching ? 1 : 0, tuning.reachTime, seconds)
+    this.hangFromHands(input, tuning, seconds)
     this.legs.capture()
+    this.ball.pose(input.ball, this.sharesOf(input, tuning, airborne), tuning, seconds)
+    this.legs.takePosed(this.ball.plantedShare)
+    this.arms.capture()
+    if (input.hanging) this.legs.standOn(input.floorHeight)
     this.lean.update(input.groundSpeed, airborne, tuning, seconds)
     this.lean.apply(tuning)
-    this.legs.solve(this.legWeight, tuning)
+    this.ball.bend(tuning)
+    this.legs.solve(this.legWeight, tuning, this.ball.longestLegStretch(tuning))
+    this.arms.solve(input.hands, this.reachWeight, tuning.maxArmStretch)
+    this.squashBody(tuning, seconds)
+    this.ball.hold(input.ball, tuning, seconds)
+  }
+
+  private sharesOf(input: AnimatorInput, tuning: AnimatorTuning, airborne: boolean) {
+    this.shares.run = this.runWeight
+    this.shares.ground = this.groundWeight * (1 - this.hangWeight)
+    this.shares.walking = input.groundSpeed > tuning.minSpeed
+    this.shares.airborne = airborne
+    return this.shares
+  }
+
+  private hangFromHands(input: AnimatorInput, tuning: AnimatorTuning, seconds: number) {
+    const { model } = this
+    model.position.set(0, 0, 0)
+    model.scale.set(1, 1, 1)
+    model.updateWorldMatrix(true, true)
+    model.getWorldPosition(modelRoot)
+    if (input.hanging) {
+      underHands.copy(modelRoot).y += this.arms.riseToHangFrom(input.hands, tuning.maxArmStretch)
+      this.heldShift.lerpVectors(this.heldFrom, underHands, this.hangWeight).sub(modelRoot)
+      this.heldShare = 1
+    } else {
+      this.heldShare = easeToward(this.heldShare, NO_SHARE, tuning.airBlendTime, seconds)
+    }
+    modelShift.copy(this.heldShift).multiplyScalar(this.heldShare)
+    this.shownAt.copy(modelRoot).add(modelShift)
+    if (model.parent) {
+      modelShift.applyQuaternion(model.parent.getWorldQuaternion(parentTurn).invert())
+    }
+    model.position.copy(modelShift)
+    model.updateWorldMatrix(false, true)
+  }
+
+  private squashBody(tuning: AnimatorTuning, seconds: number) {
+    const fromFeet = this.bounce.squashAfter(seconds, tuning)
+    const fromHands = this.grabBounce.squashAfter(seconds, tuning)
+    if (fromHands !== 0) this.model.worldToLocal(this.arms.betweenHands(handsPivot))
+    this.squash.apply(fromFeet, fromHands, handsPivot)
   }
 
   private advancePhase(input: AnimatorInput, tuning: AnimatorTuning, seconds: number) {
     const airborne = !input.grounded && !input.hanging
-    if (input.hanging) return this.enter("hang", JUMP_MARKS.falling)
+    if (input.hanging) return this.hold(tuning)
+    if (this.phase === "hang") this.grabBounce.release()
     if (this.phase === "ground" || this.phase === "land" || this.phase === "hang") {
       if (airborne) return this.leaveGround(input, tuning)
     }
@@ -130,6 +235,14 @@ export class PlayerAnimator {
     if (this.phase === "peak") return this.passPeak(tuning, seconds)
     if (this.phase === "fall") return this.fall(input, seconds)
     if (this.phase === "land") return this.land(input, tuning, seconds)
+  }
+
+  private hold(tuning: AnimatorTuning) {
+    if (this.phase === "hang") return
+    this.grabBounce.grab(this.fallingSpeed, tuning)
+    this.hang.time = 0
+    this.heldFrom.copy(this.shownAt)
+    this.enter("hang", JUMP_MARKS.falling)
   }
 
   private touchDown(tuning: AnimatorTuning) {
@@ -193,6 +306,13 @@ export class PlayerAnimator {
       tuning.blendTime,
       seconds,
     )
+    const holding = this.phase === "hang"
+    this.hangWeight = easeToward(
+      this.hangWeight,
+      holding ? 1 : 0,
+      holding ? tuning.swingInTime : tuning.airBlendTime,
+      seconds,
+    )
     const longFall = this.phase === "fall" && this.fallingFor > tuning.fallIdleAfter
     this.fallIdleWeight = easeToward(
       this.fallIdleWeight,
@@ -203,24 +323,21 @@ export class PlayerAnimator {
   }
 
   private applyWeights() {
-    const air = 1 - this.groundWeight
-    this.idle.setEffectiveWeight(this.groundWeight * (1 - this.runWeight))
-    this.run.setEffectiveWeight(this.groundWeight * this.runWeight)
+    const free = 1 - this.hangWeight
+    const ground = free * this.groundWeight
+    const air = free * (1 - this.groundWeight)
+    this.idle.setEffectiveWeight(ground * (1 - this.runWeight))
+    this.run.setEffectiveWeight(ground * this.runWeight)
     this.jump.setEffectiveWeight(air * (1 - this.fallIdleWeight))
     this.fallIdle.setEffectiveWeight(air * this.fallIdleWeight)
+    this.hang.setEffectiveWeight(this.hangWeight)
   }
 
   private actions() {
-    return [this.idle, this.run, this.jump, this.fallIdle]
+    return [this.idle, this.run, this.jump, this.fallIdle, this.hang]
   }
 }
 
 export function runPlaybackRate(speed: number, cycleSpeed: number, maxRate: number) {
   return Math.min(speed / cycleSpeed, maxRate)
-}
-
-function boneNamed(model: Object3D, name: string) {
-  const bone = model.getObjectByName(name)
-  if (!bone) throw new Error(`The Player Model has no "${name}" bone; export it again`)
-  return bone
 }

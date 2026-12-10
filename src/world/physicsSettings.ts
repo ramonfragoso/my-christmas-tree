@@ -11,3 +11,9 @@ export const INTERACT_PRIORITY = -1.75
 export const CARRY_PRIORITY = -1.5
 
 export const PHYSICS_STEP_PRIORITY = -1
+
+export const PLAYER_FACING_PRIORITY = -0.75
+
+export const PLAYER_ANIMATION_PRIORITY = -0.5
+
+export const SHOW_CARRIED_BALL_PRIORITY = -0.25

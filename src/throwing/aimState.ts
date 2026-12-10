@@ -16,6 +16,12 @@ export const throwPlan = {
   body: null as RapierRigidBody | null,
 }
 
+export const pendingThrow = {
+  snapping: false,
+  letGo: false,
+  charge: 0,
+}
+
 export const aimingStore = valueStore(false)
 
 export const chargeStore = valueStore<number | null>(null)

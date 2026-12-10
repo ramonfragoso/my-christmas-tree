@@ -1,13 +1,14 @@
 import { useFrame } from "@react-three/fiber"
 import type { RapierRigidBody } from "@react-three/rapier"
 import { useMemo, useRef } from "react"
-import { Vector3 } from "three"
+import { type Object3D, Vector3 } from "three"
+import { carriedBall, startCarrying, stopCarrying } from "@/carry/carriedBall"
 import type { InputDevice } from "@/input/inputDevice"
 import { type Interactable, OUT_OF_REACH } from "@/interact/interactables"
 import { useInteractable } from "@/interact/useInteractable"
 import { playerSpot } from "@/player/playerSpot"
 import { aimState } from "@/throwing/aimState"
-import { CARRY_PRIORITY } from "@/world/physicsSettings"
+import { CARRY_PRIORITY, SHOW_CARRIED_BALL_PRIORITY } from "@/world/physicsSettings"
 import { carryBody, grabBody, NOT_HELD, releaseBody } from "./ballHold"
 import { aimPrompt, carryPrompt, grabPrompt } from "./ballPrompts"
 import type { BallSpec } from "./ballSpecs"
@@ -18,6 +19,7 @@ const carried = new Vector3()
 
 export function useBallGrabbing(specs: readonly BallSpec[]) {
   const bodies = useRef<(RapierRigidBody | null)[]>([])
+  const shapes = useRef<(Object3D | null)[]>([])
   const held = useRef(NOT_HELD)
   const nearest = useRef(NOT_HELD)
 
@@ -37,10 +39,12 @@ export function useBallGrabbing(specs: readonly BallSpec[]) {
         if (held.current !== NOT_HELD) {
           releaseBody(bodies.current[held.current])
           held.current = NOT_HELD
+          stopCarrying()
           return
         }
         held.current = nearest.current
         grabBody(bodies.current[held.current])
+        startCarrying(specs[held.current].radius)
       },
     }),
     [specs],
@@ -53,7 +57,12 @@ export function useBallGrabbing(specs: readonly BallSpec[]) {
     carryBody(bodies.current[held.current], specs[held.current].radius, carried)
   }, CARRY_PRIORITY)
 
-  return { bodies, held }
+  useFrame(() => {
+    if (held.current === NOT_HELD || !carriedBall.shown) return
+    shapes.current[held.current]?.parent?.position.copy(carriedBall.center)
+  }, SHOW_CARRIED_BALL_PRIORITY)
+
+  return { bodies, shapes, held }
 }
 
 function nearestBallInReach(

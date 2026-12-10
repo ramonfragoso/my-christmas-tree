@@ -12,7 +12,7 @@ const SEGMENTS = 32
 
 export function Balls() {
   const specs = useMemo(() => makeBallSpecs(BALL_COUNT), [])
-  const { bodies, held } = useBallGrabbing(specs)
+  const { bodies, shapes, held } = useBallGrabbing(specs)
   useBallThrowing({ bodies, held, specs })
 
   return (
@@ -28,7 +28,14 @@ export function Balls() {
           restitution={BOUNCINESS}
         >
           <BallCollider args={[radius]} />
-          <mesh scale={radius} castShadow receiveShadow>
+          <mesh
+            ref={(shape) => {
+              shapes.current[index] = shape
+            }}
+            scale={radius}
+            castShadow
+            receiveShadow
+          >
             <sphereGeometry args={[UNIT_RADIUS, SEGMENTS, SEGMENTS]} />
             <meshStandardMaterial color={color} />
           </mesh>

@@ -4,6 +4,7 @@ import { type ButtonPress, takePress } from "@/input/inputButton"
 import { type ArcPhase, gravityNow, type JumpArc, liftSpeedFor } from "@/jump/jumpArc"
 import type { JumpTuning } from "@/jump/useJumpTuning"
 import { ledgeFound, ledgeTrace, type LedgeRays, probeLedge } from "@/ledges/ledgeProbe"
+import { loseLedge, seeLedge } from "@/ledges/ledgeSight"
 import type { LedgeTuning } from "@/ledges/useLedgeTuning"
 import type { PhysicsWorld } from "@/world/sceneQueries"
 import type { WalkTuning } from "./useWalkTuning"
@@ -143,7 +144,12 @@ export function stepPlayerMotion(
   followGround(motion, controller.computedGrounded())
   if (!motion.grounded) motion.highest = Math.max(motion.highest, next.y)
   if (!motion.grounded && !motion.hanging) reachForLedges(motion, input, tuning, physics)
-  else ledgeTrace.active = false
+  else stopLookingForLedges(motion)
+}
+
+function stopLookingForLedges(motion: PlayerMotion) {
+  ledgeTrace.active = false
+  if (!motion.hanging) loseLedge()
 }
 
 function jumpIfAsked(motion: PlayerMotion, input: MotionInput, tuning: MotionTuning) {
@@ -229,6 +235,7 @@ function reachForLedges(
 ) {
   const ledges = tuning.ledges
   ledgeTrace.active = false
+  loseLedge()
   if (!ledges.ledgeGrab && !ledges.ledgeAssist) return
   if (!headingOf(motion, input.wish)) return
   if (!probeLedge(physics.world, physics.rays, next, heading, tuning.bodyRadius, ledges)) return
@@ -240,9 +247,10 @@ function reachForLedges(
   const inGrabBand = height >= ledges.ledgeGrabLow && height <= ledges.ledgeGrabHigh
   const rested = motion.time - motion.letGoAt >= ledges.regrabDelay
   const falling = motion.velocity.y <= 0
-  if (ledges.ledgeGrab && inGrabBand && rested && falling && !input.carrying) {
-    grabLedge(motion, tuning, height)
-  }
+  const mayGrab = ledges.ledgeGrab && rested && !input.carrying
+  const withinSight = height > ledges.ledgeAssistHeight && height <= ledges.ledgeGrabHigh
+  if (mayGrab && withinSight) seeLedge(next.y)
+  if (mayGrab && inGrabBand && falling) grabLedge(motion, tuning, height)
 }
 
 function headingOf(motion: PlayerMotion, wish: WalkWish) {
@@ -294,6 +302,7 @@ function walksAwayFromWall(motion: PlayerMotion, wish: WalkWish) {
 }
 
 function letGo(motion: PlayerMotion) {
+  loseLedge()
   motion.hanging = false
   motion.letGoAt = motion.time
   motion.mayCoyote = false
@@ -304,6 +313,7 @@ export function respawn(motion: PlayerMotion, body: RapierRigidBody, spawn: Vect
   body.setTranslation(spawn, WAKE_UP)
   body.setNextKinematicTranslation(spawn)
   motion.velocity.set(0, 0, 0)
+  loseLedge()
   motion.hanging = false
   motion.phase = "none"
   motion.thrustLeft = 0

@@ -1,0 +1,23 @@
+import { useMemo } from "react"
+import { Group, type Mesh, type Object3D } from "three"
+import { nodeOf } from "@/models/modelPart"
+import { HOLDER_NODE, SNOW_NODE, TREE_MODEL } from "./treeModel"
+
+const TOPPING_NODES = [SNOW_NODE, HOLDER_NODE]
+
+export function useTreeTopping(nodes: Record<string, Object3D>) {
+  return useMemo(() => {
+    const topping = new Group()
+    for (const name of TOPPING_NODES) {
+      const part = nodeOf(nodes, TREE_MODEL, name).clone()
+      part.traverse((object) => {
+        const mesh = object as Mesh
+        if (!mesh.isMesh) return
+        mesh.castShadow = true
+        mesh.receiveShadow = true
+      })
+      topping.add(part)
+    }
+    return topping
+  }, [nodes])
+}

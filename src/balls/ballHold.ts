@@ -1,5 +1,6 @@
 import type { RapierRigidBody } from "@react-three/rapier"
 import type { Vector3 } from "three"
+import { carriedBall } from "@/carry/carriedBall"
 import { PLAYER_HEIGHT, playerSpot } from "@/player/playerSpot"
 import { PHYSICS_TIME_STEP } from "@/world/physicsSettings"
 
@@ -21,6 +22,10 @@ export function carryPoint(target: Vector3, radius: number) {
   return target
 }
 
+export function shownOrCarryPoint(target: Vector3, radius: number) {
+  return carriedBall.shown ? target.copy(carriedBall.center) : carryPoint(target, radius)
+}
+
 export function grabBody(body: RapierRigidBody | null) {
   if (!body) return
   body.collider(0).setSensor(true)
@@ -35,7 +40,7 @@ export function releaseBody(body: RapierRigidBody | null) {
 
 export function carryBody(body: RapierRigidBody | null, radius: number, scratch: Vector3) {
   if (!body) return
-  carryPoint(scratch, radius).addScaledVector(playerSpot.velocity, PHYSICS_TIME_STEP)
+  shownOrCarryPoint(scratch, radius).addScaledVector(playerSpot.velocity, PHYSICS_TIME_STEP)
   body.setTranslation(scratch, WAKE_UP)
   body.setLinvel(playerSpot.velocity, WAKE_UP)
   body.setAngvel(NO_SPIN, WAKE_UP)

@@ -5,6 +5,10 @@ export const CLIPS = {
   run: "run",
   jump: "jump",
   fallIdle: "fall_idle",
+  hang: "hang",
+  ballIdle: "ball_idle",
+  ballRun: "ball_run",
+  aimInitial: "aim_initial",
 } as const
 
 export const HEAD_BONE = "mixamorigHead"
@@ -12,6 +16,10 @@ export const HEAD_BONE = "mixamorigHead"
 export const HIPS_BONE = "mixamorigHips"
 
 export const SPINE_BONES = ["mixamorigSpine", "mixamorigSpine1", "mixamorigSpine2"]
+
+export const NECK_BONE = "mixamorigNeck"
+
+export const CHEST_BONE = "mixamorigSpine2"
 
 export type ClipName = (typeof CLIPS)[keyof typeof CLIPS]
 
@@ -27,6 +35,11 @@ export const JUMP_MARKS = {
   stretched: timeOfFrame(7),
   falling: timeOfFrame(19),
   touchdown: timeOfFrame(22),
+}
+
+export const POSE_MARKS = {
+  posed: timeOfFrame(1),
+  thrownForward: timeOfFrame(10),
 }
 
 export function clipNamed(clips: AnimationClip[], name: ClipName) {
