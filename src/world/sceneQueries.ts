@@ -1,10 +1,48 @@
-import type { RapierContext } from "@react-three/rapier"
+import type { RapierCollider, RapierContext } from "@react-three/rapier"
 
 export type Rapier = RapierContext["rapier"]
 
 export type PhysicsWorld = RapierContext["world"]
 
 export type SceneRay = InstanceType<Rapier["Ray"]>
+
+const EVERY_GROUP = 0xffff
+
+const LEVEL_GROUP = 1 << 1
+
+const PLUNGER_GROUP = 1 << 2
+
+const CAMERA_WALL_GROUP = 1 << 3
+
+const MEMBERSHIPS_SHIFT = 16
+
+export const LEVEL_GROUPS = groupsOf(LEVEL_GROUP, EVERY_GROUP)
+
+export const PLUNGER_GROUPS = groupsOf(PLUNGER_GROUP, EVERY_GROUP)
+
+export const CAMERA_WALL_GROUPS = groupsOf(CAMERA_WALL_GROUP, EVERY_GROUP)
+
+export const SCENERY_BUT_LEVELS = groupsOf(EVERY_GROUP, EVERY_GROUP & ~LEVEL_GROUP)
+
+export function isLevelCollider(collider: RapierCollider | null) {
+  return collider !== null && belongsTo(collider, LEVEL_GROUP)
+}
+
+export function isCameraWall(collider: RapierCollider) {
+  return belongsTo(collider, CAMERA_WALL_GROUP)
+}
+
+export function isSolidToCamera(collider: RapierCollider) {
+  return !collider.isSensor() && !belongsTo(collider, PLUNGER_GROUP)
+}
+
+function belongsTo(collider: RapierCollider, group: number) {
+  return collider.collisionGroups() >>> MEMBERSHIPS_SHIFT === group
+}
+
+function groupsOf(memberships: number, filter: number) {
+  return ((memberships << MEMBERSHIPS_SHIFT) | filter) >>> 0
+}
 
 export function solidScenery(rapier: Rapier) {
   return rapier.QueryFilterFlags.ONLY_FIXED | rapier.QueryFilterFlags.EXCLUDE_SENSORS

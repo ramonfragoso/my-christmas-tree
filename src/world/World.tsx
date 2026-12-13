@@ -1,4 +1,4 @@
-import { Balls } from "@/balls/Balls"
+import { Plungers } from "@/plungers/Plungers"
 import { ChosenCourse } from "@/courses/ChosenCourse"
 import { Interact } from "@/interact/Interact"
 import { ThrowPath } from "@/throwing/ThrowPath"
@@ -8,7 +8,7 @@ export function World() {
   return (
     <WorldCanvas>
       <ChosenCourse />
-      <Balls />
+      <Plungers />
       <Interact />
       <ThrowPath />
     </WorldCanvas>

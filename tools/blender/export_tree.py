@@ -8,6 +8,7 @@ import tempfile
 from contextlib import nullcontext
 from pathlib import Path
 
+import bmesh
 import bpy
 import numpy
 from mathutils import Matrix, Vector
@@ -17,7 +18,9 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 OUTPUT_PATH = PROJECT_ROOT / "public" / "models" / "tree.glb"
 
-LEVEL_SOURCE = "tree_layer_inflated_tex"
+LEVEL_SOURCE_PREFIX = "level_source_"
+
+LEVEL_SOURCE = LEVEL_SOURCE_PREFIX + "1"
 
 SOURCE_SUFFIX = "_source"
 
@@ -32,6 +35,16 @@ TOP_LEVEL_NODE_NAME = "tree_level_top"
 SNOW_NODE_NAME = "tree_snow"
 
 HOLDER_NODE_NAME = "star_holder"
+
+COLLIDER_NODE_NAME = "tree_collider"
+
+TUNING_PATH = PROJECT_ROOT / "public" / "tuning.json"
+
+LEVEL_COUNT = 6
+
+LEVEL_SQUASH = 0.854
+
+DEFAULT_LEVEL_SPACING = 1.0
 
 LEVEL_SHRINK = 0.867
 
@@ -58,6 +71,8 @@ UNDERSIDE_PART = 1
 NOT_ON_THE_HEM = -1
 
 LEVEL_SUBDIVISION = 1
+
+COLLIDER_SUBDIVISION = 0
 
 SNOW_SUBDIVISION = 2
 
@@ -181,10 +196,12 @@ def export_tree(
     detailed = evaluated_copy(draft, scene, LEVEL_NODE_NAME + "_detailed")
     without_wrinkles(draft)
     level = evaluated_copy(draft, scene, LEVEL_NODE_NAME)
+    level_cage = collider_copy(draft, scene)
     bpy.data.objects.remove(draft)
-    lift = stand_on_the_hem(level, detailed)
+    lift = stand_on_the_hem(level, detailed, level_cage)
     into_level = lift @ top_layer.matrix_world.inverted()
     snow_detailed, snow = snow_copies(snow_source, scene, into_level)
+    collider = stack_collider(scene, level, level_cage, snow)
     holder_detailed, holder = holder_copies(holder_source, scene, into_level)
     above, below = neighbours_of(level, scene)
     with work_folder(maps_folder) as work:
@@ -255,11 +272,11 @@ def export_tree(
             roughness_map=maps["holder_roughness"],
         )
         exported_objects = [level, top_level, snow, holder]
-        select_only(*exported_objects)
+        select_only(collider, *exported_objects)
         exported = folder / "exported.glb"
         export_selection(exported)
         compress(exported, Path(output_path))
-    return report(exported_objects, detailed, output_path)
+    return report(exported_objects, detailed, collider, output_path)
 
 
 def required_mesh(name):
@@ -276,7 +293,7 @@ def evaluate_only(scene, *needed):
 
 
 def highest_layer():
-    layers = [obj for obj in bpy.data.objects if obj.name.startswith(LEVEL_SOURCE) and obj.type == "MESH"]
+    layers = [obj for obj in bpy.data.objects if obj.name.startswith(LEVEL_SOURCE_PREFIX) and obj.type == "MESH"]
     return max(layers, key=lambda obj: obj.matrix_world.translation.z)
 
 
@@ -287,10 +304,122 @@ def work_folder(maps_folder):
     return nullcontext(maps_folder)
 
 
-def stand_on_the_hem(level, detailed):
+def collider_copy(draft, scene):
+    for modifier in draft.modifiers:
+        if modifier.type == "SUBSURF":
+            modifier.levels = COLLIDER_SUBDIVISION
+            modifier.render_levels = COLLIDER_SUBDIVISION
+    mesh = evaluated_mesh_of(draft)
+    stripped = stripped_copy(mesh)
+    bpy.data.meshes.remove(mesh)
+    return linked_at_origin(scene, COLLIDER_NODE_NAME + "_level", stripped)
+
+
+def stack_collider(scene, level, level_cage, snow):
+    height = max(vertex.co.z for vertex in level.data.vertices)
+    placements = level_placements(height, game_level_spacing())
+    pieces = []
+    for index, placement in enumerate(placements):
+        piece = linked_at_origin(scene, f"{COLLIDER_NODE_NAME}_{index}", level_cage.data.copy())
+        piece.data.transform(placement)
+        pieces.append(piece)
+    snow_piece = linked_at_origin(scene, COLLIDER_NODE_NAME + "_snow", stripped_copy(snow.data))
+    snow_piece.data.transform(placements[-1])
+    mesh = outer_skin(union_of(scene, pieces[0], [*pieces[1:], snow_piece]))
+    for piece in [*pieces, snow_piece]:
+        bpy.data.objects.remove(piece)
+    bpy.data.objects.remove(level_cage)
+    return linked_at_origin(scene, COLLIDER_NODE_NAME, mesh)
+
+
+def game_level_spacing():
+    saved = json.loads(TUNING_PATH.read_text()) if TUNING_PATH.exists() else {}
+    return float(saved.get("Tree.levelSpacing", DEFAULT_LEVEL_SPACING))
+
+
+def level_placements(height, spacing):
+    placements = []
+    stacked = 0.0
+    for index in range(LEVEL_COUNT):
+        size = LEVEL_SHRINK**index
+        placements.append(
+            Matrix.Translation((0, 0, stacked))
+            @ Matrix.Rotation(index * GOLDEN_STEP * 2 * math.pi, 4, "Z")
+            @ Matrix.Diagonal((size, size, size * LEVEL_SQUASH, 1.0))
+        )
+        stacked += height * LEVEL_SQUASH * spacing / LEVEL_RISE_DIVISOR * size
+    return placements
+
+
+def stripped_copy(mesh):
+    copy = mesh.copy()
+    for layer in list(copy.uv_layers):
+        copy.uv_layers.remove(layer)
+    copy.materials.clear()
+    return copy
+
+
+def union_of(scene, base, others):
+    group = bpy.data.collections.new(COLLIDER_NODE_NAME + "_parts")
+    scene.collection.children.link(group)
+    for other in others:
+        for collection in list(other.users_collection):
+            collection.objects.unlink(other)
+        group.objects.link(other)
+    joined = base.modifiers.new("Join the stack", "BOOLEAN")
+    joined.operation = "UNION"
+    joined.operand_type = "COLLECTION"
+    joined.collection = group
+    joined.solver = "EXACT"
+    joined.use_self = True
+    base.hide_viewport = False
+    for other in others:
+        other.hide_viewport = False
+    mesh = evaluated_mesh_of(base)
+    bpy.data.collections.remove(group)
+    return mesh
+
+
+def outer_skin(mesh):
+    skin = bmesh.new()
+    skin.from_mesh(mesh)
+    shells = shells_of(skin)
+    outermost = max(shells, key=lambda shell: reach_of(shell))
+    bmesh.ops.delete(skin, geom=[face for shell in shells if shell is not outermost for face in shell], context="FACES")
+    bmesh.ops.triangulate(skin, faces=skin.faces[:])
+    skin.to_mesh(mesh)
+    skin.free()
+    mesh.update()
+    return mesh
+
+
+def shells_of(skin):
+    unvisited = set(skin.faces)
+    shells = []
+    while unvisited:
+        start = unvisited.pop()
+        shell = [start]
+        frontier = [start]
+        while frontier:
+            face = frontier.pop()
+            for edge in face.edges:
+                for neighbour in edge.link_faces:
+                    if neighbour in unvisited:
+                        unvisited.remove(neighbour)
+                        shell.append(neighbour)
+                        frontier.append(neighbour)
+        shells.append(shell)
+    return shells
+
+
+def reach_of(shell):
+    return max(vertex.co.length for face in shell for vertex in face.verts)
+
+
+def stand_on_the_hem(level, detailed, collider):
     lowest = min(vertex.co.z for vertex in level.data.vertices)
     lift = Matrix.Translation((0, 0, -lowest))
-    for copy in (level, detailed):
+    for copy in (level, detailed, collider):
         copy.data.transform(lift)
         copy.data.update()
     return lift
@@ -836,7 +965,7 @@ def principled_surface_of(tree):
     return surface
 
 
-def export_selection(path):
+def export_selection(path, **options):
     bpy.ops.export_scene.gltf(
         filepath=str(path),
         export_format="GLB",
@@ -853,12 +982,13 @@ def export_selection(path):
         export_cameras=False,
         export_lights=False,
         export_extras=False,
+        **options,
     )
 
 
-def compress(source, target):
+def compress(source, target, *options):
     subprocess.run(
-        ["npm", "run", "models:compress", "--", str(source), str(target)],
+        ["npm", "run", "models:compress", "--", *options, str(source), str(target)],
         cwd=PROJECT_ROOT,
         check=True,
     )
@@ -878,11 +1008,11 @@ def flatten_bad_normals(image):
     store_pixels(image, pixels)
 
 
-def report(exported_objects, detailed, output_path):
+def report(exported_objects, detailed, collider, output_path):
     return {
         "output": str(output_path),
         "bytes": Path(output_path).stat().st_size,
-        "triangles": {obj.name: triangle_count(obj.data) for obj in exported_objects},
+        "triangles": {obj.name: triangle_count(obj.data) for obj in [*exported_objects, collider]},
         "levelBakedFromTriangles": triangle_count(detailed.data),
         "levelHeight": round(max(vertex.co.z for vertex in exported_objects[0].data.vertices), 4),
         "topOfHolder": round(max(vertex.co.z for vertex in exported_objects[-1].data.vertices), 4),

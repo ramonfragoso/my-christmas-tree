@@ -1,5 +1,4 @@
 import { Button } from "./Button"
-import { LevelsSubmenu } from "./LevelsSubmenu"
 import { MenuItem } from "./MenuItem"
 import { OrbsSubmenu } from "./OrbsSubmenu"
 import { StarSubmenu } from "./StarSubmenu"
@@ -7,7 +6,6 @@ import { Submenu } from "./Submenu"
 import { type SubmenuId, useMenu } from "./useMenu"
 
 const MENU_ITEMS: { id: SubmenuId; label: string; icon: string }[] = [
-  { id: "levels", label: "Levels", icon: "🎄" },
   { id: "spheres", label: "Spheres", icon: "🔴" },
   { id: "star", label: "Star", icon: "⭐" },
 ]
@@ -96,7 +94,6 @@ export function Menu() {
 }
 
 function SubmenuContent({ id }: { id: SubmenuId }) {
-  if (id === "levels") return <LevelsSubmenu />
   if (id === "spheres") return <OrbsSubmenu />
   return <StarSubmenu />
 }

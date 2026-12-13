@@ -35,12 +35,26 @@ export function useLedgeTuning() {
         0.01,
         "Height of the ledge top above the feet while hanging, in meters",
       ),
+      hangClearance: slider(
+        0.4,
+        0,
+        2,
+        0.01,
+        "Least air under the feet while hanging, in meters; a ledge closer to the ground than this is not grabbed",
+      ),
       ledgeReach: slider(
         0.3,
         0.05,
         1,
         0.01,
         "Meters past the Player's body the ledge rays look ahead",
+      ),
+      ledgeAngle: slider(
+        45,
+        0,
+        180,
+        1,
+        "Width in degrees of the area in front of the Player where the ledge rays look",
       ),
       regrabDelay: slider(
         0.25,

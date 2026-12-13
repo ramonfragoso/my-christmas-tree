@@ -13,8 +13,9 @@ import { MotionReadout } from "@/player/MotionReadout"
 import { Player } from "@/player/Player"
 import { PostProcessing } from "@/postprocessing/PostProcessing"
 import { RenderColor } from "@/render/RenderColor"
-import { FloorCollider } from "@/room/FloorCollider"
+import { EnvironmentColliders } from "@/room/EnvironmentColliders"
 import { Room } from "@/room/Room"
+import { TrunkCollider } from "@/room/TrunkCollider"
 import { Star } from "@/stars/Star"
 import { Tree } from "@/tree/Tree"
 import { useTuningPersistence } from "@/tuning/useTuningPersistence"
@@ -30,7 +31,7 @@ const INITIAL_CAMERA_POSITION: Vector3Tuple = [5, 5, 5]
 const INITIAL_CAMERA = {
   position: INITIAL_CAMERA_POSITION,
   fov: 60,
-  near: 0.1,
+  near: 0.05,
   far: 500,
 }
 
@@ -68,7 +69,6 @@ function Scene({ children }: { children: ReactNode }) {
       <Lights />
       <RenderLights />
       <RenderColor />
-      <Tree />
       <Star />
       <Room />
       <Physics
@@ -78,7 +78,9 @@ function Scene({ children }: { children: ReactNode }) {
         colliders={false}
         updatePriority={PHYSICS_STEP_PRIORITY}
       >
-        <FloorCollider />
+        <EnvironmentColliders />
+        <TrunkCollider />
+        <Tree />
         <Player />
         {children}
         <LedgeTrace />

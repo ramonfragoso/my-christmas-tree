@@ -1,6 +1,6 @@
 # The Player Model hangs from its hands
 
-Everywhere else the Player Model stands exactly on the capsule's feet. While the Player holds a ledge it does not: each hand is locked to its own point on the edge (Hand Hold) and the model's height is whatever lets the Hang Loop's own arm extension reach both wrists, so the body ends up a little below or above the capsule depending on the clip and on where the hands found the edge. The capsule, `hangHeight` and the rest of the Ledge Grab are untouched; only the height comes from the hands, and sideways the model stays on the capsule, which already stands off the wall by its radius.
+Everywhere else the Player Model stands exactly on the capsule's feet. While the Player holds a ledge it does not: each hand is locked to its own point on the edge (Hand Hold) and the model's height is whatever lets the Hang Loop's own arm extension reach both wrists, so the body ends up a little below or above the capsule depending on the clip and on where the hands found the edge. The capsule, `hangHeight` and the rest of the Ledge Grab are untouched; only the height comes from the hands, and sideways the model stays on the capsule, which is centered between the hands (`findHold`) and already stands off the wall by its radius.
 
 ## Considered Options
 

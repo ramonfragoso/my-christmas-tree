@@ -28,6 +28,7 @@ export function usePlayerFacing(facingTime: number) {
       turning.rotation.y = playerSpawn.yaw
       started.current = true
     }
+    playerSpot.facing = turning.rotation.y
     if (playerSpot.carrying && (aimState.aiming || pendingThrow.snapping)) {
       camera.getWorldDirection(look)
       const lookYaw = Math.atan2(-look.x, -look.z)
@@ -40,7 +41,9 @@ export function usePlayerFacing(facingTime: number) {
       turning.rotation.y = turnToward(turning.rotation.y, wallYaw, 1 / wallFacingTime, delta)
       return
     }
-    const { x, z } = playerSpot.velocity
+    const steered = playerSpot.steering.lengthSq() > 0
+    if (!steered && playerSpot.grounded) return
+    const { x, z } = steered ? playerSpot.steering : playerSpot.velocity
     if (x * x + z * z < FACING_MIN_SPEED * FACING_MIN_SPEED) return
     const walkingYaw = Math.atan2(-x, -z)
     turning.rotation.y = turnToward(turning.rotation.y, walkingYaw, 1 / facingTime, delta)

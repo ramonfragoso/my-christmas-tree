@@ -8,12 +8,18 @@ import {
   Vector3,
 } from "three"
 import { ArmSolver, type HandTargets } from "./armSolver"
-import { type BallInput, type BallTuning, type BodyShares, CarryAnimation } from "./carryAnimation"
+import {
+  type BodyShares,
+  CarryAnimation,
+  type CarryInput,
+  type CarryTuning,
+} from "./carryAnimation"
 import { CLIPS, clipNamed, HEAD_BONE, HIPS_BONE, JUMP_MARKS, NECK_BONE, SPINE_BONES } from "./clips"
 import { BodyLean, type LeanTuning } from "./bodyLean"
 import { BodySquash } from "./bodySquash"
 import { ClipPose } from "./clipPose"
 import { easeToward } from "./easing"
+import { HandGlide } from "./handGlide"
 import { GrabBounce, type GrabBounceTuning } from "./grabBounce"
 import { type BounceTuning, LandingBounce } from "./landingBounce"
 import { type LegTuning, LegSolver } from "./legSolver"
@@ -27,11 +33,11 @@ export type AnimatorInput = {
   reaching: boolean
   hands: HandTargets
   floorHeight: number
-  ball: BallInput
+  carry: CarryInput
 }
 
 export type AnimatorTuning = BounceTuning &
-  BallTuning &
+  CarryTuning &
   GrabBounceTuning &
   LeanTuning &
   LegTuning & {
@@ -69,7 +75,7 @@ const handsPivot = new Vector3()
 
 export class PlayerAnimator {
   readonly mixer: AnimationMixer
-  readonly ball: CarryAnimation
+  readonly carry: CarryAnimation
   private readonly model: Object3D
   phase: AnimatorPhase = "ground"
   private readonly idle: AnimationAction
@@ -98,6 +104,7 @@ export class PlayerAnimator {
   private readonly lean: BodyLean
   private readonly legs: LegSolver
   private readonly arms: ArmSolver
+  private readonly glide = new HandGlide()
   private readonly shares: BodyShares = {
     run: 0,
     ground: 1,
@@ -122,7 +129,7 @@ export class PlayerAnimator {
       head,
     )
     this.legs = new LegSolver(model, hips)
-    this.ball = new CarryAnimation(model, clips, {
+    this.carry = new CarryAnimation(model, clips, {
       hips,
       spine: [...SPINE_BONES, NECK_BONE].map((name) => boneNamed(model, name)),
       head,
@@ -168,22 +175,26 @@ export class PlayerAnimator {
       tuning.legSolverBlendTime,
       seconds,
     )
-    this.reachWeight = input.hanging
-      ? 1
-      : easeToward(this.reachWeight, input.reaching ? 1 : 0, tuning.reachTime, seconds)
+    this.glide.follow(input.hands, this.reachWeight, tuning.reachTime, seconds)
+    this.reachWeight = easeToward(
+      this.reachWeight,
+      input.hanging || input.reaching ? 1 : 0,
+      tuning.reachTime,
+      seconds,
+    )
     this.hangFromHands(input, tuning, seconds)
     this.legs.capture()
-    this.ball.pose(input.ball, this.sharesOf(input, tuning, airborne), tuning, seconds)
-    this.legs.takePosed(this.ball.plantedShare)
+    this.carry.pose(input.carry, this.sharesOf(input, tuning, airborne), tuning, seconds)
+    this.legs.takePosed(this.carry.plantedShare)
     this.arms.capture()
     if (input.hanging) this.legs.standOn(input.floorHeight)
     this.lean.update(input.groundSpeed, airborne, tuning, seconds)
     this.lean.apply(tuning)
-    this.ball.bend(tuning)
-    this.legs.solve(this.legWeight, tuning, this.ball.longestLegStretch(tuning))
-    this.arms.solve(input.hands, this.reachWeight, tuning.maxArmStretch)
+    this.carry.bend(tuning)
+    this.legs.solve(this.legWeight, tuning, this.carry.longestLegStretch(tuning))
+    this.arms.solve(this.glide.targets, this.reachWeight, tuning.maxArmStretch)
     this.squashBody(tuning, seconds)
-    this.ball.hold(input.ball, tuning, seconds)
+    this.carry.hold(input.carry, tuning, seconds)
   }
 
   private sharesOf(input: AnimatorInput, tuning: AnimatorTuning, airborne: boolean) {

@@ -2,8 +2,7 @@ import { useMemo, useRef } from "react"
 import { Box3, type Material, type Mesh, type Object3D } from "three"
 import { nodeOf, partOf } from "@/models/modelPart"
 import { useModel } from "@/models/useModel"
-import { useLevelCount } from "./levelCount"
-import { stackLevels } from "./levelStack"
+import { LEVEL_COUNT, stackLevels } from "./levelStack"
 import { LEVEL_NODE, TOP_LEVEL_NODE, TREE_MODEL } from "./treeModel"
 import { useFoliage } from "./useFoliage"
 import { useStarAboveTree } from "./useStarAboveTree"
@@ -18,20 +17,17 @@ export function useLevels(spacing: number) {
     partOf(nodes, TREE_MODEL, TOP_LEVEL_NODE).material,
   )
   const topping = useTreeTopping(nodes)
-  const count = useLevelCount()
   const levelHeight = useMemo(() => heightOf(level), [level])
   const copies = useRef<Object3D[]>([])
   const topCopy = useMemo(() => foliageCopyOf(topLevel, topFoliage), [topLevel, topFoliage])
-  const turns = useRef<number[]>([])
 
   const { placements } = useMemo(
     () =>
-      stackLevels(count, {
+      stackLevels(LEVEL_COUNT, {
         levelHeight,
         spacing,
-        turnOf: (index) => (turns.current[index] ??= Math.random()),
       }),
-    [count, levelHeight, spacing],
+    [levelHeight, spacing],
   )
 
   const top = placements.length - 1
@@ -43,7 +39,7 @@ export function useLevels(spacing: number) {
 
   useStarAboveTree(topping)
 
-  return { levels, topping }
+  return { levels, placements, topping }
 }
 
 function foliageCopyOf(level: Object3D, foliage: Material) {

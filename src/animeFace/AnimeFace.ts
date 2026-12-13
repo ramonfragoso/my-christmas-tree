@@ -10,6 +10,7 @@ import {
   Vector3,
 } from "three"
 import { MeshBasicNodeMaterial } from "three/webgpu"
+import { fadeWithPlayer } from "@/nearFade/nearFade"
 import { blinkWhenDue, createBlinking, eyeOpenness, queueBlink } from "./faceBlinks"
 import {
   EFFECT_ONLY_ITS_TOGGLE_CHANGES,
@@ -290,6 +291,7 @@ export class AnimeFace {
     material.colorNode = compensate(shading.color, this.toneCompensation)
     material.opacityNode = shading.alpha
     material.toneMapped = this.followsToneMapping
+    fadeWithPlayer(material)
     const placement = { ...part.placement }
     const radius = this.patchRadius(placement)
     const mesh = new Mesh(this.patchOf(part, placement, radius), material)

@@ -16,4 +16,6 @@ export const PLAYER_FACING_PRIORITY = -0.75
 
 export const PLAYER_ANIMATION_PRIORITY = -0.5
 
-export const SHOW_CARRIED_BALL_PRIORITY = -0.25
+export const SHOW_CARRIED_PLUNGER_PRIORITY = -0.25
+
+export const DRAW_ROPES_PRIORITY = -0.2

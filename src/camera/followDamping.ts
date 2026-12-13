@@ -33,7 +33,7 @@ export function dampFollow(
   return followed
 }
 
-function keepUp(followTime: number, delta: number) {
+export function keepUp(followTime: number, delta: number) {
   if (followTime <= INSTANT) return 1
   return 1 - Math.exp(-delta / followTime)
 }

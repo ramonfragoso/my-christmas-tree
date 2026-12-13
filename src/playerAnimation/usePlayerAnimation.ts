@@ -2,16 +2,10 @@ import { useFrame } from "@react-three/fiber"
 import { useRapier } from "@react-three/rapier"
 import { useEffect, useMemo } from "react"
 import { type AnimationClip, type Object3D, Vector3 } from "three"
-import { carriedBall, isCarrying } from "@/carry/carriedBall"
+import { carriedPlunger, isCarrying } from "@/carry/carriedPlunger"
 import { useCarryTuning } from "@/carry/useCarryTuning"
-import {
-  createHandSpot,
-  type HandRays,
-  LEFT_HAND,
-  probeHand,
-  RIGHT_HAND,
-  wristOver,
-} from "@/ledges/handProbe"
+import { createHandSpot, LEFT_HAND, probeHand, RIGHT_HAND, wristOver } from "@/ledges/handProbe"
+import type { LedgeRays } from "@/ledges/ledgeProbe"
 import { ledgeSight } from "@/ledges/ledgeSight"
 import { useLedgeHandsTuning } from "@/ledges/useLedgeHandsTuning"
 import { playerSpot } from "@/player/playerSpot"
@@ -20,7 +14,7 @@ import { useAimPoseTuning } from "@/throwing/useAimPoseTuning"
 import { useChargeBendTuning } from "@/throwing/useChargeBendTuning"
 import { useThrowWhipTuning } from "@/throwing/useThrowWhipTuning"
 import { PLAYER_ANIMATION_PRIORITY } from "@/world/physicsSettings"
-import { aimRay, createSceneRay, solidScenery } from "@/world/sceneQueries"
+import { aimRay, createSceneRay, SCENERY_BUT_LEVELS, solidScenery } from "@/world/sceneQueries"
 import { type AnimatorInput, PlayerAnimator } from "./playerAnimator"
 import { useJumpAnimationTuning } from "./useJumpAnimationTuning"
 import { useLeanTuning } from "./useLeanTuning"
@@ -48,9 +42,9 @@ const input: AnimatorInput = {
   reaching: false,
   hands: [new Vector3(), new Vector3()],
   floorHeight: NO_FLOOR,
-  ball: {
+  carry: {
     carrying: false,
-    radius: 0,
+    gripRadius: 0,
     aiming: false,
     charge: 0,
     snapping: false,
@@ -83,11 +77,12 @@ export function usePlayerAnimation(model: Object3D, clips: AnimationClip[]) {
   )
   const animator = useMemo(() => new PlayerAnimator(model, clips), [model, clips])
   const spots = useMemo(() => SIDES.map(createHandSpot), [])
-  const rays = useMemo<HandRays>(
+  const rays = useMemo<LedgeRays>(
     () => ({
       wall: createSceneRay(rapier),
-      top: createSceneRay(rapier),
+      down: createSceneRay(rapier),
       filter: solidScenery(rapier),
+      groups: SCENERY_BUT_LEVELS,
     }),
     [rapier],
   )
@@ -107,33 +102,36 @@ export function usePlayerAnimation(model: Object3D, clips: AnimationClip[]) {
     input.reaching = ledgeSight.seen
     if (ledgeSight.seen) {
       SIDES.forEach((side, index) => {
-        probeHand(world, rays, side, hands, spots[index])
+        probeHand(world, rays, side, spots[index])
         wristOver(spots[index], hands, input.hands[index])
       })
     }
     input.floorHeight = playerSpot.hanging ? floorUnderFeet() : NO_FLOOR
-    readBall()
+    readCarry()
     animator.update(input, tuning, delta)
-    showBall()
+    showCarry()
   }, PLAYER_ANIMATION_PRIORITY)
 
-  function readBall() {
-    const { ball } = input
-    ball.carrying = playerSpot.carrying && isCarrying()
-    ball.radius = carriedBall.radius
-    ball.aiming = aimState.aiming
-    ball.charge = aimState.charge
-    ball.snapping = pendingThrow.snapping
-    ball.thrownCharge = pendingThrow.charge
+  function readCarry() {
+    const { carry } = input
+    carry.carrying = playerSpot.carrying && isCarrying()
+    carry.gripRadius = carriedPlunger.gripRadius
+    carry.aiming = aimState.aiming
+    carry.charge = aimState.charge
+    carry.snapping = pendingThrow.snapping
+    carry.thrownCharge = pendingThrow.charge
   }
 
-  function showBall() {
-    const { ball } = animator
-    if (ball.letGo && pendingThrow.snapping) pendingThrow.letGo = true
-    if (!ball.holding) return
-    carriedBall.center.copy(ball.ballCenter)
-    carriedBall.letGoPoint.copy(ball.letGoPoint)
-    carriedBall.shown = true
+  function showCarry() {
+    const { carry } = animator
+    if (carry.letGo && pendingThrow.snapping) pendingThrow.letGo = true
+    if (!carry.holding) return
+    carriedPlunger.cupCenter.copy(carry.cupCenter)
+    carriedPlunger.letGoPoint.copy(carry.letGoPoint)
+    model.getWorldDirection(carriedPlunger.facing).negate()
+    carriedPlunger.facing.y = 0
+    carriedPlunger.facing.normalize()
+    carriedPlunger.shown = true
   }
 
   function floorUnderFeet() {

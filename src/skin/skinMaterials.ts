@@ -6,6 +6,7 @@ import {
   type Node,
   NodeMaterial,
 } from "three/webgpu"
+import { fadeWithPlayer } from "@/nearFade/nearFade"
 import { RampLightingModel, TerminatorLightingModel, WrapLightingModel } from "./skinLighting"
 import type { SkinNodes } from "./skinNodes"
 import type { SkinMode } from "./skinSettings"
@@ -80,6 +81,7 @@ export function createSkinMaterials(
     material.normalNode = nodes.normal
     material.emissiveNode = nodes.rim
     material.outputNode = nodes.output
+    fadeWithPlayer(material)
   }
   return materials
 }

@@ -11,11 +11,13 @@ import { useFollowCamera } from "@/camera/useFollowCamera"
 import { jumpArcOf } from "@/jump/jumpArc"
 import { useJumpTuning } from "@/jump/useJumpTuning"
 import type { LedgeRays } from "@/ledges/ledgeProbe"
+import { useLedgeHandsTuning } from "@/ledges/useLedgeHandsTuning"
 import { useLedgeTuning } from "@/ledges/useLedgeTuning"
+import { useLevelBounceTuning } from "@/levelBounce/useLevelBounceTuning"
 import { aimState } from "@/throwing/aimState"
 import { useAimTuning } from "@/throwing/useAimTuning"
 import { READ_INPUT_PRIORITY } from "@/world/physicsSettings"
-import { createSceneRay, solidScenery } from "@/world/sceneQueries"
+import { createSceneRay, SCENERY_BUT_LEVELS, solidScenery } from "@/world/sceneQueries"
 import { createOrbitView, turnOrbit } from "./orbitView"
 import {
   type CharacterController,
@@ -23,7 +25,7 @@ import {
   type MotionInput,
   stepPlayerMotion,
 } from "./playerMotion"
-import { holdPlayer, playerSpawn } from "./playerSpawn"
+import { holdPlayer, isPlayerFrozen, playerSpawn } from "./playerSpawn"
 import { playerSpot } from "./playerSpot"
 import { usePlayerControls } from "./usePlayerControls"
 import { usePlayerTuning } from "./usePlayerTuning"
@@ -37,6 +39,8 @@ const STAIR_LANDING_WIDTH = 0.2
 
 const STEPS_ONTO_BALLS = false
 
+const STEERING_TILT = 0.1
+
 export function usePlayerMovement() {
   const body = useRef<RapierRigidBody>(null)
   const lookTarget = useRef<Object3D>(null!)
@@ -48,6 +52,8 @@ export function usePlayerMovement() {
   const walk = useWalkTuning()
   const jump = useJumpTuning()
   const ledges = useLedgeTuning()
+  const hands = useLedgeHandsTuning()
+  const bounce = useLevelBounceTuning()
   const aim = useAimTuning()
   const arc = useMemo(() => jumpArcOf(jump), [jump])
   const motion = useMemo(createPlayerMotion, [])
@@ -56,6 +62,7 @@ export function usePlayerMovement() {
       down: createSceneRay(rapier),
       wall: createSceneRay(rapier),
       filter: solidScenery(rapier),
+      groups: SCENERY_BUT_LEVELS,
     }),
     [rapier],
   )
@@ -64,6 +71,7 @@ export function usePlayerMovement() {
       wish: { direction: new Vector3(), tilt: 0, maxSpeed: 0 },
       jump: { held: false, pressed: false },
       carrying: false,
+      facing: 0,
     }),
     [],
   )
@@ -96,6 +104,10 @@ export function usePlayerMovement() {
     input.jump.pressed ||= controls.jump.pressed
     controls.jump.pressed = false
     input.carrying = playerSpot.carrying
+    input.facing = playerSpot.facing
+    const steers = tilt >= STEERING_TILT && !isPlayerFrozen()
+    if (steers) playerSpot.steering.copy(input.wish.direction)
+    else playerSpot.steering.set(0, 0, 0)
   }, READ_INPUT_PRIORITY)
 
   useBeforePhysicsStep((physicsWorld) => {
@@ -112,6 +124,8 @@ export function usePlayerMovement() {
         jump,
         arc,
         ledges,
+        hands,
+        bounce,
         bodyRadius: tuning.capsuleRadius,
       },
       {

@@ -1,12 +1,22 @@
 import type { RapierRigidBody } from "@react-three/rapier"
-import { Vector3 } from "three"
+import { MathUtils, Vector3 } from "three"
 import { type ButtonPress, takePress } from "@/input/inputButton"
 import { type ArcPhase, gravityNow, type JumpArc, liftSpeedFor } from "@/jump/jumpArc"
 import type { JumpTuning } from "@/jump/useJumpTuning"
-import { ledgeFound, ledgeTrace, type LedgeRays, probeLedge } from "@/ledges/ledgeProbe"
-import { loseLedge, seeLedge } from "@/ledges/ledgeSight"
+import type { HandSpacing } from "@/ledges/handProbe"
+import { findHold, hangingBody, hangsClearOfGround, ledgeHold } from "@/ledges/ledgeHold"
+import {
+  ledgeFound,
+  ledgeTrace,
+  type LedgeRays,
+  probeLedge,
+  wallRayLength,
+} from "@/ledges/ledgeProbe"
+import { ledgeSight, loseLedge, seeLedge } from "@/ledges/ledgeSight"
 import type { LedgeTuning } from "@/ledges/useLedgeTuning"
-import type { PhysicsWorld } from "@/world/sceneQueries"
+import { bounceOff, walkControlAfter } from "@/levelBounce/levelBounce"
+import type { LevelBounceTuning } from "@/levelBounce/useLevelBounceTuning"
+import { isLevelCollider, type PhysicsWorld } from "@/world/sceneQueries"
 import type { WalkTuning } from "./useWalkTuning"
 import { walkTowardWish, type WalkWish } from "./walking"
 
@@ -28,7 +38,7 @@ const LEDGE_CLEARANCE = 0.15
 
 const ONTO_LEDGE_SPEED = 2
 
-const HANG_GAP = 0.02
+const MISSED_HOLD = 0.05
 
 const CEILING = -0.3
 
@@ -52,12 +62,14 @@ export type PlayerMotion = {
   takeoffHeight: number
   highest: number
   lastJumpPeak: number
+  bouncedAt: number
 }
 
 export type MotionInput = {
   wish: WalkWish
   jump: ButtonPress
   carrying: boolean
+  facing: number
 }
 
 export type MotionTuning = {
@@ -65,6 +77,8 @@ export type MotionTuning = {
   jump: JumpTuning
   arc: JumpArc
   ledges: LedgeTuning
+  hands: HandSpacing
+  bounce: LevelBounceTuning
   bodyRadius: number
 }
 
@@ -85,6 +99,12 @@ const heading = new Vector3()
 
 const wallNormal = new Vector3()
 
+const levelNormal = new Vector3()
+
+const unsteered = new Vector3()
+
+const shortfall = new Vector3()
+
 export function createPlayerMotion(): PlayerMotion {
   return {
     velocity: new Vector3(),
@@ -102,6 +122,7 @@ export function createPlayerMotion(): PlayerMotion {
     takeoffHeight: 0,
     highest: 0,
     lastJumpPeak: 0,
+    bouncedAt: NEVER,
   }
 }
 
@@ -130,7 +151,7 @@ export function stepPlayerMotion(
     desired.copy(motion.hangShift)
     motion.hangShift.set(0, 0, 0)
   } else {
-    walkTowardWish(motion.velocity, input.wish, tuning.walk, !motion.grounded, seconds)
+    steer(motion, input.wish, tuning, seconds)
     desired.set(motion.velocity.x, fallFor(motion, tuning, seconds), motion.velocity.z)
     desired.x *= seconds
     desired.z *= seconds
@@ -140,11 +161,18 @@ export function stepPlayerMotion(
   controller.computeColliderMovement(body.collider(0), desired, physics.rays.filter)
   next.copy(feet).add(controller.computedMovement())
   body.setNextKinematicTranslation(next)
-  bumpIntoObstacles(motion, controller)
+  if (motion.hanging && missesHold(motion, controller)) letGo(motion)
+  if (bumpIntoObstacles(motion, controller)) bounceOffLevel(motion, tuning)
   followGround(motion, controller.computedGrounded())
   if (!motion.grounded) motion.highest = Math.max(motion.highest, next.y)
   if (!motion.grounded && !motion.hanging) reachForLedges(motion, input, tuning, physics)
   else stopLookingForLedges(motion)
+}
+
+function missesHold(motion: PlayerMotion, controller: CharacterController) {
+  shortfall.copy(desired).sub(controller.computedMovement() as Vector3).y = 0
+  shortfall.addScaledVector(motion.hangOutward, -shortfall.dot(motion.hangOutward))
+  return shortfall.length() > MISSED_HOLD
 }
 
 function stopLookingForLedges(motion: PlayerMotion) {
@@ -186,12 +214,27 @@ function fallFor(motion: PlayerMotion, tuning: MotionTuning, seconds: number) {
   return thrustRise + ((before + after) / 2) * falling
 }
 
+function steer(motion: PlayerMotion, wish: WalkWish, tuning: MotionTuning, seconds: number) {
+  const control = walkControlAfter(motion.time - motion.bouncedAt, tuning.bounce)
+  unsteered.copy(motion.velocity)
+  walkTowardWish(motion.velocity, wish, tuning.walk, !motion.grounded, seconds)
+  motion.velocity.x = MathUtils.lerp(unsteered.x, motion.velocity.x, control)
+  motion.velocity.z = MathUtils.lerp(unsteered.z, motion.velocity.z, control)
+}
+
 function bumpIntoObstacles(motion: PlayerMotion, controller: CharacterController) {
   const count = controller.numComputedCollisions()
+  let touchedLevel = false
+  levelNormal.set(0, 0, 0)
   for (let index = 0; index < count; index++) {
     const collision = controller.computedCollision(index)
     if (!collision) continue
     const normal = collision.normal1
+    if (isLevelCollider(collision.collider)) {
+      touchedLevel = true
+      levelNormal.add(normal as Vector3)
+      continue
+    }
     if (normal.y < CEILING && motion.velocity.y > 0) {
       motion.velocity.y = 0
       motion.thrustLeft = 0
@@ -203,6 +246,19 @@ function bumpIntoObstacles(motion: PlayerMotion, controller: CharacterController
     motion.velocity.x -= wallNormal.x * into
     motion.velocity.z -= wallNormal.z * into
   }
+  return touchedLevel && levelNormal.lengthSq() > 0
+}
+
+function bounceOffLevel(motion: PlayerMotion, tuning: MotionTuning) {
+  if (motion.hanging) letGo(motion)
+  const hopSpeed = liftSpeedFor(tuning.arc, tuning.bounce.bounceHop)
+  bounceOff(motion.velocity, levelNormal.normalize(), tuning.bounce, hopSpeed)
+  motion.bouncedAt = motion.time
+  motion.phase = "coast"
+  motion.thrustLeft = 0
+  motion.mayCoyote = false
+  motion.takeoffHeight = next.y
+  motion.highest = next.y
 }
 
 function followGround(motion: PlayerMotion, touchingGround: boolean) {
@@ -234,13 +290,15 @@ function reachForLedges(
   physics: MotionPhysics,
 ) {
   const ledges = tuning.ledges
+  const inSight = ledgeSight.seen
   ledgeTrace.active = false
   loseLedge()
   if (!ledges.ledgeGrab && !ledges.ledgeAssist) return
-  if (!headingOf(motion, input.wish)) return
+  const pushing = headTowardPush(motion, input.wish, inSight)
+  if (!pushing) headWhereFacing(input.facing)
   if (!probeLedge(physics.world, physics.rays, next, heading, tuning.bodyRadius, ledges)) return
   const height = ledgeFound.height
-  if (ledges.ledgeAssist && height <= ledges.ledgeAssistHeight) {
+  if (pushing && ledges.ledgeAssist && height <= ledges.ledgeAssistHeight) {
     assistOntoLedge(motion, tuning, height)
     return
   }
@@ -248,24 +306,40 @@ function reachForLedges(
   const rested = motion.time - motion.letGoAt >= ledges.regrabDelay
   const falling = motion.velocity.y <= 0
   const mayGrab = ledges.ledgeGrab && rested && !input.carrying
-  const withinSight = height > ledges.ledgeAssistHeight && height <= ledges.ledgeGrabHigh
-  if (mayGrab && withinSight) seeLedge(next.y)
-  if (mayGrab && inGrabBand && falling) grabLedge(motion, tuning, height)
+  if (!mayGrab || !inGrabBand || !findRoomToHang(tuning, physics)) return
+  seeLedge(ledgeHold)
+  if (falling) grabLedge(motion, tuning)
 }
 
-function headingOf(motion: PlayerMotion, wish: WalkWish) {
+function findRoomToHang({ ledges, hands, bodyRadius }: MotionTuning, physics: MotionPhysics) {
+  const { world, rays } = physics
+  return (
+    findHold(world, rays, next, wallRayLength(bodyRadius, ledges), hands) &&
+    hangsClearOfGround(world, rays, bodyRadius, ledges)
+  )
+}
+
+function headTowardPush(motion: PlayerMotion, wish: WalkWish, inSight: boolean) {
+  if (wish.tilt >= AIMING_AT_LEDGE) {
+    heading.copy(wish.direction)
+    return true
+  }
+  if (inSight) {
+    heading.copy(ledgeSight.outward).negate()
+    return true
+  }
   heading.set(motion.velocity.x, 0, motion.velocity.z)
   if (heading.lengthSq() > MOVING * MOVING) {
     heading.normalize()
     return true
   }
-  if (wish.tilt >= AIMING_AT_LEDGE) {
-    heading.copy(wish.direction)
-    return true
-  }
   if (motion.time - motion.letGoAt > LEDGE_MEMORY) return false
   heading.copy(motion.hangOutward).negate()
   return true
+}
+
+function headWhereFacing(yaw: number) {
+  heading.set(-Math.sin(yaw), 0, -Math.cos(yaw))
 }
 
 function assistOntoLedge(motion: PlayerMotion, tuning: MotionTuning, height: number) {
@@ -281,19 +355,15 @@ function assistOntoLedge(motion: PlayerMotion, tuning: MotionTuning, height: num
   motion.velocity.z += heading.z * (ONTO_LEDGE_SPEED - toward)
 }
 
-function grabLedge(motion: PlayerMotion, tuning: MotionTuning, height: number) {
+function grabLedge(motion: PlayerMotion, tuning: MotionTuning) {
   motion.hanging = true
   motion.phase = "none"
   motion.thrustLeft = 0
   motion.mayCoyote = false
   motion.velocity.set(0, 0, 0)
-  motion.hangOutward.copy(ledgeFound.wallNormal)
-  const standOff = tuning.bodyRadius + HANG_GAP
-  motion.hangShift
-    .copy(ledgeFound.wallPoint)
-    .addScaledVector(ledgeFound.wallNormal, standOff)
-    .sub(next)
-  motion.hangShift.y = height - tuning.ledges.hangHeight
+  motion.hangOutward.copy(ledgeHold.outward)
+  hangingBody(tuning.bodyRadius, motion.hangShift).y = ledgeHold.top - tuning.ledges.hangHeight
+  motion.hangShift.sub(next)
 }
 
 function walksAwayFromWall(motion: PlayerMotion, wish: WalkWish) {

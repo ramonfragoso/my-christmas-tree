@@ -6,7 +6,7 @@ import { type PlayerMotion, respawn } from "./playerMotion"
 
 const START_ELEVATION = 0.3
 
-export const DEFAULT_SPAWN_FEET: Vector3Tuple = [0, 0.1, 6]
+export const DEFAULT_SPAWN_FEET: Vector3Tuple = [0, 0.1, 16]
 
 export const playerSpawn = {
   feet: new Vector3(...DEFAULT_SPAWN_FEET),

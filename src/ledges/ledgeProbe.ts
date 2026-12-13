@@ -1,4 +1,4 @@
-import { Vector3 } from "three"
+import { MathUtils, Vector3 } from "three"
 import { aimRay, type PhysicsWorld, type SceneRay } from "@/world/sceneQueries"
 import type { LedgeTuning } from "./useLedgeTuning"
 
@@ -18,10 +18,21 @@ const SOLID = true
 
 const DOWN = new Vector3(0, -1, 0)
 
-export type LedgeRays = { down: SceneRay; wall: SceneRay; filter: number }
+const UP = new Vector3(0, 1, 0)
+
+const FAN_FROM_THE_MIDDLE = [0, 0.5, -0.5, 1, -1]
+
+const direction = new Vector3()
+
+export type LedgeRays = {
+  down: SceneRay
+  wall: SceneRay
+  filter: number
+  groups: number
+}
 
 export type LedgeProbeTrace = {
-  active: boolean
+  cast: boolean
   downFrom: Vector3
   downTo: Vector3
   downHit: boolean
@@ -30,14 +41,21 @@ export type LedgeProbeTrace = {
   wallHit: boolean
 }
 
-export const ledgeTrace: LedgeProbeTrace = {
+export const ledgeTrace = {
   active: false,
-  downFrom: new Vector3(),
-  downTo: new Vector3(),
-  downHit: false,
-  wallFrom: new Vector3(),
-  wallTo: new Vector3(),
-  wallHit: false,
+  probes: FAN_FROM_THE_MIDDLE.map(createProbeTrace),
+}
+
+function createProbeTrace(): LedgeProbeTrace {
+  return {
+    cast: false,
+    downFrom: new Vector3(),
+    downTo: new Vector3(),
+    downHit: false,
+    wallFrom: new Vector3(),
+    wallTo: new Vector3(),
+    wallHit: false,
+  }
 }
 
 export const ledgeFound = {
@@ -50,46 +68,69 @@ export function probeLedge(
   world: PhysicsWorld,
   rays: LedgeRays,
   feet: Vector3,
-  direction: Vector3,
+  front: Vector3,
   bodyRadius: number,
   tuning: LedgeTuning,
 ) {
+  const halfAngle = MathUtils.degToRad(tuning.ledgeAngle) / 2
+  ledgeTrace.active = true
+  for (const trace of ledgeTrace.probes) trace.cast = false
+  return FAN_FROM_THE_MIDDLE.some((share, index) => {
+    direction.copy(front).applyAxisAngle(UP, share * halfAngle)
+    return probeAlong(world, rays, feet, bodyRadius, tuning, ledgeTrace.probes[index])
+  })
+}
+
+export function wallRayLength(bodyRadius: number, tuning: LedgeTuning) {
+  return bodyRadius + tuning.ledgeReach + WALL_SLACK
+}
+
+function probeAlong(
+  world: PhysicsWorld,
+  rays: LedgeRays,
+  feet: Vector3,
+  bodyRadius: number,
+  tuning: LedgeTuning,
+  trace: LedgeProbeTrace,
+) {
   const lookAhead = bodyRadius + tuning.ledgeReach
+  trace.cast = true
   const bandTop = Math.max(tuning.ledgeGrabHigh, tuning.ledgeAssistHeight) + ABOVE_BAND
   const downLength = bandTop - LOWEST_LEDGE
-  ledgeTrace.active = true
-  ledgeTrace.downFrom.copy(feet).addScaledVector(direction, lookAhead).y += bandTop
-  ledgeTrace.downTo.copy(ledgeTrace.downFrom).y -= downLength
-  ledgeTrace.wallHit = false
-  ledgeTrace.wallFrom.copy(feet)
-  ledgeTrace.wallTo.copy(feet)
+  trace.downFrom.copy(feet).addScaledVector(direction, lookAhead).y += bandTop
+  trace.downTo.copy(trace.downFrom).y -= downLength
+  trace.wallHit = false
+  trace.wallFrom.copy(feet)
+  trace.wallTo.copy(feet)
 
   const top = world.castRayAndGetNormal(
-    aimRay(rays.down, ledgeTrace.downFrom, DOWN),
+    aimRay(rays.down, trace.downFrom, DOWN),
     downLength,
     SOLID,
     rays.filter,
+    rays.groups,
   )
-  ledgeTrace.downHit = top !== null && top.normal.y > FLAT_ENOUGH
-  if (!top || !ledgeTrace.downHit) return false
+  trace.downHit = top !== null && top.normal.y > FLAT_ENOUGH
+  if (!top || !trace.downHit) return false
   const height = bandTop - top.timeOfImpact
-  ledgeTrace.downTo.copy(ledgeTrace.downFrom).y -= top.timeOfImpact
+  trace.downTo.copy(trace.downFrom).y -= top.timeOfImpact
 
-  const wallLength = lookAhead + WALL_SLACK
-  ledgeTrace.wallFrom.copy(feet).y += Math.max(height - BELOW_TOP, height / 2)
-  ledgeTrace.wallTo.copy(ledgeTrace.wallFrom).addScaledVector(direction, wallLength)
+  const wallLength = wallRayLength(bodyRadius, tuning)
+  trace.wallFrom.copy(feet).y += Math.max(height - BELOW_TOP, height / 2)
+  trace.wallTo.copy(trace.wallFrom).addScaledVector(direction, wallLength)
   const wall = world.castRayAndGetNormal(
-    aimRay(rays.wall, ledgeTrace.wallFrom, direction),
+    aimRay(rays.wall, trace.wallFrom, direction),
     wallLength,
     SOLID,
     rays.filter,
+    rays.groups,
   )
-  ledgeTrace.wallHit = wall !== null && Math.abs(wall.normal.y) < UPRIGHT_ENOUGH
-  if (!wall || !ledgeTrace.wallHit) return false
-  ledgeTrace.wallTo.copy(ledgeTrace.wallFrom).addScaledVector(direction, wall.timeOfImpact)
+  trace.wallHit = wall !== null && Math.abs(wall.normal.y) < UPRIGHT_ENOUGH
+  if (!wall || !trace.wallHit) return false
+  trace.wallTo.copy(trace.wallFrom).addScaledVector(direction, wall.timeOfImpact)
 
   ledgeFound.height = height
-  ledgeFound.wallPoint.copy(ledgeTrace.wallTo)
+  ledgeFound.wallPoint.copy(trace.wallTo)
   ledgeFound.wallNormal.set(wall.normal.x, 0, wall.normal.z).normalize()
   return true
 }

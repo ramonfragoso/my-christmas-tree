@@ -7,6 +7,10 @@ export function grabPrompt(device: InputDevice) {
   return `Press ${buttonLabel(INTERACT_BUTTON, device)} to grab`
 }
 
+export function pullDownPrompt(device: InputDevice) {
+  return `Press ${buttonLabel(INTERACT_BUTTON, device)} to pull down`
+}
+
 export function carryPrompt(device: InputDevice) {
   return `${buttonLabel(INTERACT_BUTTON, device)} Release\n${AIM_LABELS[device]} Aim`
 }

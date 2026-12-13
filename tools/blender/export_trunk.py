@@ -15,11 +15,13 @@ import export_tree as tree
 
 OUTPUT_PATH = PROJECT_ROOT / "public" / "models" / "trunk.glb"
 
-TRUNK_SOURCE = "Cube"
+TRUNK_SOURCE = "trunk_sculpt"
 
 TRUNK_NODE_NAME = "trunk"
 
-PLAYER_ARMATURE = "Armature"
+PLAYER_ARMATURE = "player_rig"
+
+GAME_SCALE_PROPERTY = "game_scale"
 
 PLAYER_HEIGHT = 1.6
 
@@ -83,6 +85,7 @@ def export_trunk(
     source = tree.required_mesh(TRUNK_SOURCE)
     level_source = tree.required_mesh(tree.LEVEL_SOURCE)
     player_scale = player_scale_of(scene)
+    shrink_to_authored_size(source)
     tree.evaluate_only(scene, source, level_source)
     detailed = sculpt_copy(source, scene, TRUNK_NODE_NAME + "_detailed", render_level(source))
     trunk = sculpt_copy(source, scene, TRUNK_NODE_NAME, GAME_LEVEL)
@@ -174,6 +177,14 @@ def unwrap(trunk):
     bpy.ops.mesh.select_all(action="SELECT")
     bpy.ops.uv.smart_project(angle_limit=UV_ANGLE_LIMIT, island_margin=UV_ISLAND_MARGIN)
     bpy.ops.object.mode_set(mode="OBJECT")
+
+
+def shrink_to_authored_size(source):
+    spot = source.matrix_world.translation
+    axis = Matrix.Translation((spot.x, spot.y, 0.0))
+    shrink = Matrix.Scale(1.0 / source.get(GAME_SCALE_PROPERTY, 1.0), 4)
+    source.matrix_world = axis @ shrink @ axis.inverted() @ source.matrix_world
+    bpy.context.view_layer.update()
 
 
 def player_scale_of(scene):

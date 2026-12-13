@@ -1,6 +1,6 @@
 import { useState } from "react"
 
-export type SubmenuId = "levels" | "spheres" | "star"
+export type SubmenuId = "spheres" | "star"
 
 export function useMenu() {
   const [isCollapsed, setIsCollapsed] = useState(false)

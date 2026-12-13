@@ -1,10 +1,11 @@
-import { MathUtils, Vector3 } from "three"
-import { aimRay, type PhysicsWorld, type SceneRay } from "@/world/sceneQueries"
+import { Vector3 } from "three"
+import { aimRay, type PhysicsWorld } from "@/world/sceneQueries"
+import type { LedgeRays } from "./ledgeProbe"
 import { ledgeSight } from "./ledgeSight"
 
-export type HandRays = { wall: SceneRay; top: SceneRay; filter: number }
+export type HandSpot = { edge: Vector3; outward: Vector3 }
 
-export type HandSpot = { edge: Vector3; outward: Vector3; found: boolean }
+export type Ledge = { top: number; center: Vector3; outward: Vector3 }
 
 export type HandSpacing = { handSpacing: number; minHandSpacing: number }
 
@@ -13,8 +14,6 @@ export type HandPlacement = { handOutFromWall: number; handAboveLedge: number }
 export const LEFT_HAND = -1
 
 export const RIGHT_HAND = 1
-
-const NARROWING_STEPS = 4
 
 const WALL_RAY_BACK = 0.25
 
@@ -32,6 +31,8 @@ const FLAT_ENOUGH = 0.7
 
 const UPRIGHT_ENOUGH = 0.3
 
+const FACING_ENOUGH = 0.4
+
 const SOLID = true
 
 const UP = new Vector3(0, 1, 0)
@@ -45,55 +46,56 @@ const inward = new Vector3()
 const from = new Vector3()
 
 export function createHandSpot(): HandSpot {
-  return { edge: new Vector3(), outward: new Vector3(), found: false }
+  return { edge: new Vector3(), outward: new Vector3() }
 }
 
-export function probeHand(
+export function probeHand(world: PhysicsWorld, rays: LedgeRays, side: number, spot: HandSpot) {
+  const sideways = (ledgeSight.handSpacing / 2) * side
+  if (findEdge(world, rays, ledgeSight, sideways, spot)) return
+  spot.outward.copy(ledgeSight.outward)
+  spot.edge.copy(ledgeSight.center).addScaledVector(along, sideways).y = ledgeSight.top
+}
+
+export function findEdge(
   world: PhysicsWorld,
-  rays: HandRays,
-  side: number,
-  spacing: HandSpacing,
+  rays: LedgeRays,
+  ledge: Ledge,
+  sideways: number,
   spot: HandSpot,
 ) {
-  along.crossVectors(UP, ledgeSight.outward).normalize()
-  inward.copy(ledgeSight.outward).negate()
-  const widest = spacing.handSpacing / 2
-  const narrowest = Math.min(spacing.minHandSpacing / 2, widest)
-  for (let step = 0; step <= NARROWING_STEPS; step++) {
-    const sideways = MathUtils.lerp(widest, narrowest, step / NARROWING_STEPS) * side
-    if (findEdge(world, rays, sideways, spot)) return
-  }
-  spot.found = false
-  spot.outward.copy(ledgeSight.outward)
-  spot.edge.copy(ledgeSight.wallPoint).addScaledVector(along, narrowest * side).y = ledgeSight.top
-}
-
-function findEdge(world: PhysicsWorld, rays: HandRays, sideways: number, spot: HandSpot) {
+  along.crossVectors(UP, ledge.outward).normalize()
+  inward.copy(ledge.outward).negate()
   from
-    .copy(ledgeSight.wallPoint)
+    .copy(ledge.center)
     .addScaledVector(along, sideways)
-    .addScaledVector(ledgeSight.outward, WALL_RAY_BACK).y = ledgeSight.top - BELOW_TOP
+    .addScaledVector(ledge.outward, WALL_RAY_BACK).y = ledge.top - BELOW_TOP
   const wall = world.castRayAndGetNormal(
     aimRay(rays.wall, from, inward),
     WALL_RAY_BACK + WALL_RAY_DEPTH,
     SOLID,
     rays.filter,
+    rays.groups,
   )
-  if (!wall || Math.abs(wall.normal.y) >= UPRIGHT_ENOUGH) return false
+  if (!wall || startsInside(wall) || Math.abs(wall.normal.y) >= UPRIGHT_ENOUGH) return false
   spot.outward.set(wall.normal.x, 0, wall.normal.z).normalize()
+  if (spot.outward.dot(ledge.outward) < FACING_ENOUGH) return false
   spot.edge.copy(from).addScaledVector(inward, wall.timeOfImpact)
 
-  from.copy(spot.edge).addScaledVector(spot.outward, -ONTO_TOP).y = ledgeSight.top + ABOVE_TOP
+  from.copy(spot.edge).addScaledVector(spot.outward, -ONTO_TOP).y = ledge.top + ABOVE_TOP
   const top = world.castRayAndGetNormal(
-    aimRay(rays.top, from, DOWN),
+    aimRay(rays.down, from, DOWN),
     ABOVE_TOP + UNDER_TOP,
     SOLID,
     rays.filter,
+    rays.groups,
   )
-  if (!top || top.normal.y <= FLAT_ENOUGH) return false
+  if (!top || startsInside(top) || top.normal.y <= FLAT_ENOUGH) return false
   spot.edge.y = from.y - top.timeOfImpact
-  spot.found = true
   return true
+}
+
+function startsInside(hit: { timeOfImpact: number }) {
+  return hit.timeOfImpact === 0
 }
 
 export function wristOver(spot: HandSpot, placement: HandPlacement, wrist: Vector3) {

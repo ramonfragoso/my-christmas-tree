@@ -39,7 +39,7 @@ export function useLedgeHandsTuning() {
         0,
         1,
         0.01,
-        "Closest the hands move together, in meters, at a corner or on a narrow Piece",
+        "Closest the hands move together, in meters, on a narrow Piece",
       ),
       handOutFromWall: slider(
         0,

@@ -1,5 +1,7 @@
 import { valueStore } from "@/events/valueStore"
 
+export const STAR_MODEL = "/models/stars.glb"
+
 export const STAR_KINDS = ["fivePoint", "sixPoint", "mario", "staryu"] as const
 
 export type StarKind = (typeof STAR_KINDS)[number]

@@ -1,7 +1,7 @@
 import { type AnimationClip, MathUtils, type Object3D, Quaternion, Vector3 } from "three"
-import { type BallLagTuning, BallLag } from "@/carry/ballLag"
-import { carryLine, lowestHeightClearOf, spotClearOf } from "@/carry/ballSpot"
-import { BallSway } from "@/carry/ballSway"
+import { type CarryLagTuning, CarryLag } from "@/carry/carryLag"
+import { carryLine, lowestHeightClearOf, spotClearOf } from "@/carry/cupSpot"
+import { CarrySway } from "@/carry/carrySway"
 import { CarryArms, type CuppedHands } from "./carryArms"
 import { ClipPose } from "./clipPose"
 import { CHEST_BONE, clipNamed, CLIPS, POSE_MARKS } from "./clips"
@@ -14,9 +14,9 @@ import { type ClipMoment, poseBonesAt, PoseLayer } from "./poseLayers"
 import { stretchAtLetGo, ThrowWhip, type WhipTuning } from "./throwWhip"
 import { boneNamed } from "./twoBoneSolve"
 
-export type BallInput = {
+export type CarryInput = {
   carrying: boolean
-  radius: number
+  gripRadius: number
   aiming: boolean
   charge: number
   snapping: boolean
@@ -30,10 +30,10 @@ export type BodyShares = {
   airborne: boolean
 }
 
-export type BallTuning = {
+export type CarryTuning = {
   blendTime: number
   carry: CuppedHands &
-    BallLagTuning & {
+    CarryLagTuning & {
       roomOverHair: number
       letGoTime: number
       longestLegStretch: number
@@ -44,7 +44,7 @@ export type BallTuning = {
   throwWhip: WhipTuning
 }
 
-export type BallBody = {
+export type CarryBody = {
   hips: Object3D
   spine: Object3D[]
   head: Object3D
@@ -82,7 +82,7 @@ const backToAimed = new Quaternion()
 const partWay = new Quaternion()
 
 export class CarryAnimation {
-  readonly ballCenter = new Vector3()
+  readonly cupCenter = new Vector3()
   readonly letGoPoint = new Vector3()
   holding = false
   letGo = false
@@ -96,8 +96,8 @@ export class CarryAnimation {
   private readonly arms: CarryArms
   private readonly pole: PoleBend
   private readonly whip = new ThrowWhip()
-  private readonly lag = new BallLag()
-  private readonly sway = new BallSway()
+  private readonly lag = new CarryLag()
+  private readonly sway = new CarrySway()
   private readonly letGoPose: LetGoPose = {
     chest: new Vector3(),
     hands: new Vector3(),
@@ -114,7 +114,7 @@ export class CarryAnimation {
   constructor(
     private readonly model: Object3D,
     clips: AnimationClip[],
-    private readonly body: BallBody,
+    private readonly body: CarryBody,
   ) {
     const posed = POSE_MARKS.posed
     this.standing = { clip: clipNamed(clips, CLIPS.idle), time: posed }
@@ -148,7 +148,7 @@ export class CarryAnimation {
     this.measureAimedHips()
   }
 
-  pose(input: BallInput, shares: BodyShares, tuning: BallTuning, seconds: number) {
+  pose(input: CarryInput, shares: BodyShares, tuning: CarryTuning, seconds: number) {
     this.carryWeight = input.carrying
       ? 1
       : easeToward(this.carryWeight, 0, tuning.carry.letGoTime, seconds)
@@ -175,11 +175,11 @@ export class CarryAnimation {
     return this.planted
   }
 
-  longestLegStretch(tuning: BallTuning) {
+  longestLegStretch(tuning: CarryTuning) {
     return MathUtils.lerp(1, tuning.carry.longestLegStretch, this.carryWeight)
   }
 
-  bend(tuning: BallTuning) {
+  bend(tuning: CarryTuning) {
     const { fullBend, fullStretch, legsShare } = tuning.chargeBend
     this.pole.apply(
       {
@@ -193,7 +193,7 @@ export class CarryAnimation {
     )
   }
 
-  hold(input: BallInput, tuning: BallTuning, seconds: number) {
+  hold(input: CarryInput, tuning: CarryTuning, seconds: number) {
     const { model, arms } = this
     const { carry } = tuning
     this.measureLetGo(tuning.throwWhip.letGoAt)
@@ -206,7 +206,7 @@ export class CarryAnimation {
       arms.hold(this.carryWeight, carry)
       return
     }
-    const reach = this.clearance.reach + input.radius
+    const reach = this.clearance.reach + input.gripRadius
     sideways.copy(RIGHT).transformDirection(model.matrixWorld)
     this.chest.getWorldPosition(chestAt)
     this.body.head.localToWorld(headAt.copy(this.clearance.center))
@@ -220,14 +220,14 @@ export class CarryAnimation {
       lowestHeightClearOf(headAt, reach, spot.y, center),
     )
     if (center.y < lowest) center.y = this.lag.stopAt(lowest)
-    arms.cup(center, input.radius, line, sideways, carry)
+    arms.cup(center, input.gripRadius, line, sideways, carry)
     if (center.y > spot.y && arms.stretchNeeded() > carry.longestArmStretch) {
-      center.y = this.lag.stopAt(this.highestInReach(input.radius, carry))
-      arms.cup(center, input.radius, line, sideways, carry)
+      center.y = this.lag.stopAt(this.highestInReach(input.gripRadius, carry))
+      arms.cup(center, input.gripRadius, line, sideways, carry)
     }
     arms.hold(1, carry)
     arms.keepOnChest()
-    this.ballCenter.copy(center)
+    this.cupCenter.copy(center)
     const stretched = stretchAtLetGo(input.charge, tuning.throwWhip)
     this.predictLetGo(reach + carry.roomOverHair, MathUtils.lerp(1, stretched, this.planted))
   }
@@ -256,11 +256,11 @@ export class CarryAnimation {
     this.sway.rest()
   }
 
-  private steadyBesidePlayer(ball: Vector3, swayTime: number, seconds: number) {
+  private steadyBesidePlayer(cup: Vector3, swayTime: number, seconds: number) {
     const beside = this.model.parent ?? this.model
-    beside.worldToLocal(ball)
-    this.sway.steady(ball, swayTime, seconds)
-    return beside.localToWorld(ball)
+    beside.worldToLocal(cup)
+    this.sway.steady(cup, swayTime, seconds)
+    return beside.localToWorld(cup)
   }
 
   private holdArmsUp(moving: number) {
@@ -272,7 +272,7 @@ export class CarryAnimation {
     this.aim.holdArms(aimed)
   }
 
-  private advanceWhip(input: BallInput, shares: BodyShares, tuning: BallTuning, seconds: number) {
+  private advanceWhip(input: CarryInput, shares: BodyShares, tuning: CarryTuning, seconds: number) {
     const { whip } = this
     if (input.snapping && !this.wasSnapping) whip.throwFrom(input.thrownCharge, tuning.throwWhip)
     this.wasSnapping = input.snapping
@@ -282,7 +282,7 @@ export class CarryAnimation {
     this.letGo = wasInHand && !whip.inHand
   }
 
-  private followCharge(input: BallInput, backTime: number, seconds: number) {
+  private followCharge(input: CarryInput, backTime: number, seconds: number) {
     if (this.whip.snapping) {
       this.bendShown = this.whip.bend
       return
@@ -292,7 +292,7 @@ export class CarryAnimation {
       charged >= this.bendShown ? charged : easeToward(this.bendShown, charged, backTime, seconds)
   }
 
-  private highestInReach(radius: number, carry: BallTuning["carry"]) {
+  private highestInReach(radius: number, carry: CarryTuning["carry"]) {
     let inReach = spot.y
     let tooHigh = center.y
     for (let step = 0; step < REACH_SEARCH_STEPS; step++) {

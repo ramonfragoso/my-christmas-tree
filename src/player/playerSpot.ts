@@ -10,4 +10,6 @@ export const playerSpot = {
   carrying: false,
   groundHeight: 0,
   lastJumpPeak: 0,
+  facing: 0,
+  steering: new Vector3(),
 }

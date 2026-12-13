@@ -1,4 +1,4 @@
-export type BallLagTuning = { lagFrequency: number; lagBounciness: number }
+export type CarryLagTuning = { lagFrequency: number; lagBounciness: number }
 
 const LONGEST_STEP = 1 / 120
 
@@ -6,7 +6,7 @@ const MOVED_ELSEWHERE = 1.5
 
 const FULL_TURN = Math.PI * 2
 
-export class BallLag {
+export class CarryLag {
   private height = 0
   private speed = 0
   private spotHeight = 0
@@ -17,7 +17,7 @@ export class BallLag {
     this.following = false
   }
 
-  follow(spotHeight: number, seconds: number, tuning: BallLagTuning) {
+  follow(spotHeight: number, seconds: number, tuning: CarryLagTuning) {
     const jumped = Math.abs(spotHeight - this.height) > MOVED_ELSEWHERE
     if (!this.following || jumped || seconds <= 0) return this.startAt(spotHeight)
     const from = this.spotHeight

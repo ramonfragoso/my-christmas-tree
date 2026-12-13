@@ -76,7 +76,7 @@ export function ThrowPath() {
         ray,
         length,
         false,
-        undefined,
+        rapier.QueryFilterFlags.EXCLUDE_SENSORS,
         undefined,
         undefined,
         body ?? undefined,

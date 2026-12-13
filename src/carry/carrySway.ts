@@ -1,6 +1,6 @@
 import type { Vector3 } from "three"
 
-export class BallSway {
+export class CarrySway {
   private forward = 0
   private sideways = 0
   private following = false

@@ -4,7 +4,9 @@ import { BufferAttribute, BufferGeometry, Color, type LineSegments, type Vector3
 import { useDebugMode } from "@/debug/useDebugMode"
 import { ledgeTrace } from "./ledgeProbe"
 
-const POINTS = 4
+const POINTS_PER_PROBE = 4
+
+const POINTS = POINTS_PER_PROBE * ledgeTrace.probes.length
 
 const HIT = new Color("#ff3b3b")
 
@@ -31,8 +33,14 @@ function TraceLines() {
     const colors = geometry.getAttribute("color") as BufferAttribute
     lines.current.visible = ledgeTrace.active
     if (!ledgeTrace.active) return
-    writeLine(positions, colors, 0, ledgeTrace.downFrom, ledgeTrace.downTo, ledgeTrace.downHit)
-    writeLine(positions, colors, 2, ledgeTrace.wallFrom, ledgeTrace.wallTo, ledgeTrace.wallHit)
+    let first = 0
+    for (const probe of ledgeTrace.probes) {
+      if (!probe.cast) continue
+      writeLine(positions, colors, first, probe.downFrom, probe.downTo, probe.downHit)
+      writeLine(positions, colors, first + 2, probe.wallFrom, probe.wallTo, probe.wallHit)
+      first += POINTS_PER_PROBE
+    }
+    geometry.setDrawRange(0, first)
     positions.needsUpdate = true
     colors.needsUpdate = true
   })

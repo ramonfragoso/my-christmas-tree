@@ -1,5 +1,6 @@
 import { useLayoutEffect, useMemo } from "react"
 import { type Material, MeshPhysicalMaterial, type MeshStandardMaterial } from "three"
+import { fadeNearCamera } from "@/nearFade/nearFade"
 import { useFoliageTuning } from "./useFoliageTuning"
 
 type FoliageTuning = ReturnType<typeof useFoliageTuning>
@@ -26,11 +27,13 @@ export function useFoliage(baked: Material, bakedTop: Material) {
 }
 
 function foliageMaterialOf({ normalMap, aoMap, map }: MeshStandardMaterial) {
-  return new MeshPhysicalMaterial({
-    normalMap,
-    aoMap,
-    map,
-  })
+  return fadeNearCamera(
+    new MeshPhysicalMaterial({
+      normalMap,
+      aoMap,
+      map,
+    }),
+  )
 }
 
 function surfaceOf(foliage: FoliageTuning) {

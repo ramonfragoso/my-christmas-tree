@@ -15,7 +15,7 @@ export function useTreeTuning() {
         0.5,
         1.5,
         0.01,
-        "Gap between Levels; 1 is the spacing the shade between them was baked for",
+        "Gap between Levels; 1 is the spacing the shade between them was baked for. The Tree's collider is baked for the saved value: export the Tree again after changing it",
       ),
       autoRotate: false,
       rotationSpeed: slider(0.005, 0, 0.02, 0.001, "Radians the Tree turns each frame"),
