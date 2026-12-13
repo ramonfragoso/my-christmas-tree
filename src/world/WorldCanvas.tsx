@@ -39,7 +39,14 @@ const NIGHT_SKY = "night"
 
 const PACED_BY_FRAME_PACER = "never"
 
-export function WorldCanvas({ children }: { children: ReactNode }) {
+export type SceneGround = {
+  room?: ReactNode
+  groundColliders?: ReactNode
+}
+
+type WorldCanvasProps = SceneGround & { children: ReactNode }
+
+export function WorldCanvas({ children, ...ground }: WorldCanvasProps) {
   return (
     <>
       <TuningPanel />
@@ -52,14 +59,18 @@ export function WorldCanvas({ children }: { children: ReactNode }) {
       >
         <FramePacer />
         <LoadingBoundary>
-          <Scene>{children}</Scene>
+          <Scene {...ground}>{children}</Scene>
         </LoadingBoundary>
       </WebGPUCanvas>
     </>
   )
 }
 
-function Scene({ children }: { children: ReactNode }) {
+function Scene({
+  room = <Room />,
+  groundColliders = <EnvironmentColliders />,
+  children,
+}: WorldCanvasProps) {
   useTuningPersistence()
   const debugMode = useDebugMode()
 
@@ -70,7 +81,7 @@ function Scene({ children }: { children: ReactNode }) {
       <RenderLights />
       <RenderColor />
       <Star />
-      <Room />
+      {room}
       <Physics
         debug={debugMode}
         timeStep={PHYSICS_TIME_STEP}
@@ -78,7 +89,7 @@ function Scene({ children }: { children: ReactNode }) {
         colliders={false}
         updatePriority={PHYSICS_STEP_PRIORITY}
       >
-        <EnvironmentColliders />
+        {groundColliders}
         <TrunkCollider />
         <Tree />
         <Player />

@@ -2,11 +2,11 @@ import { Plungers } from "@/plungers/Plungers"
 import { ChosenCourse } from "@/courses/ChosenCourse"
 import { Interact } from "@/interact/Interact"
 import { ThrowPath } from "@/throwing/ThrowPath"
-import { WorldCanvas } from "./WorldCanvas"
+import { type SceneGround, WorldCanvas } from "./WorldCanvas"
 
-export function World() {
+export function World(ground: SceneGround) {
   return (
-    <WorldCanvas>
+    <WorldCanvas {...ground}>
       <ChosenCourse />
       <Plungers />
       <Interact />

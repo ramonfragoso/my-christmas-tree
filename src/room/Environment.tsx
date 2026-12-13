@@ -1,7 +1,10 @@
+import { ENVIRONMENT_PARTS } from "./roomModels"
 import { useEnvironmentParts } from "./useEnvironmentParts"
 
-export function Environment() {
-  const parts = useEnvironmentParts()
+type EnvironmentProps = { partNames?: readonly string[] }
+
+export function Environment({ partNames = ENVIRONMENT_PARTS }: EnvironmentProps) {
+  const parts = useEnvironmentParts(partNames)
 
   return (
     <group name="environment">
