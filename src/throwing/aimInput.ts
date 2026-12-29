@@ -8,12 +8,14 @@ export const AIM_LABELS: DeviceLabels = {
   keyboard: "Right mouse",
   xbox: "LT",
   playstation: "L2",
+  touch: "Aim",
 }
 
 export const THROW_LABELS: DeviceLabels = {
   keyboard: "Left mouse",
   xbox: "RT",
   playstation: "R2",
+  touch: "Throw",
 }
 
 export function isAimPressed(keys: HeldKeys, gamepad: GamepadState) {

@@ -6,12 +6,15 @@ import { useLedgeHandsTuning } from "@/ledges/useLedgeHandsTuning"
 import { aimState, pendingThrow } from "@/throwing/aimState"
 import { useAimPoseTuning } from "@/throwing/useAimPoseTuning"
 import { PLAYER_FACING_PRIORITY } from "@/world/physicsSettings"
+import { dressingYaw } from "@/wardrobe/wardrobeShot"
 import { playerSpawn } from "./playerSpawn"
 import { playerSpot } from "./playerSpot"
 
 const FACING_MIN_SPEED = 0.5
 
 const FULL_TURN = Math.PI * 2
+
+const DRESSING_TURN_RATE = 12
 
 const look = new Vector3()
 
@@ -29,6 +32,11 @@ export function usePlayerFacing(facingTime: number) {
       started.current = true
     }
     playerSpot.facing = turning.rotation.y
+    const dressing = dressingYaw()
+    if (dressing !== null) {
+      turning.rotation.y = turnToward(turning.rotation.y, dressing, DRESSING_TURN_RATE, delta)
+      return
+    }
     if (playerSpot.carrying && (aimState.aiming || pendingThrow.snapping)) {
       camera.getWorldDirection(look)
       const lookYaw = Math.atan2(-look.x, -look.z)

@@ -1,16 +1,14 @@
 import { type FormEvent, useState } from "react"
 import { type Course, slugFor } from "@/courses/course"
 import { DEFAULT_SPAWN_FEET } from "@/player/playerSpawn"
-import { Button } from "@/menu/Button"
 import { currentDraft, openDraft } from "./courseDraft"
 import { showStatus, useSavedCourses } from "./courseSaving"
 import { holdPlayerAtSpawn } from "./editorMode"
 import { viewFromBehind } from "./flyView"
+import { TacticalButton } from "./TacticalButton"
+import { PanelSection, TacticalPanel } from "./TacticalPanel"
 
 const LOSE_CHANGES = "This Course has unsaved changes. Open another one and lose them?"
-
-const NAME_STYLE =
-  "min-w-0 flex-1 rounded border-2 border-green-800 bg-black/60 px-2 py-1.5 text-white outline-none focus:border-green-500"
 
 export function CourseChooser({ onChosen }: { onChosen: () => void }) {
   const courses = useSavedCourses()
@@ -38,36 +36,44 @@ export function CourseChooser({ onChosen }: { onChosen: () => void }) {
   }
 
   return (
-    <div className="flex w-full flex-col gap-5">
-      <h2 className="text-center text-3xl font-bold text-white">Course Editor</h2>
-      {courses.length > 0 && (
-        <div className="flex flex-col gap-2">
-          <p className="text-white/80">Edit a Course</p>
-          {courses.map(({ slug, course }) => (
-            <Button key={slug} variant="secondary" onClick={() => open(slug, course)}>
-              {course.name}
-              <span className="ml-2 text-sm font-normal opacity-70">{slug}.json</span>
-            </Button>
-          ))}
-        </div>
-      )}
-      <form className="flex flex-col gap-2" onSubmit={create}>
-        <p className="text-white/80">Or make a new one</p>
-        <div className="flex gap-2">
-          <input
-            aria-label="New Course name"
-            placeholder="Course name"
-            className={NAME_STYLE}
-            value={name}
-            onChange={(event) => {
-              setName(event.target.value)
-              setProblem("")
-            }}
-          />
-          <Button type="submit">New Course</Button>
-        </div>
-        {problem && <p className="text-sm text-red-300">{problem}</p>}
-      </form>
+    <div className="tactical w-full">
+      <TacticalPanel className="flex flex-col gap-4 p-4">
+        <h2 className="text-sm font-semibold tracking-[0.2em] text-[var(--tactical-amber)] uppercase">
+          Course Editor
+        </h2>
+        {courses.length > 0 && (
+          <PanelSection title="Edit a Course">
+            {courses.map(({ slug, course }) => (
+              <TacticalButton
+                key={slug}
+                className="w-full"
+                shortcut={`${slug}.json`}
+                onClick={() => open(slug, course)}
+              >
+                {course.name}
+              </TacticalButton>
+            ))}
+          </PanelSection>
+        )}
+        <form onSubmit={create}>
+          <PanelSection title="Or make a new one">
+            <div className="flex gap-1">
+              <input
+                aria-label="New Course name"
+                placeholder="Course name"
+                className="tactical-input min-w-0 flex-1 px-1.5 py-1"
+                value={name}
+                onChange={(event) => {
+                  setName(event.target.value)
+                  setProblem("")
+                }}
+              />
+              <TacticalButton type="submit">New Course</TacticalButton>
+            </div>
+            {problem && <p className="text-[var(--tactical-red)]">{problem}</p>}
+          </PanelSection>
+        </form>
+      </TacticalPanel>
     </div>
   )
 }
@@ -77,6 +83,8 @@ function emptyCourse(name: string): Course {
     name,
     spawn: { position: [...DEFAULT_SPAWN_FEET], yaw: 0 },
     pieces: [],
+    props: [],
     labels: [],
+    triggers: [],
   }
 }

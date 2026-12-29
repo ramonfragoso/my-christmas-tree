@@ -8,8 +8,7 @@ type NumberFieldProps = {
   disabled?: boolean
 }
 
-const FIELD_STYLE =
-  "w-full min-w-0 rounded border border-white/20 bg-black/40 px-1 py-1 text-right text-sm text-white outline-none focus:border-green-500 disabled:opacity-40"
+const FIELD_STYLE = "tactical-input w-full min-w-0 px-1 py-0.5 text-right disabled:opacity-40"
 
 export function NumberField({ label, title, value, onCommit, disabled = false }: NumberFieldProps) {
   const [typed, setTyped] = useState<string | null>(null)
@@ -32,8 +31,8 @@ export function NumberField({ label, title, value, onCommit, disabled = false }:
   }
 
   return (
-    <label className="flex min-w-0 items-center gap-1 text-xs text-white/60">
-      <span className="w-3 shrink-0">{label}</span>
+    <label className="flex min-w-0 items-center gap-1 text-[12px] text-white/50 uppercase">
+      <span className="w-2 shrink-0">{label}</span>
       <input
         type="number"
         step="any"

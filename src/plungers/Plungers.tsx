@@ -1,22 +1,32 @@
 import {
   BallCollider,
   CuboidCollider,
+  CylinderCollider,
   type RapierRigidBody,
   RigidBody,
   useRopeJoint,
 } from "@react-three/rapier"
-import { type RefObject, useMemo, useRef } from "react"
-import { MeshStandardMaterial, type Object3D, type Vector3Tuple } from "three"
-import { fadeNearCamera } from "@/nearFade/nearFade"
-import { usePlungerThrowing } from "@/throwing/usePlungerThrowing"
+import { type RefObject, useEffect, useMemo, useRef, useState } from "react"
+import { Euler, type Object3D, type Vector3Tuple } from "three"
+import type { Prop } from "@/courses/course"
+import { usePlungerMachineTuning } from "@/plungerMachine/usePlungerMachineTuning"
 import { useTreeReach } from "@/tree/useTreeReach"
 import { PLUNGER_GROUPS } from "@/world/sceneQueries"
-import { PlungerLooks, type PlungerParts, usePlungerParts } from "./PlungerLooks"
-import { HANDLE_END, PLUNGER_LENGTH, PLUNGER_MIDDLE } from "./plungerShape"
-import { makePlungerSpecs, PLUNGER_COUNT, type PlungerSpec } from "./plungerSpecs"
+import { PlungerInstances } from "./PlungerInstances"
+import {
+  coursePlungerSpecs,
+  parkedPlungerSpecs,
+  PLUNGER_COUNT,
+  type PlungerSpec,
+  roomPlungerSpecs,
+} from "./plungerSpecs"
+import { type PlungerShape, shapePlunger } from "./plungerShape"
 import { Ropes } from "./Ropes"
-import { usePlungerFlights } from "./usePlungerFlights"
-import { type PlungerBodies, usePlungerGrabbing } from "./usePlungerGrabbing"
+import { useBallTuning } from "./useBallTuning"
+import { CUP_AXIS_ALONG_Z, usePlungerFlights } from "./usePlungerFlights"
+import { NOT_HELD, type PlungerBodies, usePlungerGrabbing } from "./usePlungerGrabbing"
+import { usePlungerLooks } from "./usePlungerLooks"
+import { usePlungerPool } from "./usePlungerPool"
 import { type PlungerTuning, usePlungerTuning } from "./usePlungerTuning"
 
 const BALL_BOUNCINESS = 0.6
@@ -25,32 +35,58 @@ const PLUNGER_BOUNCINESS = 0.2
 
 const PLUNGER_MASS = 1
 
+const CUP_MASS_SHARE = 0.6
+
 const BALL_MASS = 0.4
-
-const UNIT_RADIUS = 1
-
-const SEGMENTS = 32
-
-const KNOT: Vector3Tuple = [0, 0, HANDLE_END]
 
 const BALL_MIDDLE: Vector3Tuple = [0, 0, 0]
 
-export function Plungers() {
+const CUP_AXIS = new Euler()
+  .setFromQuaternion(CUP_AXIS_ALONG_Z)
+  .toArray()
+  .slice(0, 3) as Vector3Tuple
+
+export function Plungers({ props }: { props?: readonly Prop[] }) {
   const tree = useTreeReach()
-  const specs = useMemo(() => makePlungerSpecs(PLUNGER_COUNT, tree), [tree])
   const tuning = usePlungerTuning()
+  const ball = useBallTuning()
+  const looks = usePlungerLooks()
+  const shape = useMemo(() => shapePlunger(tuning.size, looks.model), [tuning.size, looks.model])
+  const { maxPlungers } = usePlungerMachineTuning()
+  const [spareCount] = useState(maxPlungers)
+  const specs = useMemo(() => {
+    if (!props) return roomPlungerSpecs(PLUNGER_COUNT, tree)
+    const hasMachine = props.some(({ kind }) => kind === "plunger-machine")
+    return [...coursePlungerSpecs(props), ...parkedPlungerSpecs(hasMachine ? spareCount : 0)]
+  }, [props, tree, spareCount])
   const bodies = useRef<PlungerBodies>({ plungers: [], balls: [] })
-  const flights = usePlungerFlights(bodies, tuning)
-  const { shown, held } = usePlungerGrabbing({
+  const flights = usePlungerFlights(bodies, tuning, shape)
+  const held = useRef(NOT_HELD)
+  const pool = usePlungerPool({
+    bodies,
+    held,
+    flights,
     specs,
+    ballRadius: ball.radius,
+  })
+  const shown = usePlungerGrabbing({
     tuning,
+    ballRadius: ball.radius,
     bodies,
     flights,
+    held,
+    pool,
   })
   const balls = useRef<(Object3D | null)[]>([])
-  const radii = useMemo(() => specs.map((spec) => spec.ballRadius), [specs])
-  const parts = usePlungerParts()
-  usePlungerThrowing({ bodies, held, launch: flights.launch })
+  const marked = useRef<readonly PlungerSpec[] | null>(null)
+
+  useEffect(() => {
+    if (marked.current === specs) return
+    marked.current = specs
+    specs.forEach((spec, index) => {
+      if (spec.stuck) flights.markStuck(index)
+    })
+  }, [specs, flights])
 
   return (
     <>
@@ -59,14 +95,30 @@ export function Plungers() {
           key={index}
           index={index}
           spec={spec}
-          parts={parts}
+          shape={shape}
           tuning={tuning}
+          ballRadius={ball.radius}
           bodies={bodies}
           shown={shown}
           balls={balls}
         />
       ))}
-      <Ropes plungers={shown} balls={balls} radii={radii} tuning={tuning} />
+      <PlungerInstances
+        looks={looks}
+        specs={specs}
+        shown={shown}
+        balls={balls}
+        ballRadius={ball.radius}
+        pool={pool}
+      />
+      <Ropes
+        plungers={shown}
+        balls={balls}
+        count={specs.length}
+        ballRadius={ball.radius}
+        tuning={tuning}
+        pool={pool}
+      />
     </>
   )
 }
@@ -74,22 +126,20 @@ export function Plungers() {
 type PlungerProps = {
   index: number
   spec: PlungerSpec
-  parts: PlungerParts
+  shape: PlungerShape
   tuning: PlungerTuning
+  ballRadius: number
   bodies: RefObject<PlungerBodies>
   shown: RefObject<(Object3D | null)[]>
   balls: RefObject<(Object3D | null)[]>
 }
 
-function Plunger({ index, spec, parts, tuning, bodies, shown, balls }: PlungerProps) {
+function Plunger({ index, spec, shape, tuning, ballRadius, bodies, shown, balls }: PlungerProps) {
   const plunger = useRef<RapierRigidBody>(null!)
   const ball = useRef<RapierRigidBody>(null!)
-  useRopeJoint(plunger, ball, [KNOT, BALL_MIDDLE, tuning.ropeLength + spec.ballRadius])
-  const ballMaterial = useMemo(
-    () => fadeNearCamera(new MeshStandardMaterial({ color: spec.ballColor })),
-    [spec.ballColor],
-  )
   const halfWidth = tuning.boxWidth / 2
+  const handleHalf = (shape.handleEnd - shape.handleStart) / 2
+  const ropeLength = tuning.ropeLength + ballRadius
 
   return (
     <>
@@ -98,47 +148,69 @@ function Plunger({ index, spec, parts, tuning, bodies, shown, balls }: PlungerPr
           plunger.current = body!
           bodies.current.plungers[index] = body
         }}
+        type={spec.stuck || spec.parked ? "fixed" : "dynamic"}
         colliders={false}
         position={spec.position}
         rotation={spec.rotation}
         restitution={PLUNGER_BOUNCINESS}
       >
+        <CylinderCollider
+          args={[shape.cupDepth / 2, shape.cupRadius]}
+          position={[0, 0, shape.cupDepth / 2]}
+          rotation={CUP_AXIS}
+          mass={PLUNGER_MASS * CUP_MASS_SHARE}
+          sensor={spec.parked}
+          collisionGroups={PLUNGER_GROUPS}
+        />
         <CuboidCollider
-          args={[halfWidth, halfWidth, PLUNGER_LENGTH / 2]}
-          position={[0, 0, PLUNGER_MIDDLE]}
-          mass={PLUNGER_MASS}
+          args={[halfWidth, halfWidth, handleHalf]}
+          position={[0, 0, shape.handleStart + handleHalf]}
+          mass={PLUNGER_MASS * (1 - CUP_MASS_SHARE)}
+          sensor={spec.parked}
           collisionGroups={PLUNGER_GROUPS}
         />
         <group
           ref={(looks) => {
             shown.current[index] = looks
           }}
-        >
-          <PlungerLooks parts={parts} />
-        </group>
+        />
       </RigidBody>
       <RigidBody
         ref={(body) => {
           ball.current = body!
           bodies.current.balls[index] = body
         }}
+        type={spec.parked ? "fixed" : "dynamic"}
         colliders={false}
         position={spec.ballPosition}
         restitution={BALL_BOUNCINESS}
       >
-        <BallCollider args={[spec.ballRadius]} mass={BALL_MASS} />
-        <mesh
+        <BallCollider args={[ballRadius]} mass={BALL_MASS} sensor={spec.parked} />
+        <group
           ref={(looks) => {
             balls.current[index] = looks
           }}
-          scale={spec.ballRadius}
-          castShadow
-          receiveShadow
-        >
-          <sphereGeometry args={[UNIT_RADIUS, SEGMENTS, SEGMENTS]} />
-          <primitive object={ballMaterial} attach="material" />
-        </mesh>
+        />
       </RigidBody>
+      <RopeTie
+        key={`${shape.handleEnd}:${ropeLength}`}
+        plunger={plunger}
+        ball={ball}
+        knot={shape.handleEnd}
+        length={ropeLength}
+      />
     </>
   )
+}
+
+type RopeTieProps = {
+  plunger: RefObject<RapierRigidBody>
+  ball: RefObject<RapierRigidBody>
+  knot: number
+  length: number
+}
+
+function RopeTie({ plunger, ball, knot, length }: RopeTieProps) {
+  useRopeJoint(plunger, ball, [[0, 0, knot], BALL_MIDDLE, length])
+  return null
 }

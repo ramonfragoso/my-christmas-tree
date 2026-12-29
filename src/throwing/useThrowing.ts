@@ -1,16 +1,27 @@
 import { useFrame, useThree } from "@react-three/fiber"
-import { type RefObject, useRef } from "react"
+import { type RefObject, useEffect, useRef } from "react"
 import { MathUtils, Vector3 } from "three"
 import { carriedPlunger, stopCarrying } from "@/carry/carriedPlunger"
+import { carried, dropThing, followFirmFooting } from "@/carry/carriedThing"
+import { entryShot } from "@/entrance/entryShot"
 import { readGamepad } from "@/input/gamepad"
+import { panelHoldsInput } from "@/input/openPanel"
 import { useHeldKeys } from "@/input/useHeldKeys"
 import { playerSpot } from "@/player/playerSpot"
 import { shownOrCarryPoint } from "@/plungers/plungerHold"
-import { NOT_HELD, type PlungerBodies } from "@/plungers/usePlungerGrabbing"
 import { CARRY_PRIORITY } from "@/world/physicsSettings"
 import { isAimPressed, isThrowPressed } from "./aimInput"
-import { aimingStore, aimState, chargeStore, pendingThrow, throwPlan } from "./aimState"
-import { chargeFraction, throwSpeed } from "./throwMath"
+import {
+  aimingStore,
+  aimState,
+  chargeEnded,
+  chargeStarted,
+  chargeStore,
+  pendingThrow,
+  throwPlan,
+  throwStarted,
+} from "./aimState"
+import { chargeFraction, secondsToCharge, throwSpeed } from "./throwMath"
 import { useAimTuning } from "./useAimTuning"
 
 const AIM_TARGET_DISTANCE = 25
@@ -27,13 +38,7 @@ const launchFrom = new Vector3()
 
 const launchVelocity = new Vector3()
 
-type PlungerThrowing = {
-  bodies: RefObject<PlungerBodies>
-  held: RefObject<number>
-  launch: (index: number, from: Vector3, velocity: Vector3) => void
-}
-
-export function usePlungerThrowing({ bodies, held, launch }: PlungerThrowing) {
+export function useThrowing() {
   const heldKeys = useHeldKeys()
   const camera = useThree((state) => state.camera)
   const tuning = useAimTuning()
@@ -42,11 +47,16 @@ export function usePlungerThrowing({ bodies, held, launch }: PlungerThrowing) {
   const wasThrowHeld = useRef(false)
   const snappingFor = useRef(0)
 
+  useEffect(() => endCharge, [])
+
   useFrame((_, delta) => {
     const gamepad = readGamepad()
     const keys = heldKeys.current
-    const carrying = held.current !== NOT_HELD
-    const aiming = isAimPressed(keys, gamepad)
+    followFirmFooting()
+    const thing = carried.thing
+    const carrying = thing !== null
+    playerSpot.carrying = carrying
+    const aiming = !entryShot.running && !panelHoldsInput() && isAimPressed(keys, gamepad)
     const throwHeld = isThrowPressed(keys, gamepad)
     const justPressed = throwHeld && !wasThrowHeld.current
     const justReleased = !throwHeld && wasThrowHeld.current
@@ -74,16 +84,20 @@ export function usePlungerThrowing({ bodies, held, launch }: PlungerThrowing) {
     if (charging.current && throwHeld) heldTime.current += delta
     const fraction = chargeFraction(heldTime.current, tuning)
     const showingCharge = charging.current && heldTime.current >= tuning.tapTime
+    if (showingCharge && chargeStore.get() === null) {
+      chargeStarted.emit({ secondsToFull: secondsToCharge(tuning) })
+    }
     aimState.charge = showingCharge ? fraction : 0
     chargeStore.set(
       showingCharge ? Math.round(fraction * CHARGE_BAR_STEPS) / CHARGE_BAR_STEPS : null,
     )
 
-    const body = bodies.current.plungers[held.current]
+    const body = thing.body()
     if (carriedPlunger.shown) throwPlan.origin.copy(carriedPlunger.letGoPoint)
     else shownOrCarryPoint(throwPlan.origin)
     aimFrom(throwPlan.origin, throwSpeed(fraction, tuning), throwPlan.velocity)
     throwPlan.body = body
+    throwPlan.boxHalf = thing.boxHalf
     throwPlan.active = true
 
     if (charging.current && justReleased && body && !playerSpot.hanging) {
@@ -92,6 +106,7 @@ export function usePlungerThrowing({ bodies, held, launch }: PlungerThrowing) {
       pendingThrow.letGo = false
       snappingFor.current = 0
       stopAiming(charging, heldTime)
+      throwStarted.emit({ charge: fraction })
     }
   }, CARRY_PRIORITY)
 
@@ -102,11 +117,11 @@ export function usePlungerThrowing({ bodies, held, launch }: PlungerThrowing) {
   }
 
   function letGo() {
-    const body = bodies.current.plungers[held.current]
+    const thing = carried.thing
     shownOrCarryPoint(launchFrom)
     aimFrom(launchFrom, throwSpeed(pendingThrow.charge, tuning), launchVelocity)
-    if (body) launch(held.current, launchFrom, launchVelocity)
-    held.current = NOT_HELD
+    if (thing?.body()) thing.launch(launchFrom, launchVelocity)
+    dropThing()
     playerSpot.carrying = false
     stopCarrying()
     endSnap()
@@ -128,11 +143,18 @@ function followCharge(delta: number, blendTime: number) {
   aimState.zoom = Math.max(aimState.charge, eased)
 }
 
+function endCharge() {
+  if (chargeStore.get() === null) return
+  chargeStore.set(null)
+  chargeEnded.emit()
+}
+
 function stopAiming(charging: RefObject<boolean>, heldTime: RefObject<number>) {
   charging.current = false
   heldTime.current = 0
   aimState.charge = 0
-  chargeStore.set(null)
+  endCharge()
   throwPlan.active = false
   throwPlan.body = null
+  throwPlan.boxHalf = null
 }

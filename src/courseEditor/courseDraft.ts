@@ -1,7 +1,8 @@
 import type { Course } from "@/courses/course"
 import { valueStore } from "@/events/valueStore"
+import { itemsOf } from "./courseItems"
 
-export type Selection = number | "spawn" | null
+export type Selection = readonly number[] | "spawn"
 
 export type CourseDraft = {
   slug: string
@@ -11,6 +12,8 @@ export type CourseDraft = {
 }
 
 type CourseChange = (course: Course) => Course
+
+export const NOTHING: Selection = []
 
 const HISTORY_LIMIT = 200
 
@@ -33,7 +36,7 @@ export function openDraft(slug: string, course: Course) {
   draftStore.set({
     slug,
     course,
-    selection: null,
+    selection: NOTHING,
     dirty: false,
   })
 }
@@ -44,12 +47,18 @@ export function select(selection: Selection) {
   draftStore.set({ ...draft, selection })
 }
 
+export function selectedIndexes(): readonly number[] {
+  const selection = draftStore.get()?.selection ?? NOTHING
+  return selection === "spawn" ? [] : selection
+}
+
 export function changeCourse(change: CourseChange, selection?: Selection) {
   const draft = draftStore.get()
   if (!draft) return
   remember(draft.course)
   history.future = []
-  replaceCourse(draft, change(draft.course), selection)
+  replaceCourse(draft, change(draft.course))
+  if (selection) select(selection)
 }
 
 export function beginDrag() {
@@ -65,6 +74,15 @@ export function dragCourse(change: CourseChange) {
     history.dragStart = null
   }
   replaceCourse(draft, change(draft.course))
+}
+
+export function rewindTo(course: Course) {
+  const draft = draftStore.get()
+  history.dragStart = null
+  if (!draft || draft.course === course) return
+  const at = history.past.lastIndexOf(course)
+  if (at !== -1) history.past.length = at
+  replaceCourse(draft, course)
 }
 
 export function undo() {
@@ -102,16 +120,21 @@ function remember(course: Course) {
   if (history.past.length > HISTORY_LIMIT) history.past.shift()
 }
 
-function replaceCourse(draft: CourseDraft, course: Course, selection = draft.selection) {
+function replaceCourse(draft: CourseDraft, course: Course) {
   draftStore.set({
     ...draft,
     course,
-    selection: stillThere(selection, course),
+    selection: followItems(draft.selection, draft.course, course),
     dirty: true,
   })
 }
 
-function stillThere(selection: Selection, course: Course): Selection {
-  if (typeof selection === "number" && selection >= course.pieces.length) return null
-  return selection
+function followItems(selection: Selection, before: Course, after: Course): Selection {
+  if (selection === "spawn") return selection
+  const sameCounts =
+    before.pieces.length === after.pieces.length && before.props.length === after.props.length
+  if (sameCounts) return selection
+  const items = itemsOf(before)
+  const chosen = new Set(selection.map((index) => items[index]))
+  return itemsOf(after).flatMap((item, index) => (chosen.has(item) ? [index] : []))
 }

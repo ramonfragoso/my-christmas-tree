@@ -8,6 +8,7 @@ import {
   type Vector3Tuple,
 } from "three"
 import { useDebugMode } from "@/debug/useDebugMode"
+import { useAffordable } from "@/touch/useAffordable"
 import { EMBER_POSITION } from "./lightSway"
 import { useLightSway } from "./useLightSway"
 import { useLightsTuning } from "./useLightsTuning"
@@ -23,6 +24,7 @@ const POINT_HELPER_SIZE = 0.5
 export function Lights() {
   const lighting = useLightsTuning()
   const debugMode = useDebugMode()
+  const { shadows } = useAffordable()
   const moon = useRef<DirectionalLight>(null!)
   const fire = useRef<PointLight>(null!)
   const ember = useRef<PointLight>(null!)
@@ -49,7 +51,7 @@ export function Lights() {
         position={lighting.moonPosition as Vector3Tuple}
         intensity={lighting.moonIntensity}
         color={lighting.moonColor}
-        castShadow
+        castShadow={shadows}
         shadow-mapSize-width={MOON_SHADOW_SIZE}
         shadow-mapSize-height={MOON_SHADOW_SIZE}
       />

@@ -1,27 +1,51 @@
 import { Vector3 } from "three"
 
-export const HANDLE_LENGTH = 0.9
+export const PLUNGER_LENGTH_AT_SIZE_ONE = 1.04
 
-export const HANDLE_RADIUS = 0.025
+const GRIP_SHARE = 0.85
 
-export const CUP_RADIUS = 0.17
+export type PlungerModelSize = {
+  length: number
+  cupRadius: number
+  cupDepth: number
+  handleStart: number
+  handleRadius: number
+}
 
-export const CUP_DEPTH = 0.14
-
-export const RIM_THICKNESS = 0.025
-
-export const CUP_FACE = -CUP_DEPTH / 2
-
-export const HANDLE_START = CUP_DEPTH / 2
-
-export const HANDLE_END = HANDLE_START + HANDLE_LENGTH
-
-export const GRIP_RADIUS = CUP_RADIUS * 0.85
-
-export const PLUNGER_LENGTH = HANDLE_END - CUP_FACE
-
-export const PLUNGER_MIDDLE = (HANDLE_END + CUP_FACE) / 2
+export const CUP_FACE = 0
 
 export const CUP_OUT = new Vector3(0, 0, -1)
 
-export const ROPE_KNOT = new Vector3(0, 0, HANDLE_END)
+export const plungerShape = {
+  modelScale: 1,
+  cupRadius: 0.33,
+  cupDepth: 0.24,
+  handleStart: 0.22,
+  handleEnd: PLUNGER_LENGTH_AT_SIZE_ONE,
+  handleRadius: 0.03,
+  length: PLUNGER_LENGTH_AT_SIZE_ONE,
+  middle: PLUNGER_LENGTH_AT_SIZE_ONE / 2,
+  gripRadius: 0.28,
+  ropeKnot: new Vector3(0, 0, PLUNGER_LENGTH_AT_SIZE_ONE),
+}
+
+export type PlungerShape = typeof plungerShape
+
+export function shapePlunger(size: number, model: PlungerModelSize) {
+  const scale = (size * PLUNGER_LENGTH_AT_SIZE_ONE) / model.length
+  plungerShape.modelScale = scale
+  plungerShape.cupRadius = model.cupRadius * scale
+  plungerShape.cupDepth = model.cupDepth * scale
+  plungerShape.handleStart = model.handleStart * scale
+  plungerShape.handleEnd = model.length * scale
+  plungerShape.handleRadius = model.handleRadius * scale
+  plungerShape.length = plungerShape.handleEnd - CUP_FACE
+  plungerShape.middle = (plungerShape.handleEnd + CUP_FACE) / 2
+  plungerShape.gripRadius = plungerShape.cupRadius * GRIP_SHARE
+  plungerShape.ropeKnot.set(0, 0, plungerShape.handleEnd)
+  return { ...plungerShape, ropeKnot: plungerShape.ropeKnot.clone() }
+}
+
+export function plungerHalfSize(): [number, number, number] {
+  return [plungerShape.cupRadius, plungerShape.cupRadius, plungerShape.length / 2]
+}

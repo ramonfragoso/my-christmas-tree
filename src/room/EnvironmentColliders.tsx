@@ -1,17 +1,17 @@
 import { ConvexHullCollider, RigidBody, TrimeshCollider } from "@react-three/rapier"
-import { CameraWall } from "./CameraWall"
 import { useEnvironmentColliderShapes } from "./useEnvironmentColliderShapes"
 
 const FIXED = "fixed"
 
 export function EnvironmentColliders() {
-  const { disc, spiral, treeWall } = useEnvironmentColliderShapes()
+  const { disc, surfaces } = useEnvironmentColliderShapes()
 
   return (
     <RigidBody type={FIXED} colliders={false}>
       <ConvexHullCollider args={[disc]} />
-      <TrimeshCollider args={[spiral.vertices, spiral.triangles]} />
-      <CameraWall {...treeWall} />
+      {surfaces.map(({ name, vertices, triangles }) => (
+        <TrimeshCollider key={name} args={[vertices, triangles]} />
+      ))}
     </RigidBody>
   )
 }

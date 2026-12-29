@@ -4,7 +4,7 @@ export type HeadClearance = { center: Vector3; reach: number }
 
 const HEAD_MESH = "head"
 
-const HAIR_MESH = "hair"
+const HAIR_MESH = "hair_buns__hair"
 
 const POSITION = "position"
 

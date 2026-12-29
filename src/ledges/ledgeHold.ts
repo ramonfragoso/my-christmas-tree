@@ -85,6 +85,9 @@ export function hangsClearOfGround(
     SOLID,
     rays.filter,
     rays.groups,
+    undefined,
+    undefined,
+    rays.scenery,
   )
   return ground === null
 }
@@ -104,6 +107,9 @@ function centerOnBody(world: PhysicsWorld, rays: LedgeRays, feet: Vector3, longe
       SOLID,
       rays.filter,
       rays.groups,
+      undefined,
+      undefined,
+      rays.scenery,
     )
     if (!wall || wall.timeOfImpact === 0 || Math.abs(wall.normal.y) >= UPRIGHT_ENOUGH) {
       const gap = from.sub(center).dot(outward)

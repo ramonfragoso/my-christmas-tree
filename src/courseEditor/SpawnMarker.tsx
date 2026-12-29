@@ -3,6 +3,7 @@ import { MathUtils, type Vector3Tuple } from "three"
 import type { Spawn } from "@/courses/course"
 import { PLAYER_HEIGHT } from "@/player/playerSpot"
 import { pickInScene } from "./piecePicking"
+import { AIM_COLOR, SELECTION_COLOR } from "./selectionColor"
 
 const OUTLINE_RADIUS = 0.45
 
@@ -18,7 +19,7 @@ const ARROW_SEGMENTS = 12
 
 const IDLE_COLOR = "#5fd38d"
 
-const SELECTED_COLOR = "#d9a441"
+const SELECTED_COLOR = SELECTION_COLOR
 
 const CAPSULE_CENTER: Vector3Tuple = [0, PLAYER_HEIGHT / 2, 0]
 
@@ -26,10 +27,10 @@ const ARROW_AHEAD: Vector3Tuple = [0, PLAYER_HEIGHT / 2, -(OUTLINE_RADIUS + ARRO
 
 const ARROW_POINTING_AHEAD: Vector3Tuple = [-Math.PI / 2, 0, 0]
 
-type SpawnMarkerProps = { spawn: Spawn; selected: boolean }
+type SpawnMarkerProps = { spawn: Spawn; selected: boolean; aimed: boolean }
 
-export function SpawnMarker({ spawn, selected }: SpawnMarkerProps) {
-  const color = selected ? SELECTED_COLOR : IDLE_COLOR
+export function SpawnMarker({ spawn, selected, aimed }: SpawnMarkerProps) {
+  const color = selected ? SELECTED_COLOR : aimed ? AIM_COLOR : IDLE_COLOR
 
   return (
     <group

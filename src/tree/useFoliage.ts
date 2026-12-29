@@ -1,6 +1,7 @@
 import { useLayoutEffect, useMemo } from "react"
 import { type Material, MeshPhysicalMaterial, type MeshStandardMaterial } from "three"
 import { fadeNearCamera } from "@/nearFade/nearFade"
+import { fogWithRoom } from "@/roomFog/roomFog"
 import { useFoliageTuning } from "./useFoliageTuning"
 
 type FoliageTuning = ReturnType<typeof useFoliageTuning>
@@ -27,13 +28,12 @@ export function useFoliage(baked: Material, bakedTop: Material) {
 }
 
 function foliageMaterialOf({ normalMap, aoMap, map }: MeshStandardMaterial) {
-  return fadeNearCamera(
-    new MeshPhysicalMaterial({
-      normalMap,
-      aoMap,
-      map,
-    }),
-  )
+  const material = new MeshPhysicalMaterial({
+    normalMap,
+    aoMap,
+    map,
+  })
+  return fogWithRoom(fadeNearCamera(material))
 }
 
 function surfaceOf(foliage: FoliageTuning) {

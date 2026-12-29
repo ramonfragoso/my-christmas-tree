@@ -1,3 +1,4 @@
+import { UNSHADOWING_PARTS } from "./roomModels"
 import { useEnvironmentParts } from "./useEnvironmentParts"
 
 export function Environment() {
@@ -11,7 +12,7 @@ export function Environment() {
           name={name}
           geometry={geometry}
           material={material}
-          castShadow
+          castShadow={!UNSHADOWING_PARTS.includes(name)}
           receiveShadow
         />
       ))}

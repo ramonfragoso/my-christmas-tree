@@ -11,6 +11,8 @@ const POLL_MILLISECONDS = 500
 
 const DEFAULT_WAIT_MILLISECONDS = 120000
 
+const MOST_FINGERS = 5
+
 const steps = JSON.parse(readFileSync(stepsPath, "utf8"))
 const page = await firstPage(port)
 const socket = new WebSocket(page.webSocketDebuggerUrl)
@@ -19,6 +21,8 @@ await new Promise((resolve) => socket.addEventListener("open", resolve))
 const pending = new Map()
 const messages = []
 let lastId = 0
+
+let fingersDown = new Set()
 
 socket.addEventListener("message", (event) => {
   const message = JSON.parse(event.data)
@@ -45,8 +49,13 @@ async function run(step) {
     await send("Emulation.setDeviceMetricsOverride", {
       width: step.width,
       height: step.height,
-      deviceScaleFactor: 1,
-      mobile: false,
+      deviceScaleFactor: step.scale ?? 1,
+      mobile: step.touch ?? false,
+      screenOrientation: orientationOf(step),
+    })
+    await send("Emulation.setTouchEmulationEnabled", {
+      enabled: step.touch ?? false,
+      maxTouchPoints: MOST_FINGERS,
     })
   } else if (step.op === "init") {
     await send("Page.addScriptToEvaluateOnNewDocument", { source: step.expr })
@@ -64,6 +73,8 @@ async function run(step) {
     console.log(`screenshot ${step.path}`)
   } else if (step.op === "move") {
     await mouse("mouseMoved", step, "none", 0)
+  } else if (step.op === "touch") {
+    await touch(step.fingers)
   } else if (step.op === "logs") {
     console.log(messages.splice(0).join("\n"))
   } else {
@@ -114,6 +125,20 @@ function mouse(type, { x, y }, button, buttons) {
     button,
     buttons,
   })
+}
+
+function touch(fingers) {
+  const down = new Set(fingers.map(({ id }) => id))
+  const lands = fingers.some(({ id }) => !fingersDown.has(id))
+  const type = fingers.length === 0 ? "touchEnd" : lands ? "touchStart" : "touchMove"
+  fingersDown = down
+  return send("Input.dispatchTouchEvent", { type, touchPoints: fingers })
+}
+
+function orientationOf({ width, height }) {
+  return width > height
+    ? { type: "landscapePrimary", angle: 90 }
+    : { type: "portraitPrimary", angle: 0 }
 }
 
 function consoleLineOf({ method, params }) {

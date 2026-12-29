@@ -1,3 +1,5 @@
+import { readTouchPad } from "./touchPad"
+
 const STANDARD_MAPPING = "standard"
 
 const STICK_DEADZONE = 0.15
@@ -24,7 +26,7 @@ export type GamepadButton =
   | "dpadLeft"
   | "dpadRight"
 
-export type GamepadFamily = "xbox" | "playstation"
+export type GamepadFamily = "xbox" | "playstation" | "touch"
 
 export type Stick = { x: number; y: number }
 
@@ -95,6 +97,8 @@ const DISCONNECTED: GamepadState = {
 }
 
 export function readGamepad(): GamepadState {
+  const touchPad = readTouchPad()
+  if (touchPad) return touchPad
   const gamepad = firstConnectedGamepad()
   if (!gamepad) return DISCONNECTED
 

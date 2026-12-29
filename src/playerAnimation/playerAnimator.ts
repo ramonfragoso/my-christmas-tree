@@ -21,6 +21,9 @@ import { ClipPose } from "./clipPose"
 import { easeToward } from "./easing"
 import { HandGlide } from "./handGlide"
 import { GrabBounce, type GrabBounceTuning } from "./grabBounce"
+import { StepWatch } from "./stepWatch"
+import { DanglingHair } from "./danglingHair"
+import type { DanglingTuning } from "./useDanglingTuning"
 import { type BounceTuning, LandingBounce } from "./landingBounce"
 import { type LegTuning, LegSolver } from "./legSolver"
 import { boneNamed } from "./twoBoneSolve"
@@ -41,6 +44,8 @@ export type AnimatorTuning = BounceTuning &
   GrabBounceTuning &
   LeanTuning &
   LegTuning & {
+    hatTail: DanglingTuning
+    danglingHair: DanglingTuning
     reachTime: number
     swingInTime: number
     maxArmStretch: number
@@ -62,6 +67,8 @@ export type AnimatorTuning = BounceTuning &
 export type AnimatorPhase = "ground" | "rise" | "peak" | "fall" | "hang" | "land"
 
 const NO_SHARE = 0
+
+const MOSTLY = 0.5
 
 const modelRoot = new Vector3()
 
@@ -105,6 +112,8 @@ export class PlayerAnimator {
   private readonly legs: LegSolver
   private readonly arms: ArmSolver
   private readonly glide = new HandGlide()
+  private readonly steps: StepWatch
+  private readonly hair: DanglingHair
   private readonly shares: BodyShares = {
     run: 0,
     ground: 1,
@@ -137,6 +146,8 @@ export class PlayerAnimator {
     })
     this.arms = new ArmSolver(model)
     this.pose = new ClipPose(model)
+    this.steps = new StepWatch(model)
+    this.hair = new DanglingHair(model, head)
     this.model = model
     this.jump.setLoop(LoopOnce, 1)
     this.jump.clampWhenFinished = true
@@ -153,6 +164,7 @@ export class PlayerAnimator {
   }
 
   update(input: AnimatorInput, tuning: AnimatorTuning, seconds: number) {
+    const runTime = this.run.time
     this.pose.restore()
     this.advancePhase(input, tuning, seconds)
     this.easeWeights(input, tuning, seconds)
@@ -164,7 +176,18 @@ export class PlayerAnimator {
     this.mixer.update(seconds)
     this.pose.remember()
     this.shapeBody(input, tuning, seconds)
+    this.hair.update(!input.grounded && !input.hanging, tuning, seconds)
     if (!input.grounded) this.fallingSpeed = Math.max(-input.upwardSpeed, 0)
+    this.steps.follow(
+      {
+        from: runTime,
+        to: this.run.time,
+        running: this.runWeight > MOSTLY && input.groundSpeed > tuning.minSpeed,
+        grounded: input.grounded,
+        speed: input.groundSpeed,
+      },
+      seconds,
+    )
   }
 
   private shapeBody(input: AnimatorInput, tuning: AnimatorTuning, seconds: number) {

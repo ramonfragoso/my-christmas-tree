@@ -3,6 +3,7 @@ import { Vector2 } from "three"
 import { readGamepad } from "@/input/gamepad"
 import { createButtonPress, followButton, isButtonHeld } from "@/input/inputButton"
 import { readAxis, type InputAxis } from "@/input/inputAxis"
+import { panelHoldsInput } from "@/input/openPanel"
 import { useHeldKeys } from "@/input/useHeldKeys"
 import { JUMP_BUTTON } from "@/jump/jumpInput"
 import { useLookControls } from "./useLookControls"
@@ -38,6 +39,11 @@ export function usePlayerControls() {
         .clampLength(0, MAX_WALK_TILT)
       readLook(controls.look, delta, keys, gamepad)
       followButton(controls.jump, isButtonHeld(JUMP_BUTTON, keys, gamepad))
+      if (panelHoldsInput()) {
+        controls.walk.set(0, 0)
+        controls.look.set(0, 0)
+        controls.jump.pressed = false
+      }
       return controls
     },
     [heldKeys, readLook, controls],

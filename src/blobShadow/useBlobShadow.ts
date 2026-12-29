@@ -3,7 +3,7 @@ import { useRapier } from "@react-three/rapier"
 import { type RefObject, useEffect, useMemo, useRef } from "react"
 import { MathUtils, type Mesh, type Object3D, Quaternion, Vector3 } from "three"
 import { PLAYER_HEIGHT, playerSpot } from "@/player/playerSpot"
-import { aimRay, createSceneRay, solidScenery } from "@/world/sceneQueries"
+import { aimRay, createSceneRay, isPlayerScenery, playerScenery } from "@/world/sceneQueries"
 import { createBlobShadowMaterial } from "./blobShadowMaterial"
 import { useBlobShadowTuning } from "./useBlobShadowTuning"
 
@@ -32,7 +32,7 @@ export function useBlobShadow(player: RefObject<Object3D | null>) {
   const tuning = useBlobShadowTuning()
   const blob = useRef<Mesh>(null!)
   const ray = useMemo(() => createSceneRay(rapier), [rapier])
-  const filter = useMemo(() => solidScenery(rapier), [rapier])
+  const filter = useMemo(() => playerScenery(rapier), [rapier])
   const { material, darkness } = useMemo(createBlobShadowMaterial, [])
 
   useEffect(() => () => material.dispose(), [material])
@@ -43,7 +43,16 @@ export function useBlobShadow(player: RefObject<Object3D | null>) {
     player.current.getWorldPosition(origin)
     const hit = playerSpot.hanging
       ? null
-      : world.castRayAndGetNormal(aimRay(ray, origin, DOWN), LONGEST_DROP, SOLID, filter)
+      : world.castRayAndGetNormal(
+          aimRay(ray, origin, DOWN),
+          LONGEST_DROP,
+          SOLID,
+          filter,
+          undefined,
+          undefined,
+          undefined,
+          isPlayerScenery,
+        )
     shadow.visible = hit !== null
     if (!hit) return
     const height = Math.max(hit.timeOfImpact - PLAYER_HEIGHT / 2, 0)

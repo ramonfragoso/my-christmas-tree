@@ -8,16 +8,23 @@ import {
 import { useEffect, useMemo, useRef } from "react"
 import { MathUtils, type Object3D, Vector3 } from "three"
 import { useFollowCamera } from "@/camera/useFollowCamera"
+import { entryShot } from "@/entrance/entryShot"
 import { jumpArcOf } from "@/jump/jumpArc"
 import { useJumpTuning } from "@/jump/useJumpTuning"
 import type { LedgeRays } from "@/ledges/ledgeProbe"
 import { useLedgeHandsTuning } from "@/ledges/useLedgeHandsTuning"
 import { useLedgeTuning } from "@/ledges/useLedgeTuning"
 import { useLevelBounceTuning } from "@/levelBounce/useLevelBounceTuning"
+import { usePropTuning } from "@/props/usePropTuning"
 import { aimState } from "@/throwing/aimState"
 import { useAimTuning } from "@/throwing/useAimTuning"
 import { READ_INPUT_PRIORITY } from "@/world/physicsSettings"
-import { createSceneRay, SCENERY_BUT_LEVELS, solidScenery } from "@/world/sceneQueries"
+import {
+  createSceneRay,
+  isPlayerScenery,
+  playerScenery,
+  SCENERY_BUT_LEVELS,
+} from "@/world/sceneQueries"
 import { createOrbitView, turnOrbit } from "./orbitView"
 import {
   type CharacterController,
@@ -50,6 +57,7 @@ export function usePlayerMovement() {
   const readControls = usePlayerControls()
   const tuning = usePlayerTuning()
   const walk = useWalkTuning()
+  const { playerPush } = usePropTuning()
   const jump = useJumpTuning()
   const ledges = useLedgeTuning()
   const hands = useLedgeHandsTuning()
@@ -61,8 +69,9 @@ export function usePlayerMovement() {
     () => ({
       down: createSceneRay(rapier),
       wall: createSceneRay(rapier),
-      filter: solidScenery(rapier),
+      filter: playerScenery(rapier),
       groups: SCENERY_BUT_LEVELS,
+      scenery: isPlayerScenery,
     }),
     [rapier],
   )
@@ -87,12 +96,12 @@ export function usePlayerMovement() {
   }, [world])
 
   useEffect(() => {
-    if (controller.current) configureController(controller.current, walk)
-  }, [walk, world])
+    if (controller.current) configureController(controller.current, walk, playerPush)
+  }, [walk, playerPush, world])
 
   useFrame((_, delta) => {
     const controls = readControls(delta)
-    turnOrbit(view.current, controls.look)
+    if (!entryShot.running) turnOrbit(view.current, controls.look)
     const tilt = controls.walk.length()
     input.wish.tilt = tilt
     input.wish.direction
@@ -115,7 +124,7 @@ export function usePlayerMovement() {
     const characterController = controller.current
     if (!player || !characterController) return
     if (holdPlayer(player, motion, view.current, input.jump)) return
-    configureOnce(characterController, walk)
+    configureOnce(characterController, walk, playerPush)
     stepPlayerMotion(
       motion,
       input,
@@ -136,6 +145,7 @@ export function usePlayerMovement() {
       },
       physicsWorld.timestep,
       playerSpawn.feet,
+      playerSpawn.fallLimit,
     )
   })
 
@@ -155,17 +165,22 @@ export function usePlayerMovement() {
 
 const configured = new WeakSet<CharacterController>()
 
-function configureOnce(controller: CharacterController, walk: WalkTuning) {
+function configureOnce(controller: CharacterController, walk: WalkTuning, playerPush: number) {
   if (configured.has(controller)) return
-  configureController(controller, walk)
+  configureController(controller, walk, playerPush)
 }
 
-function configureController(controller: CharacterController, walk: WalkTuning) {
+function configureController(
+  controller: CharacterController,
+  walk: WalkTuning,
+  playerPush: number,
+) {
   configured.add(controller)
   const steepest = MathUtils.degToRad(walk.maxClimbAngle)
   controller.setMaxSlopeClimbAngle(steepest)
   controller.setMinSlopeSlideAngle(steepest)
-  controller.setApplyImpulsesToDynamicBodies(false)
+  controller.setApplyImpulsesToDynamicBodies(true)
+  controller.setCharacterMass(playerPush)
   if (walk.stepHeight > 0) {
     controller.enableAutostep(walk.stepHeight, STAIR_LANDING_WIDTH, STEPS_ONTO_BALLS)
   } else controller.disableAutostep()

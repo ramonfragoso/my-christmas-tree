@@ -1,17 +1,29 @@
-import { select, type Selection } from "./courseDraft"
+import { NOTHING, select, selectedIndexes } from "./courseDraft"
 import { editorMode } from "./editorMode"
 
-export const gizmoGrip = { busy: false, pickedThisClick: false }
+export const gizmoGrip = { busy: false, pickedThisClick: false, drewMarquee: false }
 
-export function pickInScene(selection: Selection) {
-  if (gizmoGrip.busy || editorMode() !== "edit") return
+export function pickInScene(picked: number | "spawn", adding = false) {
+  if (gizmoGrip.busy || gizmoGrip.drewMarquee || editorMode() !== "edit") return
   gizmoGrip.pickedThisClick = true
-  select(selection)
+  if (picked === "spawn") select("spawn")
+  else if (adding) toggleItem(picked)
+  else select([picked])
 }
 
-export function finishSceneClick(clickedCanvas: boolean) {
+export function finishSceneClick(clickedCanvas: boolean, adding: boolean) {
   const picked = gizmoGrip.pickedThisClick
   gizmoGrip.pickedThisClick = false
-  if (!clickedCanvas || picked || gizmoGrip.busy || editorMode() !== "edit") return
-  select(null)
+  if (!clickedCanvas || picked || adding || editorMode() !== "edit") return
+  if (gizmoGrip.busy || gizmoGrip.drewMarquee) return
+  select(NOTHING)
+}
+
+export function selectItems(indexes: readonly number[], adding: boolean) {
+  select(adding ? [...new Set([...selectedIndexes(), ...indexes])] : indexes)
+}
+
+export function toggleItem(index: number) {
+  const chosen = selectedIndexes()
+  select(chosen.includes(index) ? chosen.filter((other) => other !== index) : [...chosen, index])
 }

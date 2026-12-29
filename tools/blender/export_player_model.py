@@ -8,6 +8,7 @@ import tempfile
 from contextlib import contextmanager, nullcontext
 from pathlib import Path
 
+import bmesh
 import bpy
 from mathutils import Matrix, Vector
 
@@ -20,6 +21,24 @@ PLAYER_HEIGHT = 1.6
 ROOT_NODE_NAME = "player"
 
 HEAD_OBJECT_NAME = "head"
+
+SHARED_OBJECT_NAMES = (HEAD_OBJECT_NAME, "ears")
+
+BARE_BODY_NAME = "body"
+
+HEIGHT_OBJECT_NAMES = (BARE_BODY_NAME, *SHARED_OBJECT_NAMES, "hair")
+
+CHOICE_PREFIXES = ("hair_", "outfit_", "shoes_")
+
+CHOICE_SEPARATOR = "__"
+
+DANGLING_BONE_PREFIXES = ("dangle_", "hat_")
+
+SUBDIVISION_PROPERTY = "export_subdivision"
+
+STRAND_MATERIAL_ROUGHNESS = {"m_hair": 0.5, "m_hair_stubble": 0.9}
+
+PLACEHOLDER_PIXELS = 4
 
 HIPS_BONE_NAME = "mixamorig:Hips"
 
@@ -36,6 +55,8 @@ STASH_TRACK_PREFIX = "[Action Stash]"
 TOE_BONE_NAMES = ("mixamorig:LeftToe_End", "mixamorig:RightToe_End")
 
 TURN_AROUND = math.pi
+
+MIRROR_SEAM_WIDTH = 0.0001
 
 SUBDIVISION_LEVELS = (0, 1, 2)
 
@@ -87,10 +108,11 @@ def export_player_model(
     chosen = bpy.context.selected_objects
     armature = next((obj for obj in chosen if obj.type == "ARMATURE"), None)
     sources = (
-        [child for child in armature.children if child.type == "MESH"]
+        [child for child in armature.children if child.type == "MESH" and is_exported(child)]
         if armature
         else [obj for obj in chosen if obj.type == "MESH"]
     )
+    show_only([*sources, armature] if armature else sources)
     if not any(obj.name == HEAD_OBJECT_NAME for obj in sources):
         raise RuntimeError(
             f'Select the Player Model with its "{HEAD_OBJECT_NAME}" mesh before exporting; '
@@ -104,12 +126,18 @@ def export_player_model(
                 for copy, source in zip(copies, sources):
                     attach_to_armature(copy, source, armature)
             select_only(copies)
-            low, high = bounds_of(copies)
+            measured = [
+                copy for copy, source in zip(copies, sources) if source.name in HEIGHT_OBJECT_NAMES
+            ]
+            low, high = bounds_of(measured)
             scale = PLAYER_HEIGHT / (high.z - low.z)
             bake_ambient_occlusion(scene, copies, ao_samples, ao_distance / scale)
+            copies = [copy for copy in copies if name_of(copy) != BARE_BODY_NAME]
         if armature:
+            armature.data.pose_position = "POSE"
             prepare_clips(armature, scene)
             select_only(copies + [armature])
+        keep_strand_uvs(copies)
         triangles_after = {name_of(copy): triangle_count(copy.data) for copy in copies}
         with tempfile.TemporaryDirectory(prefix="player-model-") as work:
             exported = Path(work) / "exported.glb"
@@ -117,11 +145,52 @@ def export_player_model(
             export_selection(exported, armature is not None)
             document, binary = read_glb(exported)
             restore_names(document)
+            leave_dangling_bones_still(document)
             stand_on_feet(document, scale, low.z)
             light_emission_only_materials(document)
             write_glb(fitted, document, binary)
             compress(fitted, Path(output_path))
         return report(copies, scale, low.z, document, output_path, triangles_before, triangles_after)
+
+
+def choice_of(source):
+    return next(
+        (
+            collection.name
+            for collection in source.users_collection
+            if collection.name.startswith(CHOICE_PREFIXES)
+        ),
+        None,
+    )
+
+
+def is_exported(source):
+    return source.name in (BARE_BODY_NAME, *SHARED_OBJECT_NAMES) or choice_of(source) is not None
+
+
+def exported_name(source):
+    choice = choice_of(source)
+    return f"{choice}{CHOICE_SEPARATOR}{source.name}" if choice else source.name
+
+
+def show_only(sources):
+    homes = {collection for source in sources for collection in source.users_collection}
+    root = bpy.context.view_layer.layer_collection
+
+    def show(layer):
+        needed = [show(child) for child in layer.children]
+        layer.exclude = not (layer.collection in homes or any(needed) or layer == root)
+        if not layer.exclude:
+            layer.hide_viewport = False
+            layer.collection.hide_viewport = False
+        return not layer.exclude
+
+    show(root)
+    for obj in bpy.context.view_layer.objects:
+        shown = obj in sources
+        obj.hide_viewport = not shown
+        obj.hide_set(not shown)
+    bpy.context.view_layer.update()
 
 
 @contextmanager
@@ -306,16 +375,53 @@ def evaluated_mesh_of(source):
 def export_copy(source, scene, subdivision, created):
     mesh = evaluated_mesh_of(source)
     mesh.name = source.data.name + EXPORT_SUFFIX
-    copy = bpy.data.objects.new(source.name + EXPORT_SUFFIX, mesh)
+    if is_mirrored_across_x(source):
+        swap_sides_of_mirrored_weights(source, mesh)
+    copy = bpy.data.objects.new(exported_name(source) + EXPORT_SUFFIX, mesh)
     created.append(copy)
     scene.collection.objects.link(copy)
     copy.matrix_world = source.matrix_world.copy()
-    if subdivision > 0:
-        subdivide(copy, subdivision)
+    levels = min(subdivision, source.get(SUBDIVISION_PROPERTY, subdivision))
+    if levels > 0:
+        subdivide(copy, levels)
     for attribute in list(copy.data.color_attributes):
         copy.data.color_attributes.remove(attribute)
     copy.data.shade_smooth()
     return copy
+
+
+def is_mirrored_across_x(source):
+    return any(
+        modifier.type == "MIRROR" and modifier.use_axis[0] and modifier.show_viewport
+        for modifier in source.modifiers
+    )
+
+
+def other_side_of(name):
+    if "Left" in name:
+        return name.replace("Left", "Right")
+    return name.replace("Right", "Left")
+
+
+def swap_sides_of_mirrored_weights(source, mesh):
+    partners = {}
+    for group in source.vertex_groups:
+        partner = source.vertex_groups.get(other_side_of(group.name))
+        if partner:
+            partners[group.index] = partner.index
+    modelled_side = math.copysign(1, sum(vertex.co.x for vertex in source.data.vertices))
+    geometry = bmesh.new()
+    geometry.from_mesh(mesh)
+    deform = geometry.verts.layers.deform.active
+    if deform:
+        for vertex in geometry.verts:
+            if vertex.co.x * modelled_side < -MIRROR_SEAM_WIDTH:
+                weights = vertex[deform].items()
+                vertex[deform].clear()
+                for index, weight in weights:
+                    vertex[deform][partners.get(index, index)] = weight
+    geometry.to_mesh(mesh)
+    geometry.free()
 
 
 def subdivide(copy, levels):
@@ -342,11 +448,21 @@ def bake_ambient_occlusion(scene, copies, samples, distance):
         scene.world = bpy.data.worlds.new(AO_ATTRIBUTE)
     scene.world.light_settings.distance = distance
     scene.render.bake.target = "VERTEX_COLORS"
+    groups = {}
     for copy in copies:
-        copy.hide_render = False
         attribute = copy.data.color_attributes.new(AO_ATTRIBUTE, "FLOAT_COLOR", "POINT")
         copy.data.color_attributes.active_color = attribute
-    bpy.ops.object.bake(type="AO", target="VERTEX_COLORS")
+        name = name_of(copy)
+        choice = name.split(CHOICE_SEPARATOR)[0] if CHOICE_SEPARATOR in name else None
+        groups.setdefault(choice, []).append(copy)
+    shared = groups[None]
+    for choice, members in groups.items():
+        dressed = choice is not None and choice.startswith("outfit_")
+        around = [copy for copy in shared if not (dressed and name_of(copy) == BARE_BODY_NAME)]
+        for copy in copies:
+            copy.hide_render = copy not in members and copy not in around
+        select_only(members)
+        bpy.ops.object.bake(type="AO", target="VERTEX_COLORS")
 
 
 def export_selection(path, animated):
@@ -397,10 +513,55 @@ def bounds_of(objects):
 
 
 def restore_names(document):
-    entries = document.get("nodes", []) + document.get("meshes", []) + document.get("skins", [])
+    entries = [
+        entry
+        for kind in ("nodes", "meshes", "skins", "materials")
+        for entry in document.get(kind, [])
+    ]
     for entry in entries:
         if "name" in entry:
             entry["name"] = entry["name"].removesuffix(EXPORT_SUFFIX)
+
+
+def keep_strand_uvs(copies):
+    stand_ins = {
+        name: textured_stand_in(name, roughness)
+        for name, roughness in STRAND_MATERIAL_ROUGHNESS.items()
+    }
+    for copy in copies:
+        for slot, material in enumerate(copy.data.materials):
+            if material and material.name in stand_ins:
+                copy.data.materials[slot] = stand_ins[material.name]
+
+
+def textured_stand_in(name, roughness):
+    material = bpy.data.materials.new(name + EXPORT_SUFFIX)
+    material.use_nodes = True
+    nodes = material.node_tree.nodes
+    image = bpy.data.images.new(f"{name}_placeholder", PLACEHOLDER_PIXELS, PLACEHOLDER_PIXELS)
+    image.generated_color = (1, 1, 1, 1)
+    image.pack()
+    picture = nodes.new("ShaderNodeTexImage")
+    picture.image = image
+    surface = next(node for node in nodes if node.type == "BSDF_PRINCIPLED")
+    surface.inputs["Roughness"].default_value = roughness
+    material.node_tree.links.new(picture.outputs["Color"], surface.inputs["Base Color"])
+    return material
+
+
+def leave_dangling_bones_still(document):
+    nodes = document["nodes"]
+    for animation in document.get("animations", []):
+        channels = [
+            channel
+            for channel in animation["channels"]
+            if not nodes[channel["target"]["node"]]["name"].startswith(DANGLING_BONE_PREFIXES)
+        ]
+        kept = sorted({channel["sampler"] for channel in channels})
+        animation["samplers"] = [animation["samplers"][index] for index in kept]
+        for channel in channels:
+            channel["sampler"] = kept.index(channel["sampler"])
+        animation["channels"] = channels
 
 
 def stand_on_feet(document, scale, feet_height):

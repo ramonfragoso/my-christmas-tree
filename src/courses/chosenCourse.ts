@@ -8,6 +8,6 @@ export const useChosenCourse = chosenCourseStore.use
 
 export function playCourse(course: Course) {
   chosenCourseStore.set(course)
-  setPlayerSpawn(course.spawn.position, course.spawn.yaw)
+  setPlayerSpawn(course.spawn.position, course.spawn.yaw, course.fallLimit)
   placePlayerAtSpawn()
 }

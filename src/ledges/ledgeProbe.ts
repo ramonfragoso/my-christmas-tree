@@ -1,5 +1,5 @@
 import { MathUtils, Vector3 } from "three"
-import { aimRay, type PhysicsWorld, type SceneRay } from "@/world/sceneQueries"
+import { aimRay, type PhysicsWorld, type SceneRay, type SceneryTest } from "@/world/sceneQueries"
 import type { LedgeTuning } from "./useLedgeTuning"
 
 const ABOVE_BAND = 0.1
@@ -29,6 +29,7 @@ export type LedgeRays = {
   wall: SceneRay
   filter: number
   groups: number
+  scenery: SceneryTest
 }
 
 export type LedgeProbeTrace = {
@@ -109,6 +110,9 @@ function probeAlong(
     SOLID,
     rays.filter,
     rays.groups,
+    undefined,
+    undefined,
+    rays.scenery,
   )
   trace.downHit = top !== null && top.normal.y > FLAT_ENOUGH
   if (!top || !trace.downHit) return false
@@ -124,6 +128,9 @@ function probeAlong(
     SOLID,
     rays.filter,
     rays.groups,
+    undefined,
+    undefined,
+    rays.scenery,
   )
   trace.wallHit = wall !== null && Math.abs(wall.normal.y) < UPRIGHT_ENOUGH
   if (!wall || !trace.wallHit) return false

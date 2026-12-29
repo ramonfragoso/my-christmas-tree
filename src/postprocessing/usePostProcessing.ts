@@ -1,6 +1,7 @@
 import { useThree } from "@react-three/fiber"
 import { useEffect, useMemo } from "react"
 import type { PerspectiveCamera, WebGPURenderer } from "three/webgpu"
+import { useAffordable } from "@/touch/useAffordable"
 import { createPostProcessing } from "./postProcessing"
 import { useAmbientOcclusionTuning } from "./useAmbientOcclusionTuning"
 import { useBloomTuning } from "./useBloomTuning"
@@ -11,8 +12,9 @@ export function usePostProcessing() {
   const camera = useThree((state) => state.camera) as PerspectiveCamera
   const bloomTuning = useBloomTuning()
   const occlusionTuning = useAmbientOcclusionTuning()
-  const bloomEnabled = bloomTuning.enabled
-  const occlusionEnabled = occlusionTuning.enabled
+  const { effects } = useAffordable()
+  const bloomEnabled = bloomTuning.enabled && effects
+  const occlusionEnabled = occlusionTuning.enabled && effects
 
   const postProcessing = useMemo(
     () =>

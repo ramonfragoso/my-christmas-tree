@@ -1,9 +1,12 @@
 import { TransformControls } from "@react-three/drei"
+import { useLayoutEffect, useRef } from "react"
 import { MathUtils } from "three"
+import type { TransformControls as Controls } from "three-stdlib"
 import { useCourseDraft } from "./courseDraft"
-import { useEditorMode, useGizmoMode } from "./editorMode"
+import { useEditorMode, useGizmoMode, useGridSnap, usePivot, useProximitySnap } from "./editorMode"
+import { useLift } from "./lift"
 import type { CourseEditorTuning } from "./useCourseEditorTuning"
-import { gizmoModeFor, useEditorGizmo } from "./useEditorGizmo"
+import { gizmoAxes, gizmoModeFor, showHandles, useEditorGizmo } from "./useEditorGizmo"
 
 const WORLD = "world"
 
@@ -13,26 +16,39 @@ export function EditorGizmo({ tuning }: { tuning: CourseEditorTuning }) {
   const draft = useCourseDraft()
   const editing = useEditorMode() === "edit"
   const chosenMode = useGizmoMode()
-  const { target, selection, startDrag, followGizmo, isCylinder } = useEditorGizmo(draft)
-  const mode = gizmoModeFor(chosenMode, selection)
+  const pivot = usePivot()
+  const nearby = useProximitySnap()
+  const grid = useGridSnap()
+  const controls = useRef<Controls>(null)
+  const lifting = useLift() !== null
+  const mode = gizmoModeFor(chosenMode, draft)
+  const { target, startDrag, finishDrag, followGizmo } = useEditorGizmo(draft, pivot, mode)
+  const selection = draft?.selection ?? []
   const spawnTurning = selection === "spawn" && mode === "rotate"
-  const cylinderSizing = isCylinder && mode === "scale"
+  const shown = editing && !lifting && selection.length > 0
+  const { x, y, z } = gizmoAxes(draft, mode, pivot)
+
+  useLayoutEffect(() => {
+    if (shown && controls.current) showHandles(controls.current, { x, y, z })
+  }, [shown, x, y, z])
 
   return (
     <>
       <object3D ref={target} />
-      {editing && selection !== null && (
+      {shown && (
         <TransformControls
+          ref={controls}
           object={target}
           mode={mode}
           space={mode === "translate" ? WORLD : LOCAL}
-          translationSnap={tuning.snap ? tuning.moveSnap : null}
-          rotationSnap={tuning.snap ? MathUtils.degToRad(tuning.turnSnap) : null}
-          scaleSnap={tuning.snap ? tuning.sizeSnap : null}
+          translationSnap={null}
+          rotationSnap={grid ? MathUtils.degToRad(tuning.turnSnap) : null}
+          scaleSnap={grid ? tuning.sizeSnap : null}
           showX={!spawnTurning}
-          showZ={!spawnTurning && !cylinderSizing}
+          showZ={!spawnTurning}
           onMouseDown={startDrag}
-          onObjectChange={followGizmo}
+          onMouseUp={finishDrag}
+          onObjectChange={() => followGizmo(controls.current, mode, { grid, nearby })}
         />
       )}
     </>

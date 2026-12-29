@@ -1,7 +1,7 @@
 import { gamepadTouched, type GamepadState } from "./gamepad"
 import type { HeldKeys } from "./useHeldKeys"
 
-export type InputDevice = "keyboard" | "xbox" | "playstation"
+export type InputDevice = "keyboard" | "xbox" | "playstation" | "touch"
 
 export type DeviceLabels = Record<InputDevice, string>
 

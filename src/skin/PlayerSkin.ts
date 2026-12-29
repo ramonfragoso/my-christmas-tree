@@ -13,6 +13,7 @@ import {
 } from "three"
 import type { NodeMaterial } from "three/webgpu"
 import { keyLight } from "@/lights/keyLight"
+import { isBodyMesh } from "@/wardrobe/PlayerClothes"
 import {
   createSkinColors,
   deriveSkinColors,
@@ -32,7 +33,7 @@ import {
 } from "./skinSettings"
 import { createSkinUniforms, showSkinSettings, showSkinView } from "./skinUniforms"
 
-export const SKIN_MESHES = ["body", "head", "ears"]
+const HEAD_MESHES = ["head", "ears"]
 
 const HEAD_MESH = "head"
 
@@ -229,7 +230,7 @@ function skinMeshesOf(model: Object3D) {
   const meshes: Mesh[] = []
   model.traverse((object) => {
     const mesh = object as Mesh
-    if (mesh.isMesh && SKIN_MESHES.includes(mesh.name)) meshes.push(mesh)
+    if (mesh.isMesh && (HEAD_MESHES.includes(mesh.name) || isBodyMesh(mesh.name))) meshes.push(mesh)
   })
   return meshes
 }

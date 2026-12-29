@@ -9,6 +9,7 @@ export function valueStore<Value>(initial: Value) {
 
   return {
     get: read,
+    listen: changes.listen,
     set(next: Value) {
       if (Object.is(next, current)) return
       current = next

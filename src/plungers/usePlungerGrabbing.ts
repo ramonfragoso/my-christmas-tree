@@ -3,6 +3,7 @@ import { type RapierRigidBody, useRapier } from "@react-three/rapier"
 import { type RefObject, useMemo, useRef } from "react"
 import { type Object3D, Quaternion, Vector3 } from "three"
 import { carriedPlunger, startCarrying, stopCarrying } from "@/carry/carriedPlunger"
+import { dropThing, holdThing } from "@/carry/carriedThing"
 import type { InputDevice } from "@/input/inputDevice"
 import { type Interactable, OUT_OF_REACH } from "@/interact/interactables"
 import { useInteractable } from "@/interact/useInteractable"
@@ -17,9 +18,9 @@ import {
   shownOrCarryPoint,
 } from "./plungerHold"
 import { aimPrompt, carryPrompt, grabPrompt, pullDownPrompt } from "./plungerPrompts"
-import { CUP_FACE, GRIP_RADIUS, HANDLE_END } from "./plungerShape"
-import type { PlungerSpec } from "./plungerSpecs"
+import { CUP_FACE, plungerShape } from "./plungerShape"
 import type { PlungerFlights } from "./usePlungerFlights"
+import type { PoolView } from "./usePlungerPool"
 import type { PlungerTuning } from "./usePlungerTuning"
 
 export const NOT_HELD = -1
@@ -38,6 +39,8 @@ const cupEnd = new Vector3()
 
 const handleEnd = new Vector3()
 
+const cupMiddle = new Vector3()
+
 const closest = new Vector3()
 
 const plungerTurn = new Quaternion()
@@ -48,19 +51,27 @@ export type PlungerBodies = {
 }
 
 type PlungerGrabbing = {
-  specs: readonly PlungerSpec[]
   tuning: PlungerTuning
+  ballRadius: number
   bodies: RefObject<PlungerBodies>
   flights: PlungerFlights
+  held: RefObject<number>
+  pool: PoolView
 }
 
 type Reached = { index: number; gap: number; byBall: boolean }
 
-export function usePlungerGrabbing({ specs, tuning, bodies, flights }: PlungerGrabbing) {
+export function usePlungerGrabbing({
+  tuning,
+  ballRadius,
+  bodies,
+  flights,
+  held,
+  pool,
+}: PlungerGrabbing) {
   const { rapier } = useRapier()
   const camera = useThree((state) => state.camera)
   const shown = useRef<(Object3D | null)[]>([])
-  const held = useRef(NOT_HELD)
   const nearest = useRef<Reached>({ index: NOT_HELD, gap: OUT_OF_REACH, byBall: false })
 
   const interactable = useMemo<Interactable>(
@@ -72,9 +83,9 @@ export function usePlungerGrabbing({ specs, tuning, bodies, flights }: PlungerGr
         reached.gap = OUT_OF_REACH
         bodies.current.plungers.forEach((plunger, index) => {
           const ball = bodies.current.balls[index]
-          if (!plunger || !ball || flights.isFlying(index)) return
-          const plungerGap = gapToHandle(plunger, center) - tuning.boxWidth / 2
-          const ballGap = center.distanceTo(ball.translation()) - specs[index].ballRadius
+          if (!plunger || !ball || flights.isFlying(index) || pool.isWithin(index)) return
+          const plungerGap = gapToPlunger(plunger, center, tuning.boxWidth / 2)
+          const ballGap = center.distanceTo(ball.translation()) - ballRadius
           const gap = Math.min(plungerGap, ballGap)
           if (gap > GRAB_REACH || gap >= reached.gap) return
           reached.index = index
@@ -95,20 +106,29 @@ export function usePlungerGrabbing({ specs, tuning, bodies, flights }: PlungerGr
           letPlungerLoose(rapier, bodies.current.plungers[held.current])
           held.current = NOT_HELD
           stopCarrying()
+          dropThing()
           return
         }
-        held.current = nearest.current.index
-        flights.unstick(held.current)
-        holdPlunger(rapier, bodies.current.plungers[held.current])
-        startCarrying(GRIP_RADIUS)
+        const index = nearest.current.index
+        held.current = index
+        flights.unstick(index)
+        holdPlunger(rapier, bodies.current.plungers[index])
+        startCarrying(plungerShape.gripRadius)
+        holdThing({
+          body: () => bodies.current.plungers[index],
+          launch: (from, velocity) => {
+            flights.launch(index, from, velocity)
+            held.current = NOT_HELD
+          },
+          boxHalf: null,
+        })
       },
     }),
-    [specs, tuning.boxWidth, rapier, bodies, flights],
+    [tuning.boxWidth, ballRadius, rapier, bodies, flights, held, pool],
   )
   useInteractable(interactable)
 
   useFrame(() => {
-    playerSpot.carrying = held.current !== NOT_HELD
     if (held.current === NOT_HELD) return
     turnOfCarriedPlunger()
     shownOrCarryPoint(carried)
@@ -130,17 +150,22 @@ export function usePlungerGrabbing({ specs, tuning, bodies, flights }: PlungerGr
     return cupTurnedToward(facing, carriedTurn)
   }
 
-  return { shown, held }
+  return shown
 }
 
-function gapToHandle(plunger: RapierRigidBody, center: Vector3) {
+function gapToPlunger(plunger: RapierRigidBody, center: Vector3, handleHalfWidth: number) {
   const at = plunger.translation()
   const turn = plunger.rotation()
   plungerTurn.set(turn.x, turn.y, turn.z, turn.w)
   cupEnd.set(0, 0, CUP_FACE).applyQuaternion(plungerTurn).add(at)
-  handleEnd.set(0, 0, HANDLE_END).applyQuaternion(plungerTurn).add(at)
+  cupMiddle
+    .set(0, 0, plungerShape.cupDepth / 2)
+    .applyQuaternion(plungerTurn)
+    .add(at)
+  handleEnd.set(0, 0, plungerShape.handleEnd).applyQuaternion(plungerTurn).add(at)
   closest.subVectors(center, cupEnd)
   handleEnd.sub(cupEnd)
   const along = Math.min(Math.max(closest.dot(handleEnd) / handleEnd.lengthSq(), 0), 1)
-  return closest.distanceTo(handleEnd.multiplyScalar(along))
+  const handleGap = closest.distanceTo(handleEnd.multiplyScalar(along)) - handleHalfWidth
+  return Math.min(handleGap, center.distanceTo(cupMiddle) - plungerShape.cupRadius)
 }

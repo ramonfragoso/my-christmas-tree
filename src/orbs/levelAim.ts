@@ -46,10 +46,9 @@ export function aimAtLevel(
 }
 
 export function pointerOnCanvas(aim: LevelAim, event: MouseEvent, canvas: HTMLElement) {
-  const bounds = canvas.getBoundingClientRect()
   aim.pointer.set(
-    ((event.clientX - bounds.left) / bounds.width) * 2 - 1,
-    -((event.clientY - bounds.top) / bounds.height) * 2 + 1,
+    (event.offsetX / canvas.clientWidth) * 2 - 1,
+    -(event.offsetY / canvas.clientHeight) * 2 + 1,
   )
   return aim.pointer
 }

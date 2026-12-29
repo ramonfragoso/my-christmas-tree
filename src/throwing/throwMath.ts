@@ -9,6 +9,10 @@ export function chargeFraction(heldTime: number, { tapTime, maxChargeTime }: Cha
   return MathUtils.clamp((heldTime - tapTime) / (maxChargeTime - tapTime), 0, 1)
 }
 
+export function secondsToCharge({ tapTime, maxChargeTime }: ChargeTiming) {
+  return Math.max(maxChargeTime - tapTime, 0)
+}
+
 export function throwSpeed(fraction: number, { minSpeed, maxSpeed }: SpeedRange) {
   return MathUtils.lerp(minSpeed, maxSpeed, fraction)
 }

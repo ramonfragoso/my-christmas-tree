@@ -54,11 +54,6 @@ export function focusOn(target: Vector3Tuple) {
   flyView.position.fromArray(target).addScaledVector(flyForward(), -FOCUS_DISTANCE)
 }
 
-export function pointAhead(distance: number) {
-  const ahead = flyForward()
-  const across = Math.hypot(ahead.x, ahead.z) || 1
-  return [
-    flyView.position.x + (ahead.x / across) * distance,
-    flyView.position.z + (ahead.z / across) * distance,
-  ] as const
+export function pointInView(distance: number, target: Vector3) {
+  return target.copy(flyView.position).addScaledVector(flyForward(), distance)
 }

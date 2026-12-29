@@ -1,5 +1,13 @@
-import type { Vector3Tuple } from "three"
-import { type Course, type CourseLabel, type Piece, rounded, roundedTriple } from "./course"
+import {
+  type Course,
+  type CourseLabel,
+  type Piece,
+  type Prop,
+  rounded,
+  type Tether,
+  type Trigger,
+  roundedTriple,
+} from "./course"
 
 const INDENT = "  "
 
@@ -12,21 +20,64 @@ export function formatCourse(course: Course) {
     "{",
     `${INDENT}"name": ${JSON.stringify(course.name)},`,
     `${INDENT}"spawn": ${inline(spawn)},`,
+    ...(course.fallLimit === undefined
+      ? []
+      : [`${INDENT}"fallLimit": ${rounded(course.fallLimit)},`]),
     `${INDENT}"pieces": ${listOf(course.pieces.map(tidyPiece))},`,
-    `${INDENT}"labels": ${listOf(course.labels.map(tidyLabel))}`,
+    `${INDENT}"props": ${listOf(course.props.map(tidyProp))},`,
+    `${INDENT}"labels": ${listOf(course.labels.map(tidyLabel))},`,
+    `${INDENT}"triggers": ${listOf(course.triggers.map(tidyTrigger))}`,
     "}",
     "",
   ].join("\n")
 }
 
-function tidyPiece({ shape, position, rotation, size, shade }: Piece): Piece {
-  const tidy: Piece = {
+function tidyPiece(piece: Piece): Piece {
+  const { shape, position, rotation, size, shade, surface, surfaceTurned, groups } = piece
+  return {
     shape,
     position: roundedTriple(position),
     rotation: roundedTriple(rotation),
     size: roundedTriple(size),
+    ...(shade !== undefined && { shade }),
+    ...(surface !== undefined && { surface }),
+    ...(surfaceTurned && { surfaceTurned }),
+    ...(groups?.length && { groups }),
   }
-  return shade === undefined ? tidy : { ...tidy, shade }
+}
+
+function tidyProp(prop: Prop): Prop {
+  const { kind, position, rotation, scale, loose, variant, wrap, ballKind, tether, groups } = prop
+  return {
+    kind,
+    position: roundedTriple(position),
+    rotation: roundedTriple(rotation),
+    scale: rounded(scale),
+    ...(loose && { loose }),
+    ...(variant !== undefined && { variant }),
+    ...(wrap !== undefined && { wrap }),
+    ...(ballKind !== undefined && { ballKind }),
+    ...(tether !== undefined && { tether: tidyTether(tether) }),
+    ...(groups?.length && { groups }),
+  }
+}
+
+function tidyTether({ to, slack }: Tether): Tether {
+  return { to: roundedTriple(to), slack: rounded(slack) }
+}
+
+function tidyTrigger({ when, then }: Trigger): Trigger {
+  return {
+    when: { condition: when.condition, group: when.group },
+    then: {
+      action: then.action,
+      group: then.group,
+      move: {
+        rotation: roundedTriple(then.move.rotation),
+        offset: roundedTriple(then.move.offset),
+      },
+    },
+  }
 }
 
 function tidyLabel({ text, position }: CourseLabel): CourseLabel {
@@ -47,6 +98,6 @@ function inline(value: object) {
 }
 
 function inlineValue(field: unknown) {
-  if (Array.isArray(field)) return `[${(field as Vector3Tuple).join(", ")}]`
+  if (Array.isArray(field)) return `[${field.map((item) => JSON.stringify(item)).join(", ")}]`
   return JSON.stringify(field)
 }

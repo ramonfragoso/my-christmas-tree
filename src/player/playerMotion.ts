@@ -17,14 +17,13 @@ import type { LedgeTuning } from "@/ledges/useLedgeTuning"
 import { bounceOff, walkControlAfter } from "@/levelBounce/levelBounce"
 import type { LevelBounceTuning } from "@/levelBounce/useLevelBounceTuning"
 import { isLevelCollider, type PhysicsWorld } from "@/world/sceneQueries"
+import { grabbedLedge, jumped, landed } from "./playerMoments"
 import type { WalkTuning } from "./useWalkTuning"
 import { walkTowardWish, type WalkWish } from "./walking"
 
 export type CharacterController = ReturnType<PhysicsWorld["createCharacterController"]>
 
 const NEVER = -Infinity
-
-const FALL_LIMIT = -20
 
 const DROP_TILT = 0.5
 
@@ -133,10 +132,11 @@ export function stepPlayerMotion(
   physics: MotionPhysics,
   seconds: number,
   spawn: Vector3,
+  fallLimit: number,
 ) {
   motion.time += seconds
   feet.copy(physics.body.translation())
-  if (feet.y < FALL_LIMIT) {
+  if (feet.y < -fallLimit) {
     respawn(motion, physics.body, spawn)
     return
   }
@@ -158,7 +158,13 @@ export function stepPlayerMotion(
   }
 
   const { controller, body } = physics
-  controller.computeColliderMovement(body.collider(0), desired, physics.rays.filter)
+  controller.computeColliderMovement(
+    body.collider(0),
+    desired,
+    physics.rays.filter,
+    undefined,
+    physics.rays.scenery,
+  )
   next.copy(feet).add(controller.computedMovement())
   body.setNextKinematicTranslation(next)
   if (motion.hanging && missesHold(motion, controller)) letGo(motion)
@@ -186,7 +192,8 @@ function jumpIfAsked(motion: PlayerMotion, input: MotionInput, tuning: MotionTun
   const inCoyoteTime =
     motion.mayCoyote && motion.time - motion.leftGroundAt <= tuning.jump.coyoteTime
   if (!motion.grounded && !motion.hanging && !inCoyoteTime) return
-  if (motion.hanging) letGo(motion)
+  const fromLedge = motion.hanging
+  if (fromLedge) letGo(motion)
   motion.velocity.y = tuning.arc.launchSpeed
   motion.phase = "held"
   motion.thrustLeft = tuning.arc.thrustTime
@@ -195,6 +202,7 @@ function jumpIfAsked(motion: PlayerMotion, input: MotionInput, tuning: MotionTun
   motion.grounded = false
   motion.takeoffHeight = feet.y
   motion.highest = feet.y
+  jumped.emit({ feet, fromLedge })
 }
 
 function coast(motion: PlayerMotion) {
@@ -281,6 +289,7 @@ function land(motion: PlayerMotion) {
     motion.lastJumpPeak = motion.highest - motion.takeoffHeight
   }
   motion.mayCoyote = false
+  landed.emit({ feet: next, drop: motion.highest - next.y })
 }
 
 function reachForLedges(
@@ -364,11 +373,17 @@ function grabLedge(motion: PlayerMotion, tuning: MotionTuning) {
   motion.hangOutward.copy(ledgeHold.outward)
   hangingBody(tuning.bodyRadius, motion.hangShift).y = ledgeHold.top - tuning.ledges.hangHeight
   motion.hangShift.sub(next)
+  motion.highest = next.y
+  grabbedLedge.emit()
 }
 
 function walksAwayFromWall(motion: PlayerMotion, wish: WalkWish) {
   const away = wish.direction.dot(motion.hangOutward) * wish.tilt
   return away > DROP_TILT
+}
+
+export function letGoOfLedge(motion: PlayerMotion) {
+  if (motion.hanging) letGo(motion)
 }
 
 function letGo(motion: PlayerMotion) {
@@ -383,6 +398,7 @@ export function respawn(motion: PlayerMotion, body: RapierRigidBody, spawn: Vect
   body.setTranslation(spawn, WAKE_UP)
   body.setNextKinematicTranslation(spawn)
   motion.velocity.set(0, 0, 0)
+  motion.highest = spawn.y
   loseLedge()
   motion.hanging = false
   motion.phase = "none"

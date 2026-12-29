@@ -3,6 +3,7 @@ import { Vector3 } from "three"
 import { readGamepad } from "@/input/gamepad"
 import { createButtonPress, followButton, isButtonHeld, takePress } from "@/input/inputButton"
 import { followInputDevice, inputDevice } from "@/input/inputDevice"
+import { panelHoldsInput } from "@/input/openPanel"
 import { useHeldKeys } from "@/input/useHeldKeys"
 import { PLAYER_HEIGHT, playerSpot } from "@/player/playerSpot"
 import { aimState } from "@/throwing/aimState"
@@ -25,6 +26,10 @@ export function useInteract() {
     followButton(press, isButtonHeld(INTERACT_BUTTON, keys, gamepad))
     const pressed = takePress(press)
 
+    if (panelHoldsInput()) {
+      interactPrompt.set(null)
+      return
+    }
     playerCenter.copy(playerSpot.feet).y += PLAYER_HEIGHT / 2
     const chosen = chooseInteractable(playerCenter)
     if (!chosen || (aimState.aiming && !chosen.carrying())) {

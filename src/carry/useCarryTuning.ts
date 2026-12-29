@@ -6,6 +6,13 @@ export function useCarryTuning() {
   return useTuningControls(
     "Carry",
     {
+      largestBox: slider(
+        1.75,
+        0.3,
+        3,
+        0.05,
+        "Widest Crate or Gift Box in meters the Player can Grab; a wider one is only scenery to climb",
+      ),
       roomOverHair: slider(
         0.12,
         0,

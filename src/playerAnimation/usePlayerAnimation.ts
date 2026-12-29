@@ -8,14 +8,22 @@ import { createHandSpot, LEFT_HAND, probeHand, RIGHT_HAND, wristOver } from "@/l
 import type { LedgeRays } from "@/ledges/ledgeProbe"
 import { ledgeSight } from "@/ledges/ledgeSight"
 import { useLedgeHandsTuning } from "@/ledges/useLedgeHandsTuning"
+import { isPlayerFrozen } from "@/player/playerSpawn"
 import { playerSpot } from "@/player/playerSpot"
 import { aimState, pendingThrow } from "@/throwing/aimState"
 import { useAimPoseTuning } from "@/throwing/useAimPoseTuning"
 import { useChargeBendTuning } from "@/throwing/useChargeBendTuning"
 import { useThrowWhipTuning } from "@/throwing/useThrowWhipTuning"
 import { PLAYER_ANIMATION_PRIORITY } from "@/world/physicsSettings"
-import { aimRay, createSceneRay, SCENERY_BUT_LEVELS, solidScenery } from "@/world/sceneQueries"
+import {
+  aimRay,
+  createSceneRay,
+  isPlayerScenery,
+  playerScenery,
+  SCENERY_BUT_LEVELS,
+} from "@/world/sceneQueries"
 import { type AnimatorInput, PlayerAnimator } from "./playerAnimator"
+import { useDanglingHairTuning, useHatTailTuning } from "./useDanglingTuning"
 import { useJumpAnimationTuning } from "./useJumpAnimationTuning"
 import { useLeanTuning } from "./useLeanTuning"
 import { useRunTuning } from "./useRunTuning"
@@ -62,6 +70,8 @@ export function usePlayerAnimation(model: Object3D, clips: AnimationClip[]) {
   const aimPose = useAimPoseTuning()
   const chargeBend = useChargeBendTuning()
   const throwWhip = useThrowWhipTuning()
+  const hatTail = useHatTailTuning()
+  const danglingHair = useDanglingHairTuning()
   const tuning = useMemo(
     () => ({
       ...run,
@@ -72,8 +82,10 @@ export function usePlayerAnimation(model: Object3D, clips: AnimationClip[]) {
       aimPose,
       chargeBend,
       throwWhip,
+      hatTail,
+      danglingHair,
     }),
-    [run, jump, lean, hands, carry, aimPose, chargeBend, throwWhip],
+    [run, jump, lean, hands, carry, aimPose, chargeBend, throwWhip, hatTail, danglingHair],
   )
   const animator = useMemo(() => new PlayerAnimator(model, clips), [model, clips])
   const spots = useMemo(() => SIDES.map(createHandSpot), [])
@@ -81,8 +93,9 @@ export function usePlayerAnimation(model: Object3D, clips: AnimationClip[]) {
     () => ({
       wall: createSceneRay(rapier),
       down: createSceneRay(rapier),
-      filter: solidScenery(rapier),
+      filter: playerScenery(rapier),
       groups: SCENERY_BUT_LEVELS,
+      scenery: isPlayerScenery,
     }),
     [rapier],
   )
@@ -98,7 +111,7 @@ export function usePlayerAnimation(model: Object3D, clips: AnimationClip[]) {
     input.grounded = playerSpot.grounded
     input.hanging = playerSpot.hanging
     input.upwardSpeed = velocity.y
-    input.groundSpeed = Math.hypot(velocity.x, velocity.z)
+    input.groundSpeed = isPlayerFrozen() ? 0 : Math.hypot(velocity.x, velocity.z)
     input.reaching = ledgeSight.seen
     if (ledgeSight.seen) {
       SIDES.forEach((side, index) => {
@@ -141,6 +154,10 @@ export function usePlayerAnimation(model: Object3D, clips: AnimationClip[]) {
       FLOOR_RAY_ABOVE_FEET + FLOOR_RAY_BELOW_FEET,
       SOLID,
       rays.filter,
+      undefined,
+      undefined,
+      undefined,
+      rays.scenery,
     )
     return hit ? floorRayFrom.y - hit.timeOfImpact : NO_FLOOR
   }

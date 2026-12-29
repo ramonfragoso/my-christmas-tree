@@ -1,3 +1,4 @@
+import { usePanelOpen } from "@/input/openPanel"
 import { Button } from "./Button"
 import { MenuItem } from "./MenuItem"
 import { OrbsSubmenu } from "./OrbsSubmenu"
@@ -21,11 +22,13 @@ const IDLE_STYLE = "bg-red-600 border-red-800 hover:bg-red-700"
 
 export function Menu() {
   const { isCollapsed, openSubmenu, collapse, expand, toggleSubmenu } = useMenu()
+  const panelOpen = usePanelOpen()
+  if (panelOpen) return null
 
   return (
     <>
       <div
-        className={`fixed top-4 left-4 z-50 transition-all duration-300 md:top-4 md:left-4 ${isCollapsed ? "scale-100 opacity-100" : "pointer-events-none scale-0 opacity-0"}`}
+        className={`fixed top-[calc(1rem+var(--safe-top,0px))] left-[calc(1rem+var(--safe-left,0px))] z-50 transition-all duration-300 ${isCollapsed ? "scale-100 opacity-100" : "pointer-events-none scale-0 opacity-0"}`}
       >
         <Button
           variant="primary"
@@ -38,7 +41,7 @@ export function Menu() {
       </div>
 
       <div
-        className={`fixed top-0 left-0 z-50 hidden h-full w-full max-w-[33vw] transition-all duration-300 ease-in-out select-none md:flex ${isCollapsed ? "pointer-events-none -translate-x-full opacity-0" : "translate-x-0 opacity-100"}`}
+        className={`fixed top-0 left-0 z-50 hidden h-full w-full max-w-[max(33cqw,16rem)] pl-[var(--safe-left,0px)] transition-all duration-300 ease-in-out select-none @3xl:flex ${isCollapsed ? "pointer-events-none -translate-x-full opacity-0" : "translate-x-0 opacity-100"}`}
       >
         <div className="w-full overflow-y-auto p-4">
           <div className="space-y-2">
@@ -63,7 +66,7 @@ export function Menu() {
       </div>
 
       <div
-        className={`fixed right-0 bottom-0 left-0 z-50 p-4 transition-all duration-300 ease-in-out md:hidden ${isCollapsed ? "pointer-events-none translate-y-full opacity-0" : "translate-y-0 opacity-100"}`}
+        className={`fixed right-0 bottom-0 left-0 z-50 p-4 transition-all duration-300 ease-in-out @3xl:hidden ${isCollapsed ? "pointer-events-none translate-y-full opacity-0" : "translate-y-0 opacity-100"}`}
       >
         <div className="absolute right-0 bottom-full left-0 mb-2 px-4">
           {MENU_ITEMS.map((item) => (

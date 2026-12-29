@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react"
 import { BasicShadowMap, type DirectionalLight, PCFShadowMap, VSMShadowMap } from "three"
 import { playerSpot } from "@/player/playerSpot"
 import { refreshMaterials } from "@/render/refreshMaterials"
+import { useAffordable } from "@/touch/useAffordable"
 import { keyLight, towardKeyLight } from "./keyLight"
 import { type ShadowTypeName, useRenderLightsTuning } from "./useRenderLightsTuning"
 
@@ -23,6 +24,8 @@ export function RenderLights() {
   const key = useRef<DirectionalLight>(null!)
   const scene = useThree((state) => state.scene)
   const renderer = useThree((state) => state.gl)
+  const { shadows } = useAffordable()
+  const castsShadows = tuning.keyCastShadows && shadows
   useShadowType(tuning.shadowType)
 
   useEffect(() => {
@@ -31,7 +34,7 @@ export function RenderLights() {
 
   useEffect(() => {
     refreshMaterials(scene)
-  }, [scene, renderer, tuning.keyCastShadows])
+  }, [scene, renderer, castsShadows, shadows])
 
   useFrame(() => {
     const light = key.current
@@ -48,7 +51,7 @@ export function RenderLights() {
         ref={key}
         color={tuning.keyColor}
         intensity={tuning.keyIntensity}
-        castShadow={tuning.keyCastShadows}
+        castShadow={castsShadows}
         shadow-mapSize-width={tuning.shadowMapSize}
         shadow-mapSize-height={tuning.shadowMapSize}
         shadow-bias={tuning.shadowBias}

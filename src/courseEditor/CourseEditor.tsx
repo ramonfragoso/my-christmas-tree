@@ -3,17 +3,30 @@
 import dynamic from "next/dynamic"
 import { useState } from "react"
 import type { SavedCourse } from "@/courses/course"
+import { InteractPrompt } from "@/interact/InteractPrompt"
 import type { SceneAsset } from "@/loading/downloads"
 import { LoadingScreen } from "@/loading/LoadingScreen"
+import { BallPicker } from "@/plungerMachine/BallPicker"
+import { WardrobePanel } from "@/wardrobe/WardrobePanel"
+import { Crosshair } from "@/throwing/Crosshair"
+import { ThrowBar } from "@/throwing/ThrowBar"
+import { AddPicker } from "./AddPicker"
 import { CourseChooser } from "./CourseChooser"
+import { EditorCrosshair } from "./EditorCrosshair"
+import { ItemSettings } from "./ItemSettings"
 import { useCourseDraft } from "./courseDraft"
-import { EDIT_SHORTCUTS, PLAY_SHORTCUTS } from "./editorShortcuts"
 import { useEditorMode } from "./editorMode"
+import { MarqueeBox } from "./MarqueeBox"
+import { SelectionGroups } from "./SelectionGroups"
 import { SelectionPanel } from "./SelectionPanel"
 import { ShortcutList } from "./ShortcutList"
-import { Toolbar } from "./Toolbar"
+import "./tactical.css"
+import { ToolStrip } from "./ToolStrip"
+import { TopBar } from "./TopBar"
+import { TriggersPanel } from "./TriggersPanel"
 import { ViewAxes } from "./ViewAxes"
 import { useCourseEditor } from "./useCourseEditor"
+import { useShortcutList } from "./useShortcutList"
 
 const World = dynamic(() => import("./EditorWorld").then(editorWorldOf), { ssr: false })
 
@@ -27,6 +40,7 @@ export function CourseEditor({ assets, courses }: CourseEditorProps) {
   const draft = useCourseDraft()
   const playing = useEditorMode() === "play"
   const [choosing, setChoosing] = useState(false)
+  const shortcuts = useShortcutList(playing)
 
   return (
     <div className="h-screen w-full">
@@ -35,23 +49,45 @@ export function CourseEditor({ assets, courses }: CourseEditorProps) {
       </LoadingScreen>
       <World />
       {draft && (
-        <div className="pointer-events-none fixed top-0 left-0 z-40 flex max-w-[calc(100vw-520px)] flex-col items-start gap-2 p-2">
-          <Toolbar draft={draft} onOpenChooser={() => setChoosing(true)} />
-          {!playing && <SelectionPanel draft={draft} />}
-          <ShortcutList shortcuts={playing ? PLAY_SHORTCUTS : EDIT_SHORTCUTS} />
+        <div className="tactical pointer-events-none fixed top-0 bottom-0 left-0 z-40 flex max-w-[calc(100vw-632px)] min-w-96 flex-col items-start gap-2 p-2">
+          <TopBar draft={draft} onOpenChooser={() => setChoosing(true)} />
+          {!playing && (
+            <div className="flex items-start gap-2">
+              <ToolStrip draft={draft} />
+              <SelectionPanel draft={draft} />
+            </div>
+          )}
+          <div className="pointer-events-auto mt-auto min-h-8 overflow-y-auto">
+            <ShortcutList shortcuts={shortcuts} />
+          </div>
         </div>
       )}
       {draft && !playing && (
-        <div className="pointer-events-none fixed top-0 right-[380px] z-40 p-2">
+        <div className="tactical pointer-events-none fixed top-0 right-[380px] z-40 flex w-60 flex-col items-end gap-2 p-2">
           <ViewAxes />
+          <SelectionGroups draft={draft} />
+          <TriggersPanel draft={draft} />
         </div>
+      )}
+      <MarqueeBox />
+      {draft && !playing && <AddPicker />}
+      {draft && !playing && <EditorCrosshair />}
+      {draft && !playing && <ItemSettings />}
+      {playing && (
+        <>
+          <InteractPrompt />
+          <Crosshair />
+          <ThrowBar />
+          <BallPicker />
+          <WardrobePanel />
+        </>
       )}
       {choosing && (
         <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/80">
           <div className="w-full max-w-md px-8">
             <CourseChooser onChosen={() => setChoosing(false)} />
             <button
-              className="mt-4 w-full text-center text-sm text-white/70 underline"
+              className="tactical mt-3 w-full text-center underline"
               onClick={() => setChoosing(false)}
             >
               Keep editing {draft?.course.name}

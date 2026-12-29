@@ -4,15 +4,22 @@ import {
   CylinderCollider,
   RigidBody,
 } from "@react-three/rapier"
+import type { RapierCollider } from "@react-three/rapier"
 import { MathUtils, type Vector3Tuple } from "three"
 import type { Piece } from "./course"
 import { cylinderRadius, rampHullPoints } from "./pieceShapes"
 
 const FIXED = "fixed"
 
+const PIECES_BODY = { coursePieces: true }
+
+export function isPieceCollider(collider: RapierCollider) {
+  return collider.parent()?.userData === PIECES_BODY
+}
+
 export function CourseColliders({ pieces }: { pieces: readonly Piece[] }) {
   return (
-    <RigidBody type={FIXED} colliders={false}>
+    <RigidBody type={FIXED} colliders={false} userData={PIECES_BODY}>
       {pieces.map((piece, index) => (
         <PieceCollider key={colliderKey(piece, index)} piece={piece} />
       ))}

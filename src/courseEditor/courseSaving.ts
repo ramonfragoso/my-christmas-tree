@@ -35,5 +35,14 @@ export async function saveDraft() {
   markSaved(course)
   const others = savedCoursesStore.get().filter((saved) => saved.slug !== slug)
   savedCoursesStore.set([...others, { slug, course }])
-  showStatus(`Saved public/courses/${slug}.json`)
+  showStatus(`Saved ${timeNow()}`)
+}
+
+function timeNow() {
+  return new Date().toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false,
+  })
 }

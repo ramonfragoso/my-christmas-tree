@@ -23,6 +23,12 @@ const RING_LIFT = 0.01
 
 const PATH_COLOR = "#ffffff"
 
+const TOUCHING = 0
+
+const WHOLE_SEGMENT = 1
+
+const STOP_AT_PENETRATION = true
+
 const HIDDEN = new Matrix4().makeScale(0, 0, 0)
 
 const FACING = new Vector3(0, 0, 1)
@@ -39,11 +45,26 @@ const dotMatrix = new Matrix4()
 
 const ringTurn = new Quaternion()
 
+const boxTurn = new Quaternion()
+
+const swept = new Vector3()
+
+const sweptHalf = new Vector3()
+
 export function ThrowPath() {
   const { world, rapier } = useRapier()
   const dots = useRef<InstancedMesh>(null!)
   const ring = useRef<Mesh>(null!)
   const ray = useMemo(() => new rapier.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 }), [rapier])
+  const box = useRef(new rapier.Cuboid(0, 0, 0))
+
+  function sweptBox(half: Vector3) {
+    if (!sweptHalf.equals(half)) {
+      sweptHalf.copy(half)
+      box.current = new rapier.Cuboid(half.x, half.y, half.z)
+    }
+    return box.current
+  }
 
   useLayoutEffect(() => hide(dots.current, ring.current), [])
 
@@ -52,7 +73,10 @@ export function ThrowPath() {
       hide(dots.current, ring.current)
       return
     }
-    const { origin, velocity, body } = throwPlan
+    const { origin, velocity, body, boxHalf } = throwPlan
+    const shape = boxHalf ? sweptBox(boxHalf) : null
+    const turn = body?.rotation()
+    if (turn) boxTurn.set(turn.x, turn.y, turn.z, turn.w)
     const gravity = GRAVITY[1]
     previous.copy(origin)
     let dotCount = 0
@@ -64,6 +88,31 @@ export function ThrowPath() {
         origin.y + velocity.y * seconds + 0.5 * gravity * seconds * seconds,
         origin.z + velocity.z * seconds,
       )
+      if (shape) {
+        swept.subVectors(next, previous)
+        const touch = world.castShape(
+          previous,
+          boxTurn,
+          swept,
+          shape,
+          TOUCHING,
+          WHOLE_SEGMENT,
+          STOP_AT_PENETRATION,
+          rapier.QueryFilterFlags.EXCLUDE_SENSORS,
+          undefined,
+          undefined,
+          body ?? undefined,
+        )
+        if (touch) {
+          landed = true
+          normal.copy(touch.normal1 as Vector3)
+          showRing(ring.current, previous.copy(touch.witness1 as Vector3), normal)
+          continue
+        }
+        dots.current.setMatrixAt(dotCount++, dotMatrix.makeTranslation(next.x, next.y, next.z))
+        previous.copy(next)
+        continue
+      }
       const length = segment.subVectors(next, previous).length()
       segment.divideScalar(length)
       ray.origin.x = previous.x

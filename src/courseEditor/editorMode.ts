@@ -9,6 +9,8 @@ export type EditorMode = "edit" | "play"
 
 export type GizmoMode = "translate" | "rotate" | "scale"
 
+export type Pivot = "center" | "individual"
+
 const modeStore = valueStore<EditorMode>("edit")
 
 const gizmoModeStore = valueStore<GizmoMode>("translate")
@@ -21,13 +23,48 @@ export const useGizmoMode = gizmoModeStore.use
 
 export const setGizmoMode = gizmoModeStore.set
 
-export const snapping = { move: 0.25, turn: 15, size: 0.25 }
+const pivotStore = valueStore<Pivot>("center")
+
+export const usePivot = pivotStore.use
+
+export const setPivot = pivotStore.set
+
+export const snapping = {
+  move: 0.25,
+  turn: 15,
+  size: 0.25,
+  nearby: 0.15,
+}
+
+const gridSnapStore = valueStore(true)
+
+export const useGridSnap = gridSnapStore.use
+
+export const gridSnapOn = gridSnapStore.get
+
+export function toggleGridSnap() {
+  gridSnapStore.set(!gridSnapStore.get())
+}
+
+const proximitySnapStore = valueStore(true)
+
+export const useProximitySnap = proximitySnapStore.use
+
+export const proximitySnapOn = proximitySnapStore.get
+
+export function toggleProximitySnap() {
+  proximitySnapStore.set(!proximitySnapStore.get())
+}
+
+const playRoundStore = valueStore(0)
+
+export const usePlayRound = playRoundStore.use
 
 export function enterPlay(fromCamera = false) {
   const draft = currentDraft()
   if (!draft) return
   const { position, yaw } = draft.course.spawn
-  setPlayerSpawn(position, yaw)
+  setPlayerSpawn(position, yaw, draft.course.fallLimit)
   if (fromCamera) {
     playerSpawn.feet.copy(flyView.position)
     playerSpawn.feet.y -= PLAYER_HEIGHT
@@ -36,6 +73,7 @@ export function enterPlay(fromCamera = false) {
   placePlayerAtSpawn()
   freezePlayer(false)
   blurFocusedField()
+  playRoundStore.set(playRoundStore.get() + 1)
   modeStore.set("play")
 }
 
@@ -52,7 +90,10 @@ export function togglePlay() {
 
 export function holdPlayerAtSpawn() {
   const draft = currentDraft()
-  if (draft) setPlayerSpawn(draft.course.spawn.position, draft.course.spawn.yaw)
+  if (draft) {
+    const { spawn, fallLimit } = draft.course
+    setPlayerSpawn(spawn.position, spawn.yaw, fallLimit)
+  }
   freezePlayer(true)
   placePlayerAtSpawn()
   modeStore.set("edit")

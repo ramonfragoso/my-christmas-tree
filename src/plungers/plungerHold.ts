@@ -2,7 +2,7 @@ import type { RapierRigidBody, RapierContext } from "@react-three/rapier"
 import { type Quaternion, Vector3 } from "three"
 import { carriedPlunger } from "@/carry/carriedPlunger"
 import { PLAYER_HEIGHT, playerSpot } from "@/player/playerSpot"
-import { CUP_OUT, GRIP_RADIUS } from "./plungerShape"
+import { CUP_OUT, plungerShape } from "./plungerShape"
 
 type Rapier = RapierContext["rapier"]
 
@@ -16,7 +16,7 @@ const facing = new Vector3()
 
 export function carryPoint(target: Vector3) {
   target.copy(playerSpot.feet)
-  target.y += PLAYER_HEIGHT + GRIP_RADIUS * CARRY_LIFT
+  target.y += PLAYER_HEIGHT + plungerShape.gripRadius * CARRY_LIFT
   return target
 }
 
@@ -28,15 +28,19 @@ export function cupTurnedToward(direction: Vector3, target: Quaternion) {
   return target.setFromUnitVectors(CUP_OUT, facing.copy(direction).normalize())
 }
 
+export function setPlungerSensor(body: RapierRigidBody, sensor: boolean) {
+  for (let index = 0; index < body.numColliders(); index++) body.collider(index).setSensor(sensor)
+}
+
 export function holdPlunger(rapier: Rapier, body: RapierRigidBody | null) {
   if (!body) return
-  body.collider(0).setSensor(true)
+  setPlungerSensor(body, true)
   body.setBodyType(rapier.RigidBodyType.KinematicPositionBased, WAKE_UP)
 }
 
 export function letPlungerLoose(rapier: Rapier, body: RapierRigidBody | null) {
   if (!body) return
-  body.collider(0).setSensor(false)
+  setPlungerSensor(body, false)
   body.setBodyType(rapier.RigidBodyType.Dynamic, WAKE_UP)
   body.setAngvel(NO_SPIN, WAKE_UP)
 }

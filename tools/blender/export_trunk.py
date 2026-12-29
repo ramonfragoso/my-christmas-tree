@@ -21,6 +21,8 @@ TRUNK_NODE_NAME = "trunk"
 
 PLAYER_ARMATURE = "player_rig"
 
+PLAYER_HEIGHT_PARTS = ("body", "head", "ears", "hair")
+
 GAME_SCALE_PROPERTY = "game_scale"
 
 PLAYER_HEIGHT = 1.6
@@ -194,7 +196,7 @@ def player_scale_of(scene):
     heights = [
         (part.matrix_world @ vertex.co).z
         for part in armature.children
-        if part.type == "MESH"
+        if part.type == "MESH" and part.name in PLAYER_HEIGHT_PARTS
         for vertex in part.data.vertices
     ]
     return PLAYER_HEIGHT / (max(heights) - min(heights))

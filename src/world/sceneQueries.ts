@@ -14,6 +14,10 @@ const PLUNGER_GROUP = 1 << 2
 
 const CAMERA_WALL_GROUP = 1 << 3
 
+const PROP_GROUP = 1 << 4
+
+const TOPPLING_GROUP = 1 << 5
+
 const MEMBERSHIPS_SHIFT = 16
 
 export const LEVEL_GROUPS = groupsOf(LEVEL_GROUP, EVERY_GROUP)
@@ -21,6 +25,28 @@ export const LEVEL_GROUPS = groupsOf(LEVEL_GROUP, EVERY_GROUP)
 export const PLUNGER_GROUPS = groupsOf(PLUNGER_GROUP, EVERY_GROUP)
 
 export const CAMERA_WALL_GROUPS = groupsOf(CAMERA_WALL_GROUP, EVERY_GROUP)
+
+export const PROP_GROUPS = groupsOf(PROP_GROUP, EVERY_GROUP)
+
+export const TOPPLING_GROUPS = groupsOf(TOPPLING_GROUP, EVERY_GROUP)
+
+export type SceneryTest = (collider: RapierCollider) => boolean
+
+export function isPropCollider(collider: RapierCollider) {
+  return belongsTo(collider, PROP_GROUP)
+}
+
+export function isPlungerCollider(collider: RapierCollider) {
+  return belongsTo(collider, PLUNGER_GROUP)
+}
+
+export function isPlayerScenery(collider: RapierCollider) {
+  return collider.parent()?.isFixed() === true || belongsTo(collider, PROP_GROUP)
+}
+
+export function playerScenery(rapier: Rapier) {
+  return rapier.QueryFilterFlags.EXCLUDE_SENSORS
+}
 
 export const SCENERY_BUT_LEVELS = groupsOf(EVERY_GROUP, EVERY_GROUP & ~LEVEL_GROUP)
 
@@ -42,10 +68,6 @@ function belongsTo(collider: RapierCollider, group: number) {
 
 function groupsOf(memberships: number, filter: number) {
   return ((memberships << MEMBERSHIPS_SHIFT) | filter) >>> 0
-}
-
-export function solidScenery(rapier: Rapier) {
-  return rapier.QueryFilterFlags.ONLY_FIXED | rapier.QueryFilterFlags.EXCLUDE_SENSORS
 }
 
 export function createSceneRay(rapier: Rapier): SceneRay {

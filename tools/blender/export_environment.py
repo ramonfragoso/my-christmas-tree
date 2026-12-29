@@ -36,9 +36,39 @@ PIECES = (
     "tree_wall",
     "tree_floor",
     SPIRAL_MAT,
+    "spiral_edge",
+    "spiral_edge_top",
+    "walls",
+    "pillar",
+    "pillar_cornice",
+    "pillar_crown",
+    "wall_cornice",
+    "wall_crown",
+    "ceiling",
+    "ceiling_ring",
 )
 
-COLLIDERS = ("ground_disc_collider", "ground_spiral_collider")
+DOOR_PIECES = {
+    "spiral_doors": ("spiral_doors",),
+    "double_door_frame": (
+        "double_door_post_a",
+        "double_door_post_b",
+        "double_door_header",
+        "double_door_sill",
+    ),
+}
+
+DOOR_PANELS = ("double_door_panel_a", "double_door_panel_b")
+
+DOUBLE_DOOR = "double_door"
+
+COLLIDERS = (
+    "ground_disc_collider",
+    "ground_spiral_collider",
+    "pillar_collider",
+    "wall_collider",
+    "tree_wall_collider",
+)
 
 TEXTURES = {
     "ground_spiral": {"base_color": "uastc@2048", "normal": "uastc@1024", "roughness": "etc1s@1024"},
@@ -47,13 +77,37 @@ TEXTURES = {
     "ground_disc_inner": {"base_color": "uastc@2048", "normal": "uastc@2048"},
     "ground_disc_outer": {"base_color": "uastc@1024", "normal": "uastc@1024", "roughness": "etc1s@1024"},
     SPIRAL_MAT: {"base_color": "uastc@2048", "normal": "uastc@1024", "roughness": "etc1s@1024"},
+    "pillar": {"base_color": "etc1s@1024", "normal": "etc1s@1024", "roughness": "etc1s@1024"},
+    "walls": {"base_color": "uastc@1440", "normal": "uastc@1024"},
+    "ceiling": {"base_color": "etc1s@1024", "normal": "etc1s@1024"},
+    "spiral_doors": {"base_color": "etc1s@1024", "normal": "etc1s@1024", "roughness": "etc1s@1024"},
 }
 
-TILE_CROPS = {"ground_disc_inner": (1.0, 0.5), "ground_disc_outer": (0.5, 0.5)}
+SHIFTED_COPIES = ("pillar", "pillar_cornice", "pillar_crown")
+
+COPY_SHIFT = (0.618034, 0.754878)
+
+TILE_CROPS = {"ground_disc_inner": (1.0, 0.5), "ground_disc_outer": (0.5, 0.5), "walls": (0.5, 1.0)}
 
 BOARD_ROWS = {"ground_disc_inner": (10, 5)}
 
 METAL_GROUPS = ("Gold",)
+
+PAINTED_METALS = ("ceiling_ring",)
+
+PAINTED_METAL_SHADE = 0.3
+
+GRAIN_ONLY = ("walls",)
+
+GRAIN_BLUR_PIXELS = 24
+
+RELIEF_SHADED = ("ceiling",)
+
+RELIEF_DARKEST = 0.4
+
+RELIEF_STRENGTH = 1.1
+
+RELIEF_SPREAD_PIXELS = 6
 
 FLAT_COLOR_INPUTS = ("Base Color", "Color")
 
@@ -87,12 +141,14 @@ def export_environment(output_path=OUTPUT_PATH, maps_folder=None):
         source.hide_set(False)
     player_scale = trunk.player_scale_of(scene)
     to_game = Matrix.Scale(player_scale, 4)
+    doors = door_meshes()
     tree.evaluate_only(scene, *sources.values())
     with tree.work_folder(maps_folder) as work:
         folder = Path(work)
         tree.prepare_bake(scene, 0.0)
         made = {}
         pieces = [game_piece(scene, sources[name], name, to_game, made, folder) for name in PIECES]
+        pieces += [door_piece(scene, door, to_game, made, folder) for door in doors]
         colliders = [collider_piece(scene, sources[name], name, to_game) for name in COLLIDERS]
         tree.select_only(*pieces, *colliders)
         exported = folder / "exported.glb"
@@ -121,6 +177,56 @@ def source_of(scene, name):
     return found[0]
 
 
+def door_meshes():
+    frames = [(name, joined_mesh(sources), None) for name, sources in DOOR_PIECES.items()]
+    panels = []
+    for name in DOOR_PANELS:
+        mesh = joined_mesh((name,))
+        hinge = hinge_of(mesh)
+        mesh.transform(hinge.inverted())
+        panels.append((name, mesh, hinge))
+    return frames + panels
+
+
+def joined_mesh(names):
+    shape = bmesh.new()
+    for name in names:
+        source = tree.required_mesh(name)
+        mesh = tree.evaluated_mesh_of(source)
+        mesh.transform(source.matrix_world)
+        material = mesh.materials[0]
+        shape.from_mesh(mesh)
+        bpy.data.meshes.remove(mesh)
+    joined = bpy.data.meshes.new(names[0])
+    shape.to_mesh(joined)
+    shape.free()
+    joined.materials.append(material)
+    joined.uv_layers[0].active_render = True
+    return joined
+
+
+def hinge_of(panel):
+    frame = bpy.data.objects[DOUBLE_DOOR].matrix_world
+    points = [frame.inverted() @ vertex.co for vertex in panel.vertices]
+    across = [point.x for point in points]
+    outer_edge = max(across, key=abs)
+    room_face = max(point.y for point in points)
+    return frame @ Matrix.Translation((outer_edge, room_face, 0))
+
+
+def door_piece(scene, door, to_game, made, folder):
+    name, mesh, hinge = door
+    material = mesh.materials[0]
+    mesh.materials.clear()
+    free_name(scene, name)
+    piece = tree.linked_at_origin(scene, name, mesh)
+    textured(scene, material, piece, name, made, folder)
+    moved_into_game(piece, to_game)
+    if hinge is not None:
+        piece.matrix_world = to_game @ hinge @ to_game.inverted()
+    return piece
+
+
 def placed_copy(scene, source, name):
     source.name = name + tree.SOURCE_SUFFIX
     free_name(scene, name)
@@ -147,12 +253,16 @@ def game_piece(scene, source, name, to_game, made, folder):
     if material is None:
         raise RuntimeError(f'"{name}" has no material')
     piece = placed_copy(scene, source, name)
+    textured(scene, material, piece, name, made, folder)
+    return moved_into_game(piece, to_game)
+
+
+def textured(scene, material, piece, name, made, folder):
     if not image_nodes_of(material):
         remove_uvs(piece.data)
         piece.data.materials.append(flat_material(material, name))
     else:
         tile_piece(scene, material, piece, name, made, folder)
-    return moved_into_game(piece, to_game)
 
 
 def tile_piece(scene, material, piece, name, made, folder):
@@ -164,6 +274,8 @@ def tile_piece(scene, material, piece, name, made, folder):
         maps = bake_tile(scene, plain, tile_length(piece.data), name, folder)
         made[material.name] = (tiled_material(plain, maps, name), name)
     tiled, owner = made[material.name]
+    if name in SHIFTED_COPIES:
+        shift_copies(piece.data)
     if owner in BOARD_ROWS:
         gather_boards(piece.data, *BOARD_ROWS[owner])
     if owner in TILE_CROPS:
@@ -172,6 +284,35 @@ def tile_piece(scene, material, piece, name, made, folder):
         piece.data = planks.lay_planks(piece.data, layout)
     piece.data.materials.clear()
     piece.data.materials.append(tiled)
+
+
+def shift_copies(mesh):
+    corners = mesh.uv_layers[0].data
+    for polygon, copy in zip(mesh.polygons, copies_of(mesh)):
+        for loop in polygon.loop_indices:
+            corners[loop].uv += Vector(copy * share % 1 for share in COPY_SHIFT)
+
+
+def copies_of(mesh):
+    shape = bmesh.new()
+    shape.from_mesh(mesh)
+    shape.faces.ensure_lookup_table()
+    copies = [None] * len(shape.faces)
+    found = 0
+    for face in shape.faces:
+        if copies[face.index] is not None:
+            continue
+        copies[face.index] = found
+        reached = [face]
+        while reached:
+            for edge in reached.pop().edges:
+                for neighbour in edge.link_faces:
+                    if copies[neighbour.index] is None:
+                        copies[neighbour.index] = found
+                        reached.append(neighbour)
+        found += 1
+    shape.free()
+    return copies
 
 
 def collider_piece(scene, source, name, to_game):
@@ -214,10 +355,15 @@ def flat_material(material, name):
     color = next(group.inputs[label] for label in FLAT_COLOR_INPUTS if label in group.inputs)
     flat = new_material(name)
     surface = tree.principled_surface_of(flat.node_tree)
-    surface.inputs["Base Color"].default_value = color.default_value
+    shade = PAINTED_METAL_SHADE if name in PAINTED_METALS else 1.0
+    surface.inputs["Base Color"].default_value = (*(channel * shade for channel in color.default_value[:3]), 1.0)
     surface.inputs["Roughness"].default_value = max(group.inputs["Roughness"].default_value, FLAT_ROUGHNESS_FLOOR)
-    surface.inputs["Metallic"].default_value = 1.0 if group.node_tree.name in METAL_GROUPS else 0.0
+    surface.inputs["Metallic"].default_value = 1.0 if is_metal(group, name) else 0.0
     return flat
+
+
+def is_metal(group, name):
+    return group.node_tree.name in METAL_GROUPS and name not in PAINTED_METALS
 
 
 def tiled_material(source_material, maps, name):
@@ -380,6 +526,12 @@ def finished_maps(baked, name, folder):
         pixels = pixels_of(image)
         height, width = pixels.shape[:2]
         cropped[label] = pixels[: round(height * height_share), : round(width * width_share)]
+    if name in GRAIN_ONLY:
+        for label, pixels in cropped.items():
+            pixels[..., :3] += pixels[..., :3].mean(axis=(0, 1)) - blurred_around(pixels[..., :3], GRAIN_BLUR_PIXELS)
+            np.clip(pixels, 0, 1, out=pixels)
+    if name in RELIEF_SHADED:
+        cropped["base_color"][..., :3] *= relief_shade(cropped["normal"])[..., None]
     if PACKED_MAP in TEXTURES[name]:
         packed = np.ones_like(cropped["roughness"])
         packed[..., 1] = cropped["roughness"][..., 0]
@@ -389,6 +541,23 @@ def finished_maps(baked, name, folder):
         label: saved_map(f"{name}_{label}", pixels, folder, is_data=label != "base_color")
         for label, pixels in cropped.items()
     }
+
+
+def blurred_around(pixels, radius):
+    kept = np.ones(pixels.shape[:2])
+    for axis in (0, 1):
+        waves = np.fft.fftfreq(pixels.shape[axis]) * 2 * math.pi * radius
+        kept = kept * np.exp(-(waves**2) / 2).reshape((-1, 1) if axis == 0 else (1, -1))
+    return np.fft.ifft2(np.fft.fft2(pixels, axes=(0, 1)) * kept[..., None], axes=(0, 1)).real
+
+
+def relief_shade(normal):
+    tilt = np.hypot(normal[..., 0] * 2 - 1, normal[..., 1] * 2 - 1)
+    soft = tilt
+    for axis in (0, 1):
+        steps = range(-RELIEF_SPREAD_PIXELS, RELIEF_SPREAD_PIXELS + 1)
+        soft = sum(np.roll(soft, step, axis) for step in steps) / len(steps)
+    return np.clip(1 - RELIEF_STRENGTH * (tilt + soft) / 2, RELIEF_DARKEST, 1)
 
 
 def tile_plane(scene, length, material):

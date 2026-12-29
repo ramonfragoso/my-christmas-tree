@@ -37,6 +37,11 @@ export const JUMP_MARKS = {
   touchdown: timeOfFrame(22),
 }
 
+export const STEP_MARKS = [
+  { time: timeOfFrame(2), foot: "mixamorigRightToeBase" },
+  { time: timeOfFrame(11), foot: "mixamorigLeftToeBase" },
+]
+
 export const POSE_MARKS = {
   posed: timeOfFrame(1),
   thrownForward: timeOfFrame(10),

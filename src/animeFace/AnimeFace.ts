@@ -287,6 +287,7 @@ export class AnimeFace {
       transparent: true,
       depthWrite: false,
       side: DoubleSide,
+      forceSinglePass: true,
     })
     material.colorNode = compensate(shading.color, this.toneCompensation)
     material.opacityNode = shading.alpha

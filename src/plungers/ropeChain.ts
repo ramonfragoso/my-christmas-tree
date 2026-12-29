@@ -2,11 +2,7 @@ import { Vector3 } from "three"
 
 export const ROPE_SEGMENTS = 16
 
-const ROPE_POINTS = ROPE_SEGMENTS + 1
-
 const FIRST = 0
-
-const LAST = ROPE_SEGMENTS
 
 const PASSES = 12
 
@@ -22,15 +18,23 @@ export type RopeChain = {
   points: Vector3[]
   previous: Vector3[]
   started: boolean
+  passes: number
+  relaysAfter: number
 }
 
 export type RopeTuning = { ropeLength: number; ropeDamping: number }
 
-export function createRopeChain(): RopeChain {
+export function createRopeChain(
+  segments = ROPE_SEGMENTS,
+  passes = PASSES,
+  relaysAfter = JUMPED_AWAY,
+): RopeChain {
   return {
-    points: Array.from({ length: ROPE_POINTS }, () => new Vector3()),
-    previous: Array.from({ length: ROPE_POINTS }, () => new Vector3()),
+    points: Array.from({ length: segments + 1 }, () => new Vector3()),
+    previous: Array.from({ length: segments + 1 }, () => new Vector3()),
     started: false,
+    passes,
+    relaysAfter,
   }
 }
 
@@ -42,23 +46,27 @@ export function stepRopeChain(
   seconds: number,
   tuning: RopeTuning,
 ) {
-  if (!rope.started || rope.points[LAST].distanceTo(to) > JUMPED_AWAY) layStraight(rope, from, to)
+  const last = rope.points.length - 1
+  if (!rope.started || rope.points[last].distanceTo(to) > rope.relaysAfter) {
+    layStraight(rope, from, to)
+  }
   const keep = 1 - tuning.ropeDamping
   const fall = gravity * seconds * seconds
-  for (let index = FIRST + 1; index < LAST; index++) {
+  for (let index = FIRST + 1; index < last; index++) {
     const point = rope.points[index]
     scratch.subVectors(point, rope.previous[index]).multiplyScalar(keep)
     rope.previous[index].copy(point)
     point.add(scratch).y += fall
   }
   rope.points[FIRST].copy(from)
-  rope.points[LAST].copy(to)
-  const segment = tuning.ropeLength / ROPE_SEGMENTS
-  for (let pass = 0; pass < PASSES; pass++) keepLengths(rope.points, segment)
+  rope.points[last].copy(to)
+  const segment = tuning.ropeLength / last
+  for (let pass = 0; pass < rope.passes; pass++) keepLengths(rope.points, segment)
 }
 
 function keepLengths(points: Vector3[], segment: number) {
-  for (let index = FIRST; index < LAST; index++) {
+  const last = points.length - 1
+  for (let index = FIRST; index < last; index++) {
     const near = points[index]
     const far = points[index + 1]
     pull.subVectors(far, near)
@@ -66,7 +74,7 @@ function keepLengths(points: Vector3[], segment: number) {
     if (length <= segment || length === 0) continue
     pull.multiplyScalar((length - segment) / length)
     const nearPinned = index === FIRST
-    const farPinned = index + 1 === LAST
+    const farPinned = index + 1 === last
     if (nearPinned && farPinned) continue
     if (nearPinned) far.sub(pull)
     else if (farPinned) near.add(pull)
@@ -78,8 +86,9 @@ function keepLengths(points: Vector3[], segment: number) {
 }
 
 function layStraight(rope: RopeChain, from: Vector3, to: Vector3) {
+  const last = rope.points.length - 1
   rope.points.forEach((point, index) => {
-    point.lerpVectors(from, to, index / ROPE_SEGMENTS)
+    point.lerpVectors(from, to, index / last)
     rope.previous[index].copy(point)
   })
   rope.started = true

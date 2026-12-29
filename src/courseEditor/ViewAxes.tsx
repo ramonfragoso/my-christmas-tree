@@ -1,4 +1,6 @@
 import { isSameView, leaveAxisView, lookAlongAxis, showAxisView, useAxisView } from "./axisView"
+import { TacticalButton } from "./TacticalButton"
+import { TacticalPanel } from "./TacticalPanel"
 import { AXIS_DOTS, type AxisDot, useViewAxes, VIEW_AXES_SIZE } from "./useViewAxes"
 
 const CENTER = VIEW_AXES_SIZE / 2
@@ -12,7 +14,7 @@ export function ViewAxes() {
   const { dots, lines } = useViewAxes()
 
   return (
-    <div className="pointer-events-auto flex flex-col items-center gap-1 rounded-lg bg-black/60 p-1.5">
+    <TacticalPanel className="flex flex-col items-center gap-1">
       <div className="relative" style={{ width: VIEW_AXES_SIZE, height: VIEW_AXES_SIZE }}>
         <svg className="absolute inset-0" width={VIEW_AXES_SIZE} height={VIEW_AXES_SIZE}>
           {AXIS_DOTS.filter(isPositive).map((dot, index) => (
@@ -51,15 +53,16 @@ export function ViewAxes() {
           </button>
         ))}
       </div>
-      <button
-        className="w-full rounded bg-white/10 px-2 py-0.5 text-xs text-white/80 hover:bg-white/20 disabled:opacity-40"
+      <TacticalButton
+        className="w-full"
+        shortcut="7"
         disabled={!shown}
         onClick={leaveAxisView}
         title="Back to the Fly Camera (7)"
       >
         {shown ? `${shownLabel(shown.axis, shown.sign)} · Perspective` : "Perspective"}
-      </button>
-    </div>
+      </TacticalButton>
+    </TacticalPanel>
   )
 }
 

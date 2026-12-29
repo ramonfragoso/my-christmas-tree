@@ -6,12 +6,19 @@ import {
   type Vector3Tuple,
 } from "three"
 import type { PieceShape } from "./course"
+import { unwrapPiece } from "./pieceUnwrap"
 
 const UNIT = 1
 
 const HALF = UNIT / 2
 
 const CYLINDER_SEGMENTS = 24
+
+const CYLINDER_RINGS = 1
+
+const CLOSED_ENDS = false
+
+const SEAM_AT_THE_BACK = -Math.PI
 
 const RAMP_CORNERS: Vector3Tuple[] = [
   [-HALF, -HALF, -HALF],
@@ -35,9 +42,9 @@ const RAMP_TRIANGLES = [
 
 export function createPieceGeometries(): Record<PieceShape, BufferGeometry> {
   return {
-    box: new BoxGeometry(UNIT, UNIT, UNIT),
-    ramp: createRampGeometry(),
-    cylinder: new CylinderGeometry(HALF, HALF, UNIT, CYLINDER_SEGMENTS),
+    box: unwrapPiece("box", new BoxGeometry(UNIT, UNIT, UNIT)),
+    ramp: unwrapPiece("ramp", createRampGeometry()),
+    cylinder: unwrapPiece("cylinder", createCylinderGeometry()),
   }
 }
 
@@ -47,6 +54,18 @@ export function rampHullPoints([width, height, depth]: Vector3Tuple) {
 
 export function cylinderRadius([width]: Vector3Tuple) {
   return width / 2
+}
+
+function createCylinderGeometry() {
+  return new CylinderGeometry(
+    HALF,
+    HALF,
+    UNIT,
+    CYLINDER_SEGMENTS,
+    CYLINDER_RINGS,
+    CLOSED_ENDS,
+    SEAM_AT_THE_BACK,
+  )
 }
 
 function createRampGeometry() {

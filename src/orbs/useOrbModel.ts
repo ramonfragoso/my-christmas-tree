@@ -2,6 +2,7 @@ import { useMemo } from "react"
 import { type ModelPart, partOf } from "@/models/modelPart"
 import { useModel } from "@/models/useModel"
 import { fadeNearCamera } from "@/nearFade/nearFade"
+import { fogWithRoom } from "@/roomFog/roomFog"
 import { CHAIN_PARTS, ORB_KINDS, ORB_MODEL, type OrbKind, ORBS } from "./orbs"
 
 export type OrbParts = { orbs: Record<OrbKind, ModelPart>; chain: ModelPart[] }
@@ -13,7 +14,7 @@ export function useOrbModel(): OrbParts {
     const orbs = Object.fromEntries(
       ORB_KINDS.map((kind) => {
         const part = partOf(nodes, ORB_MODEL, ORBS[kind].part)
-        fadeNearCamera(part.material)
+        fogWithRoom(fadeNearCamera(part.material))
         return [kind, part]
       }),
     ) as Record<OrbKind, ModelPart>

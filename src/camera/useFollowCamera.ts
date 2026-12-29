@@ -2,15 +2,20 @@ import { useFrame, useThree } from "@react-three/fiber"
 import { useRapier } from "@react-three/rapier"
 import { type RefObject, useEffect, useMemo, useRef } from "react"
 import { MathUtils, type Object3D, type PerspectiveCamera, Vector3 } from "three"
+import { advanceEntryShot, entryShot } from "@/entrance/entryShot"
+import { useEntryShotTuning } from "@/entrance/useEntryShotTuning"
 import { setNearFade, showPlayer } from "@/nearFade/nearFade"
 import { playerShownFrom } from "@/nearFade/playerFade"
 import { useNearFadeTuning } from "@/nearFade/useNearFadeTuning"
 import type { OrbitView } from "@/player/orbitView"
-import { isPlayerFrozen } from "@/player/playerSpawn"
+import { isPlayerFrozen, playerSpawn } from "@/player/playerSpawn"
 import { PLAYER_HEIGHT, playerSpot } from "@/player/playerSpot"
 import { useWalkTuning } from "@/player/useWalkTuning"
 import { aimState } from "@/throwing/aimState"
 import { useAimTuning } from "@/throwing/useAimTuning"
+import { useWardrobeTuning } from "@/wardrobe/useWardrobeTuning"
+import { advanceWardrobeShot, wardrobeShot } from "@/wardrobe/wardrobeShot"
+import { addCameraShake } from "./cameraShake"
 import { createCameraSweep, keepCameraClear, passThroughWalls } from "./cameraSweep"
 import { boomAbove, followFacing, followPosition, type Framing } from "./followCamera"
 import { dampFollow, type FollowDamping, keepUp, type PlayerFooting } from "./followDamping"
@@ -24,6 +29,8 @@ export function useFollowCamera(lookTarget: RefObject<Object3D>, view: RefObject
   const tuning = useFollowCameraTuning()
   const { distance, shoulder, fov, lookHeight, collisionRadius } = tuning
   const aim = useAimTuning()
+  const entryTuning = useEntryShotTuning()
+  const wardrobe = useWardrobeTuning()
   const { maxWalkSpeed } = useWalkTuning()
   const nearFade = useNearFadeTuning()
   const running = useRef(0)
@@ -49,10 +56,12 @@ export function useFollowCamera(lookTarget: RefObject<Object3D>, view: RefObject
       showPlayer(ALL_OF_THE_PLAYER)
       return
     }
-    const blend = MathUtils.smoothstep(aimState.blend, 0, 1)
     lookTarget.current.getWorldPosition(live)
     feet.copy(live).y -= lookHeight
     head.copy(feet).y += PLAYER_HEIGHT - collisionRadius
+    const shot = advanceEntryShot(view.current, followed, entryTuning, playerSpawn.elevation, delta)
+    const dressing = advanceWardrobeShot(view.current, wardrobe, delta)
+    const blend = Math.max(MathUtils.smoothstep(aimState.blend, 0, 1), shot)
     footing.onSomething = playerSpot.grounded || playerSpot.hanging
     footing.restingLookHeight = playerSpot.groundHeight + lookHeight
     damping.horizontalTime = tuning.horizontalFollowTime * (1 - blend)
@@ -75,14 +84,21 @@ export function useFollowCamera(lookTarget: RefObject<Object3D>, view: RefObject
       limits,
     )
     framing.shoulder = MathUtils.lerp(shoulder, aim.aimShoulder, blend)
-    const currentFov = MathUtils.lerp(followFov, aimedFov, blend)
+    framing.distance = MathUtils.lerp(framing.distance, wardrobeShot.framing.distance, dressing)
+    framing.shoulder = MathUtils.lerp(framing.shoulder, wardrobeShot.framing.shoulder, dressing)
+    const framedFov = MathUtils.lerp(followFov, aimedFov, blend)
+    const shotFov = MathUtils.lerp(framedFov, entryTuning.shotFov, shot)
+    const currentFov = MathUtils.lerp(shotFov, wardrobe.shotFov, dressing)
     if (camera.fov !== currentFov) {
       camera.fov = currentFov
       camera.updateProjectionMatrix()
     }
     followPosition(camera.position, followed, view.current, framing)
+    camera.position.y += wardrobeShot.framing.lift * dressing
     passThroughWalls(sweep, head, speed, world, delta)
-    keepCameraClear(camera.position, head, sweep, world, tuning.returnTime, delta)
+    if (entryShot.running && !entryShot.returning) sweep.reach = Infinity
+    else keepCameraClear(camera.position, head, sweep, world, tuning.returnTime, delta)
+    addCameraShake(camera.position, delta)
     followFacing(camera.quaternion, view.current)
     showPlayer(playerShownFrom(camera.position, feet, nearFade))
   })

@@ -4,10 +4,12 @@ import { MathUtils, type Vector2 } from "three"
 import type { GamepadState } from "@/input/gamepad"
 import { readAxis, type InputAxis } from "@/input/inputAxis"
 import type { HeldKeys } from "@/input/useHeldKeys"
+import { takeTouchLook } from "@/input/touchPad"
 import { usePointerLockMovement } from "@/input/usePointerLockMovement"
 import { useChosenOrb } from "@/orbs/orbPlacing"
 import { aimState } from "@/throwing/aimState"
 import { useAimTuning } from "@/throwing/useAimTuning"
+import { useTouchTuning } from "@/touch/useTouchTuning"
 import { canLockPointer, releasePointer } from "./pointerLock"
 import { usePlayerTuning } from "./usePlayerTuning"
 
@@ -28,6 +30,7 @@ export function useLookControls() {
   const takePointerMovement = usePointerLockMovement(canvas, canLockPointer)
   const { stickLookSpeed, mouseSensitivity } = usePlayerTuning()
   const aim = useAimTuning()
+  const touch = useTouchTuning()
   const placingOrb = useChosenOrb() !== null
 
   useEffect(() => {
@@ -42,8 +45,13 @@ export function useLookControls() {
       const stickLook = MathUtils.lerp(stickLookSpeed, aim.aimStickLookSpeed, blend) * delta
       const sideways = readAxis(LOOK_SIDEWAYS, keys, gamepad) * stickLook + pointer.x * sensitivity
       const upward = readAxis(LOOK_UPWARD, keys, gamepad) * stickLook - pointer.y * sensitivity
-      return look.set(sideways, upward)
+      const drag = takeTouchLook()
+      const touchLook = MathUtils.lerp(touch.lookSensitivity, touch.aimLookSensitivity, blend)
+      return look.set(
+        sideways + drag.x * touchLook,
+        upward - drag.y * touchLook * touch.upwardShare,
+      )
     },
-    [takePointerMovement, stickLookSpeed, mouseSensitivity, aim],
+    [takePointerMovement, stickLookSpeed, mouseSensitivity, aim, touch],
   )
 }

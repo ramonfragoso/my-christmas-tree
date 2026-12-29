@@ -27,6 +27,7 @@ import {
   PLACEMENT_KEYS,
   type PlacementKey,
 } from "./faceParts"
+import { applyFaceTuning, type FaceTuning, shareFaceTuning } from "./faceTuning"
 import {
   effectPath,
   EXPRESSION_PATH,
@@ -34,27 +35,20 @@ import {
   FACE_STATE_FOLDERS,
   MIRROR_PATH,
   MOUTH_PATH,
-  placementFromPanel,
   placementInputKey,
   placementPath,
   toPanel,
 } from "./faceTuningPaths"
 import { DEFAULT_BLUSH_COLOR, DEFAULT_BROW_WEIGHT, DEFAULT_IRIS_COLOR } from "./faceUniforms"
-import { fitFaceToHead, type HeadFit } from "./headFit"
+import type { HeadFit } from "./headFit"
 import { usePointerLook } from "./usePointerLook"
 
 leaveUnsaved(...FACE_STATE_FOLDERS)
 
 type PanelContext = { initial: boolean; fromPanel: boolean; get: (path: string) => unknown }
 
-type FacePanel = {
+type FacePanel = FaceTuning & {
   autoBlink: boolean
-  floatAll: number
-  browWeight: number
-  irisColor: string
-  blushColor: string
-  centerOffset: Vector3Tuple
-  radius: number
   showHeadGuide: boolean
   lookMode: LookMode
 }
@@ -114,7 +108,7 @@ const RADIUS_DECIMALS = 1e4
 export function useAnimeFaceTuning(face: AnimeFace, head: HeadFit) {
   const tuned = useRef(face)
   const values = useTuningControls(FACE_FOLDER, faceSchema(tuned, head), COLLAPSED)
-  const panel = values as unknown as FacePanel & Record<string, unknown>
+  const panel = values as unknown as FacePanel
 
   useEffect(() => {
     tuned.current = face
@@ -123,13 +117,9 @@ export function useAnimeFaceTuning(face: AnimeFace, head: HeadFit) {
   useEffect(() => face.subscribe(() => showFaceState(face)), [face])
 
   useEffect(() => {
+    applyFaceTuning(face, head, panel)
+    shareFaceTuning(panel)
     face.setAutoBlink(panel.autoBlink)
-    for (const part of FACE_PARTS) face.setPlacement(part.id, placementFromPanel(panel, part))
-    face.setFloatAll(panel.floatAll)
-    face.setBrowWeight(panel.browWeight)
-    face.setIrisColor(panel.irisColor)
-    face.setBlushColor(panel.blushColor)
-    fitFaceToHead(face, head, panel.centerOffset, panel.radius)
     face.showHeadGuide(IN_DEVELOPMENT && panel.showHeadGuide)
     face.setLookMode(panel.lookMode)
   }, [face, head, panel])

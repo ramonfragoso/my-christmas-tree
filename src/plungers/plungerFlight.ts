@@ -1,14 +1,22 @@
 import { Vector3 } from "three"
 import { GRAVITY } from "@/world/physicsSettings"
 
-export type Flight = { from: Vector3; velocity: Vector3; seconds: number }
+export type Flight = {
+  from: Vector3
+  velocity: Vector3
+  seconds: number
+}
 
 const FALL = GRAVITY[1]
 
 const HALF = 0.5
 
 export function createFlight(): Flight {
-  return { from: new Vector3(), velocity: new Vector3(), seconds: 0 }
+  return {
+    from: new Vector3(),
+    velocity: new Vector3(),
+    seconds: 0,
+  }
 }
 
 export function pointOnArc({ from, velocity }: Flight, seconds: number, target: Vector3) {

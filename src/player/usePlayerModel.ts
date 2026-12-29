@@ -5,6 +5,7 @@ import { usePlayerAnimation } from "@/playerAnimation/usePlayerAnimation"
 import { useModel } from "@/models/useModel"
 import { PlayerSkin } from "@/skin/PlayerSkin"
 import { useSkinTuning } from "@/skin/useSkinTuning"
+import { usePlayerAppearance } from "@/wardrobe/usePlayerAppearance"
 import { attachPlayerFace } from "./playerFace"
 import { dressPlayerModel, PLAYER_MODEL } from "./playerModel"
 import { usePlayerFacing } from "./usePlayerFacing"
@@ -22,6 +23,7 @@ export function usePlayerModel() {
   const facing = usePlayerFacing(facingTime)
   useAnimeFaceTuning(face, head)
   useSkinTuning(skin)
+  usePlayerAppearance(model, skin, face)
 
   useEffect(
     () => () => {

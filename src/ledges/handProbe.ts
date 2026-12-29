@@ -75,6 +75,9 @@ export function findEdge(
     SOLID,
     rays.filter,
     rays.groups,
+    undefined,
+    undefined,
+    rays.scenery,
   )
   if (!wall || startsInside(wall) || Math.abs(wall.normal.y) >= UPRIGHT_ENOUGH) return false
   spot.outward.set(wall.normal.x, 0, wall.normal.z).normalize()
@@ -88,6 +91,9 @@ export function findEdge(
     SOLID,
     rays.filter,
     rays.groups,
+    undefined,
+    undefined,
+    rays.scenery,
   )
   if (!top || startsInside(top) || top.normal.y <= FLAT_ENOUGH) return false
   spot.edge.y = from.y - top.timeOfImpact

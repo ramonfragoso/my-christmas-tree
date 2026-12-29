@@ -6,7 +6,7 @@ const PUBLIC_FOLDER = path.join(process.cwd(), "public")
 
 const FIRST_DOWNLOADED_FOLDER = "basis"
 
-const SCENE_ASSET_FOLDERS = [FIRST_DOWNLOADED_FOLDER, "models", "textures"]
+const SCENE_ASSET_FOLDERS = [FIRST_DOWNLOADED_FOLDER, "models", "sounds", "textures"]
 
 const MISSING_FOLDER = "ENOENT"
 
