@@ -9,6 +9,7 @@ import { lockPointer } from "@/input/pointerLockTarget"
 import { freezePlayer, posePlayer } from "@/player/playerSpawn"
 import { playerSpot } from "@/player/playerSpot"
 import { playInterfaceSound } from "@/ui/interfaceSounds"
+import { roundBegan, roundLeft } from "./roundEvents"
 
 export type GameScreen = "loading" | "title" | "playing"
 
@@ -38,6 +39,10 @@ export const usePaused = pausedStore.use
 
 export const isPaused = pausedStore.get
 
+export function isPlaying() {
+  return screenStore.get() === "playing" && !pausedStore.get() && curtainStore.get() !== "shut"
+}
+
 export function prepareGame(course: Course | null) {
   setCourse(course)
   standByTree()
@@ -57,6 +62,7 @@ export function startGame() {
 export function restartGame() {
   if (inputDevice() === "keyboard") lockPointer()
   behindCurtain(() => {
+    roundLeft.emit("restart")
     startCourseAgain()
     beginRound()
   }, closePanel)
@@ -64,6 +70,7 @@ export function restartGame() {
 
 export function leaveToTitle() {
   behindCurtain(() => {
+    roundLeft.emit("title")
     pausedStore.set(false)
     screenStore.set("title")
     startCourseAgain()
@@ -106,6 +113,7 @@ function beginRound() {
   enterCourse()
   posePlayer(null)
   freezePlayer(false)
+  roundBegan.emit()
 }
 
 function behindCurtain(change: () => void, afterwards: (() => void) | null = null) {

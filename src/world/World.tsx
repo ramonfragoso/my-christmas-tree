@@ -1,3 +1,4 @@
+import { PlayTracking } from "@/analytics/PlayTracking"
 import { ChosenCourse } from "@/courses/ChosenCourse"
 import { useChosenCourse, useCourseRound } from "@/courses/chosenCourse"
 import { Entrance } from "@/entrance/Entrance"
@@ -21,6 +22,7 @@ export function World() {
       <ThrowPath />
       <TouchPad />
       <TitleShot />
+      <PlayTracking />
     </WorldCanvas>
   )
 }

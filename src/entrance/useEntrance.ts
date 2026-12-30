@@ -11,6 +11,7 @@ import { setRoomFogRange, setRoomFogStrength } from "@/roomFog/roomFog"
 import { useRoomFogTuning } from "@/roomFog/useRoomFogTuning"
 import { INTERACT_PRIORITY } from "@/world/physicsSettings"
 import { cancelEntryShot, startEntryShot } from "./entryShot"
+import { cameInside } from "./entranceMoments"
 import { useEntranceTuning } from "./useEntranceTuning"
 
 const OPEN_DOOR = interactTo("Open")
@@ -70,6 +71,7 @@ export function useEntrance() {
     if (ajar && wasOutside.current && !outside && atDoorway) {
       cameIn.current = true
       startEntryShot()
+      cameInside.emit()
     }
     if (outside) cameIn.current = false
     wasOutside.current = outside

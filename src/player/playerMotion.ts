@@ -17,7 +17,7 @@ import type { LedgeTuning } from "@/ledges/useLedgeTuning"
 import { bounceOff, walkControlAfter } from "@/levelBounce/levelBounce"
 import type { LevelBounceTuning } from "@/levelBounce/useLevelBounceTuning"
 import { isLevelCollider, type PhysicsWorld } from "@/world/sceneQueries"
-import { grabbedLedge, jumped, landed } from "./playerMoments"
+import { fellPastLimit, grabbedLedge, jumped, landed } from "./playerMoments"
 import type { WalkTuning } from "./useWalkTuning"
 import { walkTowardWish, type WalkWish } from "./walking"
 
@@ -137,6 +137,7 @@ export function stepPlayerMotion(
   motion.time += seconds
   feet.copy(physics.body.translation())
   if (feet.y < -fallLimit) {
+    fellPastLimit.emit()
     respawn(motion, physics.body, spawn)
     return
   }

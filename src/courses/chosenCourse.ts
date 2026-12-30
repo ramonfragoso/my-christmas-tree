@@ -13,6 +13,8 @@ const chosenCourseStore = valueStore<Course | null>(null)
 
 const roundStore = valueStore(0)
 
+export const chosenCourse = chosenCourseStore.get
+
 export const useChosenCourse = chosenCourseStore.use
 
 export const useCourseRound = roundStore.use

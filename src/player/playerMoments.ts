@@ -14,3 +14,5 @@ export const jumped = eventChannel<JumpMoment>()
 export const landed = eventChannel<LandingMoment>()
 
 export const grabbedLedge = eventChannel<void>()
+
+export const fellPastLimit = eventChannel<void>()

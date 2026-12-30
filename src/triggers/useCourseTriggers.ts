@@ -3,6 +3,7 @@ import { type RefObject, useEffect } from "react"
 import type { Prop, Trigger } from "@/courses/course"
 import { propsInGroup, targetsInGroup } from "./groupMembers"
 import { hingeOf } from "./hinge"
+import { triggerFired } from "./triggerFired"
 import { targetsHit } from "./targetHits"
 import type { ToppleStart } from "./useTopples"
 
@@ -40,6 +41,7 @@ export function useCourseTriggers({
         if (fired.has(number) || !isMet(trigger, props, counted)) return
         fired.add(number)
         fire(trigger)
+        triggerFired.emit(trigger)
       })
     })
   }, [triggers, props, bodies, startTopple, active])

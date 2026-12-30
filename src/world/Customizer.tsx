@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic"
 import { type RefObject, useEffect, useRef } from "react"
+import { usePageTracking } from "@/analytics/usePageTracking"
 import type { Course } from "@/courses/course"
 import { Curtain } from "@/gameFlow/Curtain"
 import { prepareGame, showTitle } from "@/gameFlow/gameFlow"
@@ -30,6 +31,7 @@ type CustomizerProps = { assets: readonly SceneAsset[]; course: Course | null }
 export function Customizer({ assets, course }: CustomizerProps) {
   const stage = useRef<HTMLDivElement>(null)
   const pointing = usePointing()
+  usePageTracking()
   useAppliedSettings()
   useForcedFullscreen()
   useFollowedInput()

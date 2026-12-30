@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import { downloadSceneAssets, type SceneAsset } from "./downloads"
-import { loadedShare, loadingDone } from "./loading"
+import { loadedShare, loadingDone, loadingFinished } from "./loading"
 
 const CATCH_UP_RATE = 6
 
@@ -38,6 +38,7 @@ export function useLoadingProgress(assets: readonly SceneAsset[]) {
       if (shown === 1) fullSince ??= now
       if (fullSince !== null && now - fullSince >= PAUSE_AT_FULL_SECONDS * MILLISECONDS) {
         setReady(true)
+        loadingFinished.emit()
         return
       }
       frame = window.requestAnimationFrame(draw)
