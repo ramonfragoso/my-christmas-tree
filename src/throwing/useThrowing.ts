@@ -17,6 +17,7 @@ import {
   chargeEnded,
   chargeStarted,
   chargeStore,
+  crosshairStore,
   pendingThrow,
   throwPlan,
   throwStarted,
@@ -46,6 +47,7 @@ export function useThrowing() {
   const heldTime = useRef(0)
   const wasThrowHeld = useRef(false)
   const snappingFor = useRef(0)
+  const carriedDuringAim = useRef(false)
 
   useEffect(() => endCharge, [])
 
@@ -66,6 +68,8 @@ export function useThrowing() {
     followCharge(delta, tuning.aimBlendTime)
     aimState.aiming = aiming
     aimingStore.set(aiming)
+    carriedDuringAim.current = aiming && (carrying || carriedDuringAim.current)
+    crosshairStore.set(aiming && !carriedDuringAim.current)
     if (pendingThrow.snapping) {
       snappingFor.current += delta
       if (!carrying) endSnap()

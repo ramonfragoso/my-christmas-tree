@@ -1,10 +1,10 @@
 import "@/ui/ui.css"
-import { aimingStore } from "./aimState"
+import { crosshairStore } from "./aimState"
 import "./throwing.css"
 
 export function Crosshair() {
-  const aiming = aimingStore.use()
-  if (!aiming) return null
+  const shown = crosshairStore.use()
+  if (!shown) return null
 
   return (
     <svg className="crosshair" viewBox="0 0 26 26" aria-hidden>
