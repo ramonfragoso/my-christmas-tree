@@ -10,7 +10,7 @@ import { HangingOrb } from "./HangingOrb"
 
 const GRAVITY: Vector3Tuple = [0, -9.81, 0]
 
-const STUDIO = "studio"
+const STUDIO = "/textures/studio_small_03_1k.hdr"
 
 const LAB_ORB = "red"
 
@@ -35,7 +35,7 @@ export function OrbLabScene({ orbBody }: { orbBody: RefObject<RapierRigidBody | 
 
   return (
     <>
-      <Environment preset={STUDIO} background />
+      <Environment files={STUDIO} background />
       <Lights />
       <Physics gravity={GRAVITY} debug={debugMode}>
         <HangingOrb

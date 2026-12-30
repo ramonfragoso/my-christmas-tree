@@ -42,7 +42,7 @@ const INITIAL_CAMERA = {
   far: 500,
 }
 
-const NIGHT_SKY = "night"
+const NIGHT_SKY = "/textures/dikhololo_night_1k.hdr"
 
 const PACED_BY_FRAME_PACER = "never"
 
@@ -75,7 +75,7 @@ function Scene({ children }: { children: ReactNode }) {
 
   return (
     <>
-      <Environment preset={NIGHT_SKY} />
+      <Environment files={NIGHT_SKY} />
       <Lights />
       <RenderLights />
       <RenderColor />
