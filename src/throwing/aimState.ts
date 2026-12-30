@@ -32,4 +32,6 @@ export const throwStarted = eventChannel<{ charge: number }>()
 
 export const aimingStore = valueStore(false)
 
+export const crosshairStore = valueStore(false)
+
 export const chargeStore = valueStore<number | null>(null)

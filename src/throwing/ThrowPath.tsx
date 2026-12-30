@@ -1,35 +1,34 @@
 import { useFrame } from "@react-three/fiber"
 import { useRapier } from "@react-three/rapier"
-import { useLayoutEffect, useMemo, useRef } from "react"
-import { DoubleSide, type InstancedMesh, Matrix4, type Mesh, Quaternion, Vector3 } from "three"
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react"
+import { type Mesh, Quaternion, Vector3 } from "three"
 import { GRAVITY } from "@/world/physicsSettings"
 import { throwPlan } from "./aimState"
+import {
+  createArcMaterial,
+  createRingMaterial,
+  createThrowPathUniforms,
+  RING_INNER_RADIUS,
+  RING_OUTER_RADIUS,
+} from "./throwPathMaterial"
+import { createRibbon, layRibbon } from "./throwPathRibbon"
+import { useThrowPathTuning } from "./useThrowPathTuning"
 
-const MAX_DOTS = 80
+const MOST_STEPS = 80
+
+const MOST_POINTS = MOST_STEPS + 1
 
 const STEP_SECONDS = 0.06
-
-const DOT_RADIUS = 0.04
-
-const DOT_SEGMENTS = 8
-
-const RING_INNER_RADIUS = 0.22
-
-const RING_OUTER_RADIUS = 0.3
 
 const RING_SEGMENTS = 32
 
 const RING_LIFT = 0.01
-
-const PATH_COLOR = "#ffffff"
 
 const TOUCHING = 0
 
 const WHOLE_SEGMENT = 1
 
 const STOP_AT_PENETRATION = true
-
-const HIDDEN = new Matrix4().makeScale(0, 0, 0)
 
 const FACING = new Vector3(0, 0, 1)
 
@@ -41,8 +40,6 @@ const segment = new Vector3()
 
 const normal = new Vector3()
 
-const dotMatrix = new Matrix4()
-
 const ringTurn = new Quaternion()
 
 const boxTurn = new Quaternion()
@@ -53,7 +50,13 @@ const sweptHalf = new Vector3()
 
 export function ThrowPath() {
   const { world, rapier } = useRapier()
-  const dots = useRef<InstancedMesh>(null!)
+  const tuning = useThrowPathTuning()
+  const uniforms = useMemo(createThrowPathUniforms, [])
+  const arcMaterial = useMemo(() => createArcMaterial(uniforms), [uniforms])
+  const ringMaterial = useMemo(() => createRingMaterial(uniforms), [uniforms])
+  const ribbon = useMemo(() => createRibbon(MOST_POINTS), [])
+  const points = useMemo(() => Array.from({ length: MOST_POINTS }, () => new Vector3()), [])
+  const arc = useRef<Mesh>(null!)
   const ring = useRef<Mesh>(null!)
   const ray = useMemo(() => new rapier.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 }), [rapier])
   const box = useRef(new rapier.Cuboid(0, 0, 0))
@@ -66,11 +69,30 @@ export function ThrowPath() {
     return box.current
   }
 
-  useLayoutEffect(() => hide(dots.current, ring.current), [])
+  useLayoutEffect(() => hide(arc.current, ring.current), [])
+
+  useEffect(() => {
+    uniforms.glow.value.set(tuning.glowColor)
+    uniforms.core.value.set(tuning.coreColor)
+    uniforms.opacity.value = tuning.opacity
+    uniforms.width.value = tuning.width
+    uniforms.dashLength.value = tuning.dashLength
+    uniforms.gapLength.value = tuning.gapLength
+    uniforms.flowSpeed.value = tuning.flowSpeed
+  }, [uniforms, tuning])
+
+  useEffect(
+    () => () => {
+      arcMaterial.dispose()
+      ringMaterial.dispose()
+      ribbon.dispose()
+    },
+    [arcMaterial, ringMaterial, ribbon],
+  )
 
   useFrame(() => {
     if (!throwPlan.active) {
-      hide(dots.current, ring.current)
+      hide(arc.current, ring.current)
       return
     }
     const { origin, velocity, body, boxHalf } = throwPlan
@@ -79,9 +101,10 @@ export function ThrowPath() {
     if (turn) boxTurn.set(turn.x, turn.y, turn.z, turn.w)
     const gravity = GRAVITY[1]
     previous.copy(origin)
-    let dotCount = 0
+    points[0].copy(origin)
+    let pointCount = 1
     let landed = false
-    for (let step = 1; step <= MAX_DOTS && !landed; step++) {
+    for (let step = 1; step <= MOST_STEPS && !landed; step++) {
       const seconds = step * STEP_SECONDS
       next.set(
         origin.x + velocity.x * seconds,
@@ -105,11 +128,12 @@ export function ThrowPath() {
         )
         if (touch) {
           landed = true
+          points[pointCount++].copy(previous).addScaledVector(swept, touch.time_of_impact)
           normal.copy(touch.normal1 as Vector3)
           showRing(ring.current, previous.copy(touch.witness1 as Vector3), normal)
           continue
         }
-        dots.current.setMatrixAt(dotCount++, dotMatrix.makeTranslation(next.x, next.y, next.z))
+        points[pointCount++].copy(next)
         previous.copy(next)
         continue
       }
@@ -133,36 +157,31 @@ export function ThrowPath() {
       if (impact) {
         landed = true
         normal.copy(impact.normal as Vector3)
-        showRing(ring.current, previous.addScaledVector(segment, impact.timeOfImpact), normal)
+        previous.addScaledVector(segment, impact.timeOfImpact)
+        points[pointCount++].copy(previous)
+        showRing(ring.current, previous, normal)
         continue
       }
-      dots.current.setMatrixAt(dotCount++, dotMatrix.makeTranslation(next.x, next.y, next.z))
+      points[pointCount++].copy(next)
       previous.copy(next)
     }
     if (!landed) ring.current.scale.setScalar(0)
-    if (dotCount === 0) dots.current.setMatrixAt(dotCount++, HIDDEN)
-    dots.current.count = dotCount
-    dots.current.instanceMatrix.needsUpdate = true
+    layRibbon(ribbon, points, pointCount)
+    arc.current.scale.setScalar(1)
   })
 
   return (
     <>
-      <instancedMesh ref={dots} args={[undefined, undefined, MAX_DOTS]} frustumCulled={false}>
-        <sphereGeometry args={[DOT_RADIUS, DOT_SEGMENTS, DOT_SEGMENTS]} />
-        <meshBasicMaterial color={PATH_COLOR} toneMapped={false} />
-      </instancedMesh>
-      <mesh ref={ring} frustumCulled={false}>
+      <mesh ref={arc} geometry={ribbon} material={arcMaterial} frustumCulled={false} />
+      <mesh ref={ring} material={ringMaterial} frustumCulled={false}>
         <ringGeometry args={[RING_INNER_RADIUS, RING_OUTER_RADIUS, RING_SEGMENTS]} />
-        <meshBasicMaterial color={PATH_COLOR} side={DoubleSide} toneMapped={false} />
       </mesh>
     </>
   )
 }
 
-function hide(dots: InstancedMesh, ring: Mesh) {
-  dots.setMatrixAt(0, HIDDEN)
-  dots.count = 1
-  dots.instanceMatrix.needsUpdate = true
+function hide(arc: Mesh, ring: Mesh) {
+  arc.scale.setScalar(0)
   ring.scale.setScalar(0)
 }
 
