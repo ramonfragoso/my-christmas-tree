@@ -97,7 +97,7 @@ function frameStar(
   framing.shoulder = -(framing.distance * halfTangent * covered) / height
   view.yaw = yaw
   view.elevation = MathUtils.degToRad(tuning.elevation)
-  starCenter.set(0, starSpot.height, 0)
+  starCenter.set(starSpot.x, starSpot.height, starSpot.z)
   followPosition(pose.position, starCenter, view, framing)
   followFacing(pose.turn, view)
   pose.fov = tuning.shotFov
