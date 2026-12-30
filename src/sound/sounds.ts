@@ -19,6 +19,8 @@ export const SOUNDS = {
   uiCurtain: { url: "/sounds/ui_curtain.ogg", volume: 0.22 },
   uiStarCount: { url: "/sounds/ui_star_count.ogg", volume: 0.2 },
   uiRefuse: { url: "/sounds/ui_refuse.ogg", volume: 0.2 },
+  uiAppear: { url: "/sounds/ui_appear.ogg", volume: 0.2 },
+  uiReturn: { url: "/sounds/ui_return.ogg", volume: 0.2 },
 } satisfies Record<string, SoundSpec>
 
 export type SoundName = keyof typeof SOUNDS

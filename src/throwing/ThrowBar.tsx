@@ -12,7 +12,7 @@ export function ThrowBar() {
 
   return (
     <div className="throw-bar" data-full={charge >= FULL}>
-      <div className="throw-bar-fill" style={{ width: `${charge * PERCENT}%` }} />
+      <div className="throw-bar-fill" style={{ height: `${charge * PERCENT}%` }} />
     </div>
   )
 }

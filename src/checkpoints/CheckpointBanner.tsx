@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 import "@/ui/ui.css"
 import "./checkpointBanner.css"
+import "./checkpointLamp.css"
 import { savedCheckpoint } from "./savedCheckpoint"
 
 const SHOWN_MILLISECONDS = 2600

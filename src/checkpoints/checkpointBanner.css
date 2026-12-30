@@ -24,16 +24,6 @@
   animation: checkpoint-drops 0.34s cubic-bezier(0.3, 1.7, 0.5, 1);
 }
 
-.checkpoint-lamp {
-  flex: none;
-  width: 2em;
-  height: 2em;
-  border: 3px solid var(--ink);
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, var(--snow), #3dff8a 35%, var(--pine) 100%);
-  box-shadow: 0 0 1em 0.2em rgb(61 255 138 / 0.7);
-}
-
 .checkpoint-title {
   font-size: 1.35em;
   text-shadow: 0 0.1em 0 rgb(40 8 16 / 0.6);

@@ -127,6 +127,34 @@ def refuse():
     return placed(0.35, (0, wood(0.16, 300, 210, 0.045)), (0.12, 0.9 * wood(0.2, 240, 165, 0.055)))
 
 
+def appear():
+    seconds = 0.22
+    time = clock(seconds)
+    hertz = 320 + 760 * (time / seconds) ** 1.6
+    pop = np.sin(2 * np.pi * np.cumsum(hertz) / RATE) * np.sin(np.pi * time / seconds) ** 0.8
+    return placed(
+        1.0,
+        (0, 0.6 * pop),
+        (0.17, 0.5 * struck(0.8, 1174.7, 0.13)),
+        (0.25, 0.65 * struck(0.75, 1760.0, 0.2)),
+    )
+
+
+def go_back():
+    seconds = 0.42
+    time = clock(seconds)
+    rush = band(noise(seconds, 13), 500, 3800)
+    rush = rush / np.abs(rush).max() * np.sin(np.pi * time / seconds) ** 1.3
+    hertz = 260 + 900 * np.exp(-time / 0.14)
+    slide = 0.45 * np.sin(2 * np.pi * np.cumsum(hertz) / RATE) * np.sin(np.pi * time / seconds)
+    return placed(
+        1.1,
+        (0, 0.5 * wood(0.16, 760, 430, 0.03)),
+        (0.02, 0.5 * rush + slide),
+        (0.4, 0.6 * struck(0.7, 1046.5, 0.17)),
+    )
+
+
 SOUNDS = {
     "ui_hover": hover,
     "ui_press": press,
@@ -136,6 +164,8 @@ SOUNDS = {
     "ui_curtain": curtain,
     "ui_star_count": star_count,
     "ui_refuse": refuse,
+    "ui_appear": appear,
+    "ui_return": go_back,
     "star_catch": star_catch,
     "star_station": star_station,
 }

@@ -4,6 +4,7 @@ import dynamic from "next/dynamic"
 import { type RefObject, useEffect, useRef } from "react"
 import { usePageTracking } from "@/analytics/usePageTracking"
 import { CheckpointBanner } from "@/checkpoints/CheckpointBanner"
+import { CheckpointButton } from "@/checkpoints/CheckpointButton"
 import { useKeptCheckpoint } from "@/checkpoints/useKeptCheckpoint"
 import { StarBanner } from "@/courseStars/StarBanner"
 import { StarCount } from "@/courseStars/StarCount"
@@ -67,6 +68,7 @@ export function Customizer({ assets, course }: CustomizerProps) {
       <StarWipe />
       <TitleScreen />
       <PauseMenu />
+      {playing && <CheckpointButton />}
       <Curtain />
       <LoadingScreen assets={assets} onArrive={showTitle} />
     </div>
