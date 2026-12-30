@@ -1,23 +1,24 @@
 import { useFrame, useThree } from "@react-three/fiber"
-import { useEffect, useRef } from "react"
-import { BasicShadowMap, type DirectionalLight, PCFShadowMap, VSMShadowMap } from "three"
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react"
+import { BasicShadowMap, type DirectionalLight, PCFShadowMap, Vector3, VSMShadowMap } from "three"
 import { playerSpot } from "@/player/playerSpot"
 import { refreshMaterials } from "@/render/refreshMaterials"
 import { useAffordable } from "@/touch/useAffordable"
 import { keyLight, towardKeyLight } from "./keyLight"
+import {
+  aimKeyLight,
+  createShadowFade,
+  fadingShadowFilter,
+  keyShadowDepth,
+  setShadowFade,
+} from "./keyShadow"
 import { type ShadowTypeName, useRenderLightsTuning } from "./useRenderLightsTuning"
-
-const KEY_DISTANCE = 12
 
 const KEY_AIM_HEIGHT = 0.9
 
-const KEY_SHADOW_REACH = 4
-
-const KEY_SHADOW_NEAR = 0.5
-
-const KEY_SHADOW_FAR = 30
-
 const SHADOW_MAP_TYPES = { Basic: BasicShadowMap, PCF: PCFShadowMap, VSM: VSMShadowMap }
+
+const aim = new Vector3()
 
 export function RenderLights() {
   const tuning = useRenderLightsTuning()
@@ -26,7 +27,14 @@ export function RenderLights() {
   const renderer = useThree((state) => state.gl)
   const { shadows } = useAffordable()
   const castsShadows = tuning.keyCastShadows && shadows
+  const reach = tuning.shadowReach
+  const { distance, near, far } = keyShadowDepth(reach)
+  const shadowFilter = useShadowFilter(tuning.shadowType, tuning.shadowFade)
   useShadowType(tuning.shadowType)
+
+  useLayoutEffect(() => {
+    key.current.shadow.camera.updateProjectionMatrix()
+  }, [reach])
 
   useEffect(() => {
     scene.environmentIntensity = tuning.environmentIntensity
@@ -39,10 +47,9 @@ export function RenderLights() {
   useFrame(() => {
     const light = key.current
     towardKeyLight(keyLight.towardLight, tuning.keyAzimuth, tuning.keyElevation)
-    light.target.position.copy(playerSpot.feet)
-    light.target.position.y += KEY_AIM_HEIGHT
-    light.position.copy(light.target.position).addScaledVector(keyLight.towardLight, KEY_DISTANCE)
-    light.target.updateMatrixWorld()
+    aim.copy(playerSpot.feet)
+    aim.y += KEY_AIM_HEIGHT
+    aimKeyLight(light, aim, keyLight.towardLight, distance)
   })
 
   return (
@@ -54,15 +61,16 @@ export function RenderLights() {
         castShadow={castsShadows}
         shadow-mapSize-width={tuning.shadowMapSize}
         shadow-mapSize-height={tuning.shadowMapSize}
-        shadow-bias={tuning.shadowBias}
+        shadow-bias={-tuning.shadowDepthBias / (far - near)}
         shadow-normalBias={tuning.shadowNormalBias}
         shadow-radius={tuning.shadowRadius}
-        shadow-camera-left={-KEY_SHADOW_REACH}
-        shadow-camera-right={KEY_SHADOW_REACH}
-        shadow-camera-top={KEY_SHADOW_REACH}
-        shadow-camera-bottom={-KEY_SHADOW_REACH}
-        shadow-camera-near={KEY_SHADOW_NEAR}
-        shadow-camera-far={KEY_SHADOW_FAR}
+        shadow-filterNode={shadowFilter}
+        shadow-camera-left={-reach}
+        shadow-camera-right={reach}
+        shadow-camera-top={reach}
+        shadow-camera-bottom={-reach}
+        shadow-camera-near={near}
+        shadow-camera-far={far}
       />
       <hemisphereLight
         color={tuning.hemisphereSky}
@@ -71,6 +79,12 @@ export function RenderLights() {
       />
     </>
   )
+}
+
+function useShadowFilter(type: ShadowTypeName, fadeShare: number) {
+  const fade = useMemo(createShadowFade, [])
+  useLayoutEffect(() => setShadowFade(fade, fadeShare), [fade, fadeShare])
+  return useMemo(() => fadingShadowFilter(type, fade), [type, fade])
 }
 
 function useShadowType(type: ShadowTypeName) {
