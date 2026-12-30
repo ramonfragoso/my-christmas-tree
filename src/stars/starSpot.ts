@@ -1,10 +1,18 @@
-const HOLDER_TOP_BEFORE_MEASURED = 43.5
+import type { Vector3 } from "three"
+
+const TIP_BEFORE_MEASURED = 43.5
 
 export const starSpot = {
-  holderTop: HOLDER_TOP_BEFORE_MEASURED,
-  height: HOLDER_TOP_BEFORE_MEASURED,
+  x: 0,
+  z: 0,
+  spikeTip: TIP_BEFORE_MEASURED,
+  spikeRadius: 0,
+  height: TIP_BEFORE_MEASURED,
 }
 
-export function placeStarHolder(top: number) {
-  if (top > 0) starSpot.holderTop = top
+export function placeStarHolder(tip: Vector3, radius: number) {
+  starSpot.x = tip.x
+  starSpot.z = tip.z
+  starSpot.spikeTip = tip.y
+  starSpot.spikeRadius = radius
 }

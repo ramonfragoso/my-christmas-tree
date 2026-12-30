@@ -9,7 +9,7 @@ import { burstOfSparkles, glowAround } from "@/sparkles/sparkleBursts"
 import { starPanelTurn } from "@/starStation/starPanel"
 import { chosenStar } from "./chosenStar"
 import { FIRST_STAR, STAR_KINDS, type StarKind } from "./starKinds"
-import { setCourseStarWidths, starFactor, starHalfHeight } from "./starSizes"
+import { setCourseStarWidths, starFactor, starHeightOverSpike } from "./starSizes"
 import { starSpot } from "./starSpot"
 import { useStarParts } from "./useStarParts"
 import { useStarTuning } from "./useStarTuning"
@@ -68,9 +68,9 @@ export function useTreeStar() {
     const width = tuning.treeWidths[state.shown]
     const factor = starFactor(state.shown, width)
     starSpot.height =
-      starSpot.holderTop + tuning.seats[state.shown] * width + starHalfHeight(state.shown) * factor
+      starSpot.spikeTip + starHeightOverSpike(state.shown, factor, starSpot.spikeRadius)
     if (state.arriving === 0) {
-      center.set(0, starSpot.height, 0)
+      center.set(starSpot.x, starSpot.height, starSpot.z)
       glowAround(center, width * 2.4, ARRIVES_IN)
       burstOfSparkles(center, width, SPARKLES_ON_ARRIVAL)
     }
@@ -83,7 +83,7 @@ export function useTreeStar() {
       const shown = kind === state.shown
       group.visible = shown || loading.stage !== "ready"
       group.scale.setScalar(shown ? Math.max(size, HIDDEN) : HIDDEN)
-      group.position.y = starSpot.height
+      group.position.set(starSpot.x, starSpot.height, starSpot.z)
       group.rotation.y = state.turn + starPanelTurn.angle
     }
   })
