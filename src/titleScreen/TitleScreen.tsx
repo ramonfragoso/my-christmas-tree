@@ -1,4 +1,6 @@
 import { useRef, useState } from "react"
+import { X_PROFILE } from "@/credits/credits"
+import { XLink, XLogo } from "@/credits/XLink"
 import { startGame, useCurtain, useGameScreen } from "@/gameFlow/gameFlow"
 import { OptionsPanel } from "@/options/OptionsPanel"
 import { HomeScreenHint } from "@/touch/HomeScreenHint"
@@ -35,28 +37,34 @@ function ShownTitleScreen() {
 }
 
 function TitleChoices({ onOptions }: { onOptions: () => void }) {
-  const column = useRef<HTMLDivElement>(null)
-  useMenuFocus(column, {})
+  const menu = useRef<HTMLDivElement>(null)
+  useMenuFocus(menu, {})
 
   return (
-    <div ref={column} className="title-column">
-      <Logo className="title-logo" />
-      <div className="title-choices">
-        <CandyButton
-          size="large"
-          sound="uiConfirm"
-          first
-          className="title-play fluffy"
-          onClick={startGame}
-        >
-          Play
-        </CandyButton>
-        <CandyButton tone="green" className="title-second" onClick={onOptions}>
-          Options
-        </CandyButton>
+    <div ref={menu}>
+      <div className="title-column">
+        <Logo className="title-logo" />
+        <div className="title-choices">
+          <CandyButton
+            size="large"
+            sound="uiConfirm"
+            first
+            className="title-play fluffy"
+            onClick={startGame}
+          >
+            Play
+          </CandyButton>
+          <CandyButton tone="green" className="title-second" onClick={onOptions}>
+            Options
+          </CandyButton>
+        </div>
+        <Hints hints={HINTS} />
+        <HomeScreenHint />
       </div>
-      <Hints hints={HINTS} />
-      <HomeScreenHint />
+      <XLink className="candy title-follow">
+        <XLogo />
+        {X_PROFILE.handle}
+      </XLink>
     </div>
   )
 }
