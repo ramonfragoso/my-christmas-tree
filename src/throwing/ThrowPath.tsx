@@ -20,6 +20,8 @@ const MOST_POINTS = MOST_STEPS + 1
 
 const STEP_SECONDS = 0.06
 
+const LANDING_BEND = 2
+
 const RING_SEGMENTS = 32
 
 const RING_LIFT = 0.01
@@ -39,6 +41,12 @@ const next = new Vector3()
 const segment = new Vector3()
 
 const normal = new Vector3()
+
+const contact = new Vector3()
+
+const landing = new Vector3()
+
+const drop = new Vector3()
 
 const ringTurn = new Quaternion()
 
@@ -128,9 +136,13 @@ export function ThrowPath() {
         )
         if (touch) {
           landed = true
-          points[pointCount++].copy(previous).addScaledVector(swept, touch.time_of_impact)
+          const stop = points[pointCount++].copy(previous)
+          stop.addScaledVector(swept, touch.time_of_impact)
           normal.copy(touch.normal1 as Vector3)
-          showRing(ring.current, previous.copy(touch.witness1 as Vector3), normal)
+          contact.copy(touch.witness1 as Vector3)
+          landing.copy(stop).addScaledVector(normal, -drop.subVectors(stop, contact).dot(normal))
+          bendToLanding(points, pointCount, landing)
+          showRing(ring.current, landing, normal)
           continue
         }
         points[pointCount++].copy(next)
@@ -183,6 +195,13 @@ export function ThrowPath() {
 function hide(arc: Mesh, ring: Mesh) {
   arc.scale.setScalar(0)
   ring.scale.setScalar(0)
+}
+
+function bendToLanding(points: Vector3[], count: number, end: Vector3) {
+  drop.subVectors(end, points[count - 1])
+  for (let index = 1; index < count; index++) {
+    points[index].addScaledVector(drop, (index / (count - 1)) ** LANDING_BEND)
+  }
 }
 
 function showRing(ring: Mesh, point: Vector3, surfaceNormal: Vector3) {
