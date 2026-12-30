@@ -1,0 +1,35 @@
+.checkpoint-button {
+  position: fixed;
+  top: calc(12px + var(--safe-top, 0px));
+  left: 75%;
+  z-index: 80;
+  transform: translateX(-50%);
+}
+
+.stage:has([role="dialog"]:not(.pause-panel)) .checkpoint-button {
+  visibility: hidden;
+}
+
+.checkpoint-button .candy {
+  animation: checkpoint-button-pops 0.45s cubic-bezier(0.3, 1.7, 0.5, 1);
+  padding-inline: 0.7em 1em;
+  font-size: 1.1em;
+}
+
+.checkpoint-button .checkpoint-lamp {
+  width: 1.35em;
+  height: 1.35em;
+}
+
+.checkpoint-return {
+  width: 1.2em;
+  height: 1.2em;
+  flex: none;
+}
+
+@keyframes checkpoint-button-pops {
+  from {
+    opacity: 0;
+    transform: translateY(-1em) scale(0.4);
+  }
+}

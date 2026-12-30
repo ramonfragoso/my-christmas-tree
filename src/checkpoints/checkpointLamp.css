@@ -1,0 +1,9 @@
+.checkpoint-lamp {
+  flex: none;
+  width: 2em;
+  height: 2em;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, var(--snow), #3dff8a 35%, var(--pine) 100%);
+  box-shadow: 0 0 1em 0.2em rgb(61 255 138 / 0.7);
+}
