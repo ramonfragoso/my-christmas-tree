@@ -96,6 +96,37 @@ def curtain():
     return (low / np.abs(low).max() + 0.4 * high / np.abs(high).max() * swell) * swell
 
 
+def star_catch():
+    climb = [523.3, 587.3, 659.3, 784.0, 880.0, 1046.5, 1174.7, 1318.5, 1568.0]
+    starts = np.linspace(0, 1, len(climb)) ** 0.7 * 0.9
+    rising = [(at, (0.25 + 0.05 * step) * struck(0.6, hertz, 0.09)) for step, (at, hertz) in enumerate(zip(starts, climb))]
+    seconds = 0.6
+    time = clock(seconds)
+    hertz = 500 + 2600 * (time / seconds) ** 0.6
+    whoosh = band(noise(seconds, 11), 700, 5000)
+    whoosh = whoosh / np.abs(whoosh).max() * np.sin(np.pi * time / seconds) ** 0.7
+    whistle = 0.3 * np.sin(2 * np.pi * np.cumsum(hertz) / RATE) * np.exp(-time / 0.22)
+    chord = [(1.24, 0.5 * struck(1.4, hertz, 0.4)) for hertz in (1046.5, 1318.5, 1568.0, 2093.0)]
+    return placed(2.7, *rising, (1.2, 0.55 * whoosh + whistle), *chord)
+
+
+def star_count():
+    return placed(1.0, (0, 0.5 * struck(0.8, 1318.5, 0.14)), (0.09, 0.8 * struck(0.9, 2093.0, 0.22)))
+
+
+def star_station():
+    hum_seconds = 0.9
+    time = clock(hum_seconds)
+    hertz = 110 + 220 * (time / hum_seconds) ** 1.5
+    hum = 0.5 * np.sin(2 * np.pi * np.cumsum(hertz) / RATE) * (time / hum_seconds) * np.minimum((hum_seconds - time) / 0.1, 1)
+    notes = [(0.7 + 0.11 * step, 0.7 * struck(1.6, hertz, 0.35)) for step, hertz in enumerate((784.0, 987.8, 1174.7, 1568.0))]
+    return placed(2.6, (0, hum), *notes)
+
+
+def refuse():
+    return placed(0.35, (0, wood(0.16, 300, 210, 0.045)), (0.12, 0.9 * wood(0.2, 240, 165, 0.055)))
+
+
 SOUNDS = {
     "ui_hover": hover,
     "ui_press": press,
@@ -103,6 +134,10 @@ SOUNDS = {
     "ui_back": back,
     "ui_jingle": jingle,
     "ui_curtain": curtain,
+    "ui_star_count": star_count,
+    "ui_refuse": refuse,
+    "star_catch": star_catch,
+    "star_station": star_station,
 }
 
 

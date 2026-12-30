@@ -16,6 +16,10 @@ import { type ModelNodes, type ModelPart, nodeOf, partOf } from "@/models/modelP
 import { useModel } from "@/models/useModel"
 import { machineTileParts } from "@/plungerMachine/machineModel"
 import { fadeNearCamera } from "@/nearFade/nearFade"
+import { STAR_KINDS } from "@/stars/starKinds"
+import type { StarParts } from "@/stars/stars"
+import { useStarParts } from "@/stars/useStarParts"
+import { starStationLook } from "@/starStation/stationModel"
 import { ENVIRONMENT_MODEL } from "@/room/roomModels"
 import {
   CHECKPOINT_MODEL,
@@ -25,6 +29,8 @@ import {
   PROPS_MODEL,
   ROOM_MATERIALS,
   SEE_THROUGH_PARTS,
+  STAR_STATION_LOOK,
+  starLookName,
 } from "./propModels"
 import type { PropKind } from "./propKinds"
 
@@ -59,6 +65,7 @@ export function usePropLooks(): PropLooks {
   const props = useModel(PROPS_MODEL)
   const checkpoint = useModel(CHECKPOINT_MODEL)
   const environment = useModel(ENVIRONMENT_MODEL)
+  const stars = useStarParts()
 
   return useMemo(() => {
     const nodes = { ...props.nodes, ...checkpoint.nodes }
@@ -79,7 +86,7 @@ export function usePropLooks(): PropLooks {
       worn.set(material, ready)
       return ready
     }
-    return Object.fromEntries(
+    const modelled = Object.fromEntries(
       Object.entries(LOOK_MODELS).map(([look, model]) => {
         const partNamed = (name: string): PropPart => {
           const part = partOf(nodes, PROPS_MODEL, name)
@@ -111,7 +118,27 @@ export function usePropLooks(): PropLooks {
         ]
       }),
     )
-  }, [props.nodes, checkpoint.nodes, environment.nodes])
+    return { ...modelled, ...starLooks(stars), [STAR_STATION_LOOK]: starStationLook() }
+  }, [props.nodes, checkpoint.nodes, environment.nodes, stars])
+}
+
+function starLooks(stars: StarParts): PropLooks {
+  return Object.fromEntries(
+    STAR_KINDS.map((kind) => {
+      const name = starLookName(kind)
+      const { geometry, material } = stars[kind]
+      const parts = [{ name, geometry, material: material.clone() }]
+      return [
+        name,
+        {
+          parts,
+          boxes: [],
+          half: halfSizeOf(parts),
+          moving: [],
+        },
+      ]
+    }),
+  )
 }
 
 function movingPartsOf(kind: PropKind, props: ModelNodes, checkpoint: ModelNodes): PropPart[] {

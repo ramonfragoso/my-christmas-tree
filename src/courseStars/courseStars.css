@@ -1,0 +1,139 @@
+.star-count {
+  position: fixed;
+  top: calc(14px + var(--safe-top, 0px));
+  left: calc(16px + var(--safe-left, 0px));
+  z-index: 24;
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0.25em 0.9em 0.25em 0.45em;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  background: rgb(53 16 26 / 0.78);
+  font-family: var(--font-title);
+  font-size: clamp(20px, calc(12px + 1.6cqh), 28px);
+  line-height: 1.2;
+  text-shadow: 0 0.08em 0 var(--ink);
+  pointer-events: none;
+  transition:
+    opacity 0.25s,
+    transform 0.35s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+
+.star-count svg {
+  width: 1.5em;
+  height: 1.5em;
+  flex: none;
+}
+
+.star-count[data-hidden="true"] {
+  opacity: 0;
+  transform: translateY(-120%);
+}
+
+.star-count[data-complete="true"] {
+  box-shadow: 0 0 0.7em 0.1em rgb(246 195 91 / 0.75);
+}
+
+.star-count[data-beside-tools="true"] {
+  left: 50%;
+}
+
+@media (pointer: coarse) {
+  .star-count {
+    top: calc(17px + var(--safe-top, 0px));
+    left: calc(max(92px, 21cqw) + var(--safe-left, 0px));
+  }
+}
+
+.star-banner {
+  position: fixed;
+  top: 0;
+  left: 50%;
+  z-index: 26;
+  transform: translate(-50%, calc(-100% - 60px));
+  transition: transform 0.4s cubic-bezier(0.5, 0, 0.8, 0.4);
+  pointer-events: none;
+}
+
+.star-banner[data-shown="true"] {
+  transform: translate(-50%, 0);
+  transition: transform 0.6s cubic-bezier(0.3, 1.45, 0.5, 1);
+}
+
+.star-banner-coat {
+  --fluff: clamp(24px, 5cqh, 38px);
+  align-items: center;
+  min-width: clamp(250px, 32cqh + 90px, 380px);
+  margin-top: -40px;
+  padding: calc(46px + var(--safe-top, 0px)) 2em 1.3em;
+}
+
+.star-banner-snow {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  opacity: 0.6;
+}
+
+.star-banner-count {
+  position: relative;
+  display: flex;
+  align-items: center;
+  font-family: var(--font-title);
+  font-size: clamp(38px, 9cqh, 68px);
+  line-height: 1.1;
+  text-shadow:
+    0 0.05em 0 var(--ink),
+    0 0.1em 0 var(--ink);
+}
+
+.star-banner-count svg {
+  width: 1.35em;
+  height: 1.35em;
+  margin-right: 0.25em;
+}
+
+.star-banner-found {
+  display: inline-block;
+}
+
+.star-banner[data-shown="true"] [data-ticked="true"] .star-banner-found {
+  animation: star-counts 0.5s cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+
+.star-banner[data-shown="true"] [data-ticked="true"] svg {
+  animation: star-spins 0.7s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+.star-banner-note {
+  position: relative;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+@keyframes star-counts {
+  from {
+    transform: translateY(-0.35em) scale(1.7);
+  }
+}
+
+@keyframes star-spins {
+  from {
+    transform: rotate(-144deg) scale(1.5);
+  }
+}
+
+[data-calm="true"] :is(.star-count, .star-banner, .star-banner[data-shown="true"]) {
+  transition: opacity 0.3s;
+}
+
+[data-calm="true"] .star-banner:not([data-shown="true"]) {
+  transform: translate(-50%, 0);
+  opacity: 0;
+}
+
+[data-calm="true"] .star-banner :is(svg, span) {
+  animation: none !important;
+}

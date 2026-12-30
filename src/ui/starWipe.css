@@ -1,0 +1,48 @@
+.star-wipe {
+  --hole: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 4l13.500 29.500 32 3.800-23.800 21.900 6.400 31.700L50 75 21.900 90.900l6.400-31.700L4.500 37.300l32-3.800z'/%3E%3C/svg%3E");
+  position: fixed;
+  inset: 0;
+  z-index: 65;
+  pointer-events: none;
+}
+
+.star-wipe > div {
+  position: absolute;
+  inset: 0;
+  mask:
+    linear-gradient(#000 0 0),
+    var(--hole) 50% 50% / var(--across) var(--across) no-repeat;
+  mask-composite: exclude;
+  transition: mask-size 0.5s cubic-bezier(0.5, 0, 0.3, 1);
+  visibility: visible;
+}
+
+.star-wipe-gold {
+  --across: 440cqmax;
+  background: var(--gold);
+}
+
+.star-wipe-red {
+  --across: 480cqmax;
+  background:
+    url("./art/felt.webp") 0 0 / 160px,
+    var(--cranberry);
+}
+
+.star-wipe[data-shut="true"] .star-wipe-gold {
+  --across: 0px;
+}
+
+.star-wipe[data-shut="true"] .star-wipe-red {
+  --across: 0px;
+}
+
+[data-calm="true"] .star-wipe > div {
+  mask: none;
+  opacity: 0;
+  transition: opacity 0.45s;
+}
+
+[data-calm="true"] .star-wipe[data-shut="true"] > div {
+  opacity: 1;
+}

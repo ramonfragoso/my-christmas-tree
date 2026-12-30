@@ -27,7 +27,7 @@ import {
   type MotionInput,
   stepPlayerMotion,
 } from "./playerMotion"
-import { holdPlayer, isPlayerFrozen, playerSpawn } from "./playerSpawn"
+import { holdPlayer, isPlayerFrozen, isPlayerHeldStill, playerSpawn } from "./playerSpawn"
 import { playerSpot } from "./playerSpot"
 import { usePlayerControls } from "./usePlayerControls"
 import { usePlayerTuning } from "./usePlayerTuning"
@@ -148,7 +148,8 @@ export function usePlayerMovement() {
     const player = body.current
     if (!player) return
     playerSpot.feet.copy(player.translation())
-    playerSpot.velocity.copy(motion.velocity)
+    if (isPlayerHeldStill()) playerSpot.velocity.set(0, 0, 0)
+    else playerSpot.velocity.copy(motion.velocity)
     playerSpot.grounded = motion.grounded
     playerSpot.hanging = motion.hanging
     playerSpot.lastJumpPeak = motion.lastJumpPeak

@@ -1,4 +1,5 @@
 import type { Course, Piece, Prop } from "@/courses/course"
+import { newStarId } from "@/courseStars/collectedStars"
 
 export type CourseItem = Piece | Prop
 
@@ -8,6 +9,12 @@ export function isProp(item: CourseItem): item is Prop {
 
 export function isPiece(item: CourseItem): item is Piece {
   return !isProp(item)
+}
+
+export function copyOfItem(item: CourseItem): CourseItem {
+  const copy = { ...item, groups: undefined }
+  if (!isProp(copy) || !copy.star) return copy
+  return { ...copy, star: { ...copy.star, id: newStarId() } }
 }
 
 export function itemsOf({ pieces, props }: Course): CourseItem[] {

@@ -1,10 +1,10 @@
-const HEIGHT_BEFORE_MEASURED = 6.54
+const HOLDER_TOP_BEFORE_MEASURED = 43.5
 
-const GAP_ABOVE_TREE = 0.26
+export const starSpot = {
+  holderTop: HOLDER_TOP_BEFORE_MEASURED,
+  height: HOLDER_TOP_BEFORE_MEASURED,
+}
 
-export const starSpot = { height: HEIGHT_BEFORE_MEASURED }
-
-export function placeStarAbove(treeTop: number) {
-  if (treeTop <= 0) return
-  starSpot.height = treeTop + GAP_ABOVE_TREE
+export function placeStarHolder(top: number) {
+  if (top > 0) starSpot.holderTop = top
 }

@@ -1,4 +1,5 @@
 import type { Prop } from "@/courses/course"
+import { FIRST_STAR, type StarKind } from "@/stars/starKinds"
 import { FLOOR_PLANKS } from "@/plungerMachine/machineNodes"
 import { PLANK_VARIANTS, type PropKind, WRAPS } from "./propKinds"
 
@@ -100,7 +101,9 @@ export const LOOK_MODELS: Record<string, LookModel> = {
   },
 }
 
-export const LOOKS = Object.keys(LOOK_MODELS)
+export const STAR_STATION_LOOK = "star-station"
+
+export const LOOKS = [...Object.keys(LOOK_MODELS), STAR_STATION_LOOK]
 
 export const COLLIDER_KEYS: Record<string, readonly string[]> = {
   platform: ["floor", "rail_1", "rail_2"],
@@ -115,7 +118,12 @@ export const BODY_COLLIDER = "body"
 export function lookOf(prop: Prop) {
   if (prop.kind === "plank") return `plank-${prop.variant ?? PLANK_VARIANTS[0]}`
   if (prop.kind === "gift-box") return `gift-box-${prop.wrap ?? WRAPS[0]}`
+  if (prop.kind === "star") return starLookName(prop.star?.kind ?? FIRST_STAR)
   return prop.kind
+}
+
+export function starLookName(kind: StarKind) {
+  return `star-${kind}`
 }
 
 export function colliderNodesOf(look: string) {

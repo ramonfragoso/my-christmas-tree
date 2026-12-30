@@ -14,7 +14,7 @@ import {
   select,
   selectedIndexes,
 } from "./courseDraft"
-import { changeItems, type CourseItem, isProp, itemsOf } from "./courseItems"
+import { changeItems, copyOfItem, type CourseItem, isProp, itemsOf } from "./courseItems"
 import type { Aimed, AimHit, AimSkip } from "./editorAim"
 import { snapping } from "./editorMode"
 import { changedItem } from "./groupTransform"
@@ -112,7 +112,7 @@ export function liftCopies(aimed: number, distance: number) {
   const draft = currentDraft()
   if (!draft) return
   const items = itemsOf(draft.course)
-  addAndSelect(withMarked(aimed).map((index) => copyOf(items[index])))
+  addAndSelect(withMarked(aimed).map((index) => copyOfItem(items[index])))
   beginItems(selectedIndexes(), distance, draft.course)
 }
 
@@ -179,7 +179,7 @@ export function stampLift() {
   const placed = lift.indexes.map((index) => items[index])
   const { raise, reach } = lift
   dropLift()
-  addAndSelect(placed.map(copyOf))
+  addAndSelect(placed.map(copyOfItem))
   beginItems(selectedIndexes(), reach, draft.course)
   if (lift) lift.raise = raise
 }
@@ -285,10 +285,6 @@ function showLift(shown: Lift, floating: boolean) {
 function withMarked(aimed: number) {
   const marked = selectedIndexes()
   return marked.includes(aimed) ? marked : [aimed]
-}
-
-function copyOf(item: CourseItem): CourseItem {
-  return { ...item, groups: undefined }
 }
 
 function pivotOf({ templates, spawn }: LiftStart) {

@@ -1,5 +1,6 @@
 import { useFrame } from "@react-three/fiber"
 import { useEffect, useMemo, useRef } from "react"
+import { stagedShot } from "@/camera/stagedShot"
 import { doorSwing } from "@/doors/doorSwing"
 import { useDoorTuning } from "@/doors/useDoorTuning"
 import { useDoorway } from "@/doors/useDoorway"
@@ -88,6 +89,6 @@ export function useEntrance() {
     doorSwing.passable = phase.current === "slamming"
 
     fog.current = outside ? 1 : Math.max(fog.current - delta / clearTime, 0)
-    setRoomFogStrength(fog.current)
+    setRoomFogStrength(stagedShot.weight > 0 ? 0 : fog.current)
   }, INTERACT_PRIORITY)
 }

@@ -25,6 +25,8 @@ import { useKeptInstances } from "@/render/keptInstances"
 import { DRAW_PROPS_PRIORITY } from "@/world/physicsSettings"
 import { type PhysicsWorld, POLE_GROUPS, PROP_GROUPS, type Rapier } from "@/world/sceneQueries"
 import { PlungerMachines } from "@/plungerMachine/PlungerMachines"
+import { CourseStars } from "@/courseStars/CourseStars"
+import { StarStations } from "@/starStation/StarStations"
 import { Tethers } from "@/tethers/Tethers"
 import { hasTethers, useTethers } from "@/tethers/useTethers"
 import { Wardrobes } from "@/wardrobe/Wardrobes"
@@ -140,6 +142,8 @@ export function CourseProps({ props, triggers = NO_TRIGGERS, frozen = false }: C
       />
       <Wardrobes props={props} shown={shown} box={looks.wardrobe.boxes[0]} active={!frozen} />
       <Checkpoints props={props} shown={shown} ball={looks.checkpoint.moving[0]} active={!frozen} />
+      <CourseStars props={props} shown={shown} active={!frozen} />
+      <StarStations props={props} shown={shown} active={!frozen} />
       {tethered > 0 && (
         <Tethers
           ties={ties}
@@ -325,7 +329,7 @@ function turnOf(rotation: Vector3Tuple) {
 function ownersByLook(props: readonly Prop[]) {
   const owners = Object.fromEntries(LOOKS.map((look) => [look, [] as number[]]))
   props.forEach((prop, index) => {
-    if (prop.kind !== "plunger") owners[lookOf(prop)].push(index)
+    if (prop.kind !== "plunger" && prop.kind !== "star") owners[lookOf(prop)].push(index)
   })
   return owners
 }

@@ -1,28 +1,41 @@
-import { valueStore } from "@/events/valueStore"
+import { Color, type Material, type MeshStandardMaterial, type Object3D } from "three"
+import { type ModelPart, partOf } from "@/models/modelPart"
+import { STAR_KINDS, type StarKind } from "./starKinds"
 
 export const STAR_MODEL = "/models/stars.glb"
 
-export const STAR_KINDS = ["fivePoint", "sixPoint", "mario", "staryu"] as const
-
-export type StarKind = (typeof STAR_KINDS)[number]
-
-type StarModel = { label: string; part: string; lift: number }
-
-export const STARS: Record<StarKind, StarModel> = {
-  fivePoint: { label: "5 Point Star", part: "5_point_star_Baked001", lift: 0 },
-  sixPoint: { label: "6 Point Star", part: "6_point_star_Baked001", lift: 0.1 },
-  mario: { label: "Mario Star", part: "mariostar_Baked001", lift: 0 },
-  staryu: { label: "Staryu", part: "staryu_Baked001", lift: 0 },
+const STAR_PARTS: Record<StarKind, string> = {
+  fivePoint: "5_point_star_Baked001",
+  sixPoint: "6_point_star_Baked001",
+  mario: "mariostar_Baked001",
+  staryu: "staryu_Baked001",
 }
 
-const FIRST_STAR: StarKind = "fivePoint"
+const METAL_WITH_NOTHING_TO_REFLECT = 0.6
 
-const chosenStar = valueStore<StarKind | null>(FIRST_STAR)
+const WASHOUT_SHADE = "#8c8c8c"
 
-export function useChosenStar() {
-  return chosenStar.use()
+export type StarParts = Record<StarKind, ModelPart>
+
+const known = new WeakMap<object, StarParts>()
+
+export function starPartsOf(nodes: Record<string, Object3D>): StarParts {
+  const before = known.get(nodes)
+  if (before) return before
+  const parts = Object.fromEntries(
+    STAR_KINDS.map((kind) => {
+      const { geometry, material } = partOf(nodes, STAR_MODEL, STAR_PARTS[kind])
+      const part: ModelPart = { geometry, material: paintedMetal(material) }
+      return [kind, part]
+    }),
+  ) as StarParts
+  known.set(nodes, parts)
+  return parts
 }
 
-export function toggleStar(kind: StarKind) {
-  chosenStar.set(chosenStar.get() === kind ? null : kind)
+function paintedMetal(material: Material) {
+  const painted = material.clone() as MeshStandardMaterial
+  painted.metalness *= METAL_WITH_NOTHING_TO_REFLECT
+  painted.color.multiply(new Color(WASHOUT_SHADE))
+  return painted
 }

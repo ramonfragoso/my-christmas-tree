@@ -27,6 +27,7 @@ const WAKE_UP = true
 
 const playerHold = {
   frozen: false,
+  still: false,
   placeAtSpawn: false,
   dropFromLedge: false,
   faceSpawn: true,
@@ -78,6 +79,14 @@ export function freezePlayer(frozen: boolean) {
   playerHold.frozen = frozen
 }
 
+export function holdPlayerStill(still: boolean) {
+  playerHold.still = still
+}
+
+export function isPlayerHeldStill() {
+  return playerHold.still
+}
+
 export function isPlayerFrozen() {
   return playerHold.frozen
 }
@@ -104,8 +113,9 @@ export function holdPlayer(
     playerHold.pushOutOf = []
   }
   if (playerHold.posedYaw !== null) motion.grounded = true
-  if (playerHold.frozen) jump.pressed = false
-  return playerHold.frozen
+  const held = playerHold.frozen || playerHold.still
+  if (held) jump.pressed = false
+  return held
 }
 
 function pushOut(body: RapierRigidBody, colliders: readonly RapierCollider[]) {

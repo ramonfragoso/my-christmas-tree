@@ -3,7 +3,7 @@ import { stopCarrying } from "@/carry/carriedPlunger"
 import { dropThing } from "@/carry/carriedThing"
 import { enterCourse, putCourseBack, setCourse, standByTree } from "@/courses/chosenCourse"
 import { valueStore } from "@/events/valueStore"
-import { closePanel, isPanelOpen, openPanel, panelHoldsInput } from "@/input/openPanel"
+import { closePanel, isPanelOpen, openPanel, panelJustUsed } from "@/input/openPanel"
 import { inputDevice } from "@/input/inputDevice"
 import { lockPointer } from "@/input/pointerLockTarget"
 import { freezePlayer, posePlayer } from "@/player/playerSpawn"
@@ -80,7 +80,7 @@ export function leaveToTitle() {
 }
 
 export function pauseGame(lockedBefore: Element | null) {
-  if (screenStore.get() !== "playing" || curtainStore.get() !== "open" || panelHoldsInput()) return
+  if (screenStore.get() !== "playing" || curtainStore.get() !== "open" || panelJustUsed()) return
   openPanel(lockedBefore)
   pausedStore.set(true)
 }

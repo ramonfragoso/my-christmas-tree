@@ -2,6 +2,7 @@ import { type ReactNode, useRef, useState } from "react"
 import type { StepDirection } from "@/input/padButtons"
 import { useTouchDevice } from "@/touch/touchDevice"
 import { CreditsPage } from "@/credits/CreditsPage"
+import { ResetStars } from "@/courseStars/ResetStars"
 import { CandyButton } from "@/ui/CandyButton"
 import { CoatPanel } from "@/ui/CoatPanel"
 import { Hints } from "@/ui/Hints"
@@ -201,6 +202,7 @@ function ComfortPage() {
           onChange={(on) => changeSettings({ vibration: on })}
         />
       )}
+      <ResetStars />
     </>
   )
 }

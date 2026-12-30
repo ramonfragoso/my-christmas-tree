@@ -1,8 +1,9 @@
-import { type PointerEvent, type RefObject, useEffect, useLayoutEffect, useRef } from "react"
+import { type RefObject, useEffect, useLayoutEffect, useRef } from "react"
 import { IN_DEVELOPMENT } from "@/debug/development"
 import { isPointing } from "@/input/useFollowedInput"
+import { useDragSideways } from "@/input/useDragSideways"
 import { usePanelControls } from "@/input/usePanelControls"
-import { onStageTurn, pointOnStage, type StagePoint, stageSize } from "@/touch/stage"
+import { onStageTurn, stageSize } from "@/touch/stage"
 import { useTouchDevice } from "@/touch/touchDevice"
 import { CandyButton } from "@/ui/CandyButton"
 import { CoatPanel } from "@/ui/CoatPanel"
@@ -71,7 +72,7 @@ function OpenWardrobe() {
   const focus = useWardrobeFocus()
   const touch = useTouchDevice()
   const panel = useRef<HTMLDivElement>(null!)
-  const turning = useTurningByDrag()
+  const turning = useDragSideways(turnWithDrag)
   usePanelControls(CONTROLS)
   usePlayerBeside(panel, touch)
   useFocusInView(panel)
@@ -281,28 +282,4 @@ function usePlayerBeside(panel: RefObject<HTMLDivElement>, touch: boolean) {
       window.removeEventListener("resize", measure)
     }
   }, [panel, touch])
-}
-
-function useTurningByDrag() {
-  const finger = useRef<{ pointer: number; at: StagePoint } | null>(null)
-
-  function letGo(event: PointerEvent) {
-    if (finger.current?.pointer === event.pointerId) finger.current = null
-  }
-
-  return {
-    onPointerDown(event: PointerEvent) {
-      if (finger.current) return
-      event.currentTarget.setPointerCapture(event.pointerId)
-      finger.current = { pointer: event.pointerId, at: pointOnStage(event) }
-    },
-    onPointerMove(event: PointerEvent) {
-      if (finger.current?.pointer !== event.pointerId) return
-      const at = pointOnStage(event)
-      turnWithDrag(at.x - finger.current.at.x)
-      finger.current.at = at
-    },
-    onPointerUp: letGo,
-    onPointerCancel: letGo,
-  }
 }

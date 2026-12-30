@@ -5,9 +5,12 @@ import { type RefObject, useEffect, useRef } from "react"
 import { usePageTracking } from "@/analytics/usePageTracking"
 import { CheckpointBanner } from "@/checkpoints/CheckpointBanner"
 import { useKeptCheckpoint } from "@/checkpoints/useKeptCheckpoint"
+import { StarBanner } from "@/courseStars/StarBanner"
+import { StarCount } from "@/courseStars/StarCount"
+import { useRecalledStars } from "@/courseStars/useRecalledStars"
 import type { Course } from "@/courses/course"
 import { Curtain } from "@/gameFlow/Curtain"
-import { prepareGame, showTitle } from "@/gameFlow/gameFlow"
+import { prepareGame, showTitle, useGameScreen } from "@/gameFlow/gameFlow"
 import { useFollowedInput, usePointing } from "@/input/useFollowedInput"
 import { InteractPrompt } from "@/interact/InteractPrompt"
 import type { SceneAsset } from "@/loading/downloads"
@@ -23,6 +26,8 @@ import { ThrowBar } from "@/throwing/ThrowBar"
 import { TitleScreen } from "@/titleScreen/TitleScreen"
 import { TouchControls } from "@/touch/TouchControls"
 import { useForcedFullscreen } from "@/touch/useForcedFullscreen"
+import { StarPanel } from "@/starStation/StarPanel"
+import { StarWipe } from "@/ui/StarWipe"
 import { useInterfaceSounds } from "@/ui/interfaceSounds"
 import { WardrobePanel } from "@/wardrobe/WardrobePanel"
 
@@ -41,6 +46,8 @@ export function Customizer({ assets, course }: CustomizerProps) {
   useInterfaceSounds(stage)
   usePauseButton()
   useCalmStage(stage)
+  useRecalledStars()
+  const playing = useGameScreen() === "playing"
   useEffect(() => prepareGame(course), [course])
 
   return (
@@ -54,6 +61,10 @@ export function Customizer({ assets, course }: CustomizerProps) {
       <TouchPauseButton />
       <BallPicker />
       <WardrobePanel />
+      <StarPanel />
+      {playing && <StarCount />}
+      {playing && <StarBanner />}
+      <StarWipe />
       <TitleScreen />
       <PauseMenu />
       <Curtain />

@@ -13,6 +13,7 @@ import {
   type Wrap,
   WRAPS,
 } from "@/props/propKinds"
+import { isStarKind, STAR_KINDS, type StarKind } from "@/stars/starKinds"
 import { isSurfaceId, type SurfaceId, SURFACES } from "@/surfaces/surfaceNames"
 
 export const PIECE_SHAPES = ["box", "ramp", "cylinder"] as const
@@ -40,8 +41,11 @@ export type Prop = {
   wrap?: Wrap
   ballKind?: BallKind
   tether?: Tether
+  star?: CourseStar
   groups?: readonly string[]
 }
+
+export type CourseStar = { id: string; kind: StarKind }
 
 export type Tether = { to: Vector3Tuple; slack: number }
 
@@ -109,12 +113,14 @@ export function roundedTriple([x, y, z]: Vector3Tuple): Vector3Tuple {
 
 export function parseCourse(value: unknown): Course {
   const course = objectAt(value, "course")
+  const props = course.props === undefined ? [] : arrayAt(course.props, "props").map(parseProp)
+  requireOwnStarIds(props)
   return {
     name: stringAt(course.name, "name"),
     spawn: parseSpawn(course.spawn),
     ...parseFallLimit(course.fallLimit),
     pieces: arrayAt(course.pieces, "pieces").map(parsePiece),
-    props: course.props === undefined ? [] : arrayAt(course.props, "props").map(parseProp),
+    props,
     labels: course.labels === undefined ? [] : arrayAt(course.labels, "labels").map(parseLabel),
     triggers:
       course.triggers === undefined ? [] : arrayAt(course.triggers, "triggers").map(parseTrigger),
@@ -175,6 +181,7 @@ function parseProp(value: unknown, index: number): Prop {
     ...(prop.loose === true && canBeLoose(prop.kind) && { loose: true }),
     ...parseLook(prop.kind, prop, where),
     ...parseTether(prop.kind, prop.tether, `${where}.tether`),
+    ...parseStar(prop.kind, prop.star, `${where}.star`),
     ...parseGroups(prop.groups, `${where}.groups`),
   }
 }
@@ -186,6 +193,21 @@ function parseTether(kind: PropKind, value: unknown, where: string): Pick<Prop, 
   const slack = numberAt(tether.slack ?? DEFAULT_SLACK, `${where}.slack`)
   if (slack < 0) throw new Error(`${where}.slack must not be negative`)
   return { tether: { to: tripleAt(tether.to, `${where}.to`), slack } }
+}
+
+function parseStar(kind: PropKind, value: unknown, where: string): Pick<Prop, "star"> {
+  if (kind !== "star") return {}
+  const star = objectAt(value, where)
+  if (!isStarKind(star.kind)) {
+    throw new Error(`${where}.kind must be one of ${STAR_KINDS.join(", ")}`)
+  }
+  return { star: { id: stringAt(star.id, `${where}.id`), kind: star.kind } }
+}
+
+function requireOwnStarIds(props: readonly Prop[]) {
+  const ids = props.flatMap(({ star }) => (star ? [star.id] : []))
+  const shared = ids.find((id, index) => ids.indexOf(id) !== index)
+  if (shared !== undefined) throw new Error(`Two Stars share the id ${shared}`)
 }
 
 function parseTrigger(value: unknown, index: number): Trigger {

@@ -1,3 +1,4 @@
+import { collectForThisPlayOnly } from "@/courseStars/collectedStars"
 import { valueStore } from "@/events/valueStore"
 import { PLAYER_HEIGHT } from "@/player/playerSpot"
 import { freezePlayer, placePlayerAtSpawn, playerSpawn, setPlayerSpawn } from "@/player/playerSpawn"
@@ -70,6 +71,7 @@ export function enterPlay(fromCamera = false) {
     playerSpawn.feet.y -= PLAYER_HEIGHT
     playerSpawn.yaw = flyView.yaw
   }
+  collectForThisPlayOnly()
   placePlayerAtSpawn()
   freezePlayer(false)
   blurFocusedField()
