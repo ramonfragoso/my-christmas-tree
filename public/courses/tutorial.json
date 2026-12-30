@@ -84,7 +84,13 @@
     { "kind": "gift-box", "position": [-13.25, 1.8604, 1.25], "rotation": [0, 0, 0], "scale": 2.25, "loose": true, "wrap": "green" },
     { "kind": "gift-box", "position": [-9.75, 1.8604, 9.75], "rotation": [0, 0, 0], "scale": 2.25, "loose": true, "wrap": "green" },
     { "kind": "gift-box", "position": [-0.5, 1.8604, -10.25], "rotation": [0, 0, 0], "scale": 2.25, "loose": true, "wrap": "green" },
-    { "kind": "wardrobe", "position": [-304.5, 42.5521, 122.25], "rotation": [0, -45, 0], "scale": 2.5 }
+    { "kind": "wardrobe", "position": [-304.5, 42.5521, 122.25], "rotation": [0, -45, 0], "scale": 2.5 },
+    { "kind": "star", "position": [-296.4, 28.85, 205.6], "rotation": [0, 0, 0], "scale": 1, "star": {"id":"7c1e90ab","kind":"fivePoint"} },
+    { "kind": "star", "position": [-211, -10.05, 162], "rotation": [0, 0, 0], "scale": 1, "star": {"id":"b42f6d08","kind":"sixPoint"} },
+    { "kind": "star", "position": [-165.5, 2.35, 175.25], "rotation": [0, 0, 0], "scale": 1, "star": {"id":"e95a3c71","kind":"mario"} },
+    { "kind": "star", "position": [-138, -5.75, 140], "rotation": [0, 0, 0], "scale": 1, "star": {"id":"2d8b64f0","kind":"staryu"} },
+    { "kind": "star-station", "position": [-17, 0.72, 19.75], "rotation": [0, -40, 0], "scale": 1 },
+    { "kind": "star-station", "position": [1, 43.98, 60], "rotation": [0, -90, 0], "scale": 1 }
   ],
   "labels": [],
   "triggers": [

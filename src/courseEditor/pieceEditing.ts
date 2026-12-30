@@ -3,7 +3,15 @@ import { type Course, type Piece, type PieceShape, type Prop, rounded } from "@/
 import type { SurfaceId } from "@/surfaces/surfaceNames"
 import { axisFraming, centerAxisView, currentAxisView } from "./axisView"
 import { changeCourse, currentDraft, NOTHING, selectedIndexes } from "./courseDraft"
-import { changeItems, type CourseItem, isPiece, isProp, itemsOf, withItems } from "./courseItems"
+import {
+  changeItems,
+  copyOfItem,
+  type CourseItem,
+  isPiece,
+  isProp,
+  itemsOf,
+  withItems,
+} from "./courseItems"
 import { snapping } from "./editorMode"
 import { focusOn, pointInView } from "./flyView"
 import { itemBounds } from "./itemBoxes"
@@ -176,7 +184,7 @@ function changeSelectedItems(change: (item: CourseItem) => CourseItem) {
 
 function copyBeside(item: CourseItem): CourseItem {
   const [x, y, z] = item.position
-  return { ...item, position: [x + DUPLICATE_SHIFT, y, z], groups: undefined }
+  return { ...copyOfItem(item), position: [x + DUPLICATE_SHIFT, y, z] }
 }
 
 function onGrid(value: number) {

@@ -38,6 +38,12 @@
   text-shadow: 0 0.1em 0 rgb(40 8 16 / 0.6);
 }
 
+.interact-star {
+  width: 1.8em;
+  height: 1.8em;
+  flex: none;
+}
+
 .interact-detail {
   font-size: max(0.82em, 13px);
   font-weight: 700;

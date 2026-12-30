@@ -10,6 +10,7 @@ import {
   WRAP_NAMES,
   WRAPS,
 } from "@/props/propKinds"
+import { FIRST_STAR, STAR_KINDS, STAR_NAMES } from "@/stars/starKinds"
 import type { CourseDraft } from "./courseDraft"
 import { type CourseItem, isPiece, isProp, itemAt } from "./courseItems"
 import { nameGroup } from "./groupNaming"
@@ -26,6 +27,7 @@ import {
   setPlankVariant,
   setPropScale,
   setSelectedScale,
+  setStarKind,
   setStatic,
   setWrap,
 } from "./propEditing"
@@ -63,6 +65,7 @@ const LOOK_TITLES: Partial<Record<PropKind, string>> = {
   "gift-box": "Wrap",
   plunger: "Ball Kind",
   plank: "Shape",
+  star: "Star",
 }
 
 const SHAPE_NAMES: Record<PieceShape, string> = {
@@ -294,12 +297,20 @@ function lookChoicesOf(kind: Prop["kind"]): LookChoice[] {
       choose: () => setPlankVariant(variant),
     }))
   }
+  if (kind === "star") {
+    return STAR_KINDS.map((star) => ({
+      id: star,
+      name: STAR_NAMES[star],
+      choose: () => setStarKind(star),
+    }))
+  }
   return []
 }
 
 function lookIdOf(prop: Prop) {
   if (prop.kind === "gift-box") return prop.wrap ?? WRAPS[0]
   if (prop.kind === "plunger") return prop.ballKind ?? BALL_KINDS[0]
+  if (prop.kind === "star") return prop.star?.kind ?? FIRST_STAR
   return String(prop.variant ?? PLANK_VARIANTS[0])
 }
 

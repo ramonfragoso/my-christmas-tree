@@ -14,6 +14,8 @@ export const INTERFACE_SOUNDS: InterfaceSound[] = [
   "uiBack",
   "uiJingle",
   "uiCurtain",
+  "uiStarCount",
+  "uiRefuse",
 ]
 
 const SOUNDING = "[data-sound]"

@@ -1,6 +1,6 @@
 .checkpoint-banner {
   position: fixed;
-  top: calc(clamp(16px, 8%, 72px) + var(--safe-top, 0px));
+  top: calc(clamp(80px, 14%, 112px) + var(--safe-top, 0px));
   left: 50%;
   z-index: 10;
   width: max-content;

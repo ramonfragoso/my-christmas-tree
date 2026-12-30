@@ -1,17 +1,16 @@
-import { type StarKind, useChosenStar } from "./stars"
-import { useSpinningStar } from "./useSpinningStar"
+import { useTreeStar } from "./useTreeStar"
 
 export function Star() {
-  const chosen = useChosenStar()
-  return chosen && <SpinningStar key={chosen} kind={chosen} />
-}
+  const { stars, groups } = useTreeStar()
 
-function SpinningStar({ kind }: { kind: StarKind }) {
-  const { spinning, geometry, material, name } = useSpinningStar(kind)
-
-  return (
-    <group ref={spinning}>
-      <mesh name={name} geometry={geometry} material={material} castShadow receiveShadow />
+  return stars.map(({ kind, geometry, material }) => (
+    <group
+      key={kind}
+      ref={(group) => {
+        groups.current[kind] = group
+      }}
+    >
+      <mesh name={kind} geometry={geometry} material={material} castShadow receiveShadow />
     </group>
-  )
+  ))
 }

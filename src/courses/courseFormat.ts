@@ -47,7 +47,8 @@ function tidyPiece(piece: Piece): Piece {
 }
 
 function tidyProp(prop: Prop): Prop {
-  const { kind, position, rotation, scale, loose, variant, wrap, ballKind, tether, groups } = prop
+  const { kind, position, rotation, scale, loose, variant, wrap, ballKind, tether, star, groups } =
+    prop
   return {
     kind,
     position: roundedTriple(position),
@@ -58,6 +59,7 @@ function tidyProp(prop: Prop): Prop {
     ...(wrap !== undefined && { wrap }),
     ...(ballKind !== undefined && { ballKind }),
     ...(tether !== undefined && { tether: tidyTether(tether) }),
+    ...(star !== undefined && { star: { id: star.id, kind: star.kind } }),
     ...(groups?.length && { groups }),
   }
 }

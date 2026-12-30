@@ -20,7 +20,9 @@ import { EnvironmentColliders } from "@/room/EnvironmentColliders"
 import { Room } from "@/room/Room"
 import { TrunkCollider } from "@/room/TrunkCollider"
 import { SoundSystem } from "@/sound/SoundSystem"
+import { Sparkles } from "@/sparkles/Sparkles"
 import { Star } from "@/stars/Star"
+import { StarChoosing } from "@/starStation/StarChoosing"
 import { Tree } from "@/tree/Tree"
 import { useTuningPersistence } from "@/tuning/useTuningPersistence"
 import { useCanvasResolution } from "./canvasResolution"
@@ -95,7 +97,9 @@ function Scene({ children }: { children: ReactNode }) {
         <LedgeTrace />
         <MotionReadout />
       </Physics>
+      <StarChoosing />
       <Dust />
+      <Sparkles />
       <SoundSystem />
       <PlayerSounds />
       <PostProcessing />

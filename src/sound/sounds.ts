@@ -9,12 +9,16 @@ export const SOUNDS = {
   throw: { url: "/sounds/throw.ogg", volume: 0.5 },
   charging: { url: "/sounds/charging.ogg", volume: 0.35 },
   blades: { url: "/sounds/blades.ogg", volume: 0.25 },
+  starCatch: { url: "/sounds/star_catch.ogg", volume: 0.45 },
+  starStation: { url: "/sounds/star_station.ogg", volume: 0.45 },
   uiHover: { url: "/sounds/ui_hover.ogg", volume: 0.1 },
   uiPress: { url: "/sounds/ui_press.ogg", volume: 0.18 },
   uiConfirm: { url: "/sounds/ui_confirm.ogg", volume: 0.16 },
   uiBack: { url: "/sounds/ui_back.ogg", volume: 0.16 },
   uiJingle: { url: "/sounds/ui_jingle.ogg", volume: 0.12 },
   uiCurtain: { url: "/sounds/ui_curtain.ogg", volume: 0.22 },
+  uiStarCount: { url: "/sounds/ui_star_count.ogg", volume: 0.2 },
+  uiRefuse: { url: "/sounds/ui_refuse.ogg", volume: 0.2 },
 } satisfies Record<string, SoundSpec>
 
 export type SoundName = keyof typeof SOUNDS

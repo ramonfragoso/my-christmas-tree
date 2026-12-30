@@ -11,6 +11,8 @@ export const PROP_KINDS = [
   "plunger-machine",
   "wardrobe",
   "checkpoint",
+  "star",
+  "star-station",
 ] as const
 
 export type PropKind = (typeof PROP_KINDS)[number]
@@ -28,6 +30,8 @@ export const PROP_NAMES: Record<PropKind, string> = {
   "plunger-machine": "Plunger Machine",
   wardrobe: "Wardrobe",
   checkpoint: "Checkpoint",
+  star: "Star",
+  "star-station": "Star Station",
 }
 
 export const WRAPS = ["blue", "red", "green"] as const
@@ -48,6 +52,8 @@ export const ALWAYS_STATIC_KINDS: readonly PropKind[] = [
   "plunger-machine",
   "wardrobe",
   "checkpoint",
+  "star",
+  "star-station",
 ]
 
 export function isPropKind(value: unknown): value is PropKind {

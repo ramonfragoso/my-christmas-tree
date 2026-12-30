@@ -1,5 +1,6 @@
 import type { Vector3Tuple } from "three"
 import { type Prop, rounded } from "@/courses/course"
+import { newStarId } from "@/courseStars/collectedStars"
 import { type BallKind, BALL_KINDS, ballKindAfter } from "@/plungers/ballKinds"
 import {
   canBeLoose,
@@ -9,6 +10,7 @@ import {
   type Wrap,
   WRAPS,
 } from "@/props/propKinds"
+import { FIRST_STAR, type StarKind } from "@/stars/starKinds"
 import { changeCourse, currentDraft } from "./courseDraft"
 import { changeItems, isProp } from "./courseItems"
 import { worldHalfHeight } from "./itemBoxes"
@@ -16,9 +18,13 @@ import { addAndSelect, changeSelectedProps, SMALLEST_SCALE, spotAhead } from "./
 
 const STANDING_ON_ITS_CUP: Vector3Tuple = [-90, 0, 0]
 
+const STAR_FLOATS_ABOVE_FLOOR = 0.4
+
 const UNTURNED: Vector3Tuple = [0, 0, 0]
 
-export function addProp(kind: PropKind, wrap?: Wrap) {
+export type PropLookChoice = { wrap?: Wrap; starKind?: StarKind }
+
+export function addProp(kind: PropKind, { wrap, starKind }: PropLookChoice = {}) {
   const draft = currentDraft()
   if (!draft) return
   const placed: Prop = {
@@ -27,10 +33,12 @@ export function addProp(kind: PropKind, wrap?: Wrap) {
     rotation: kind === "plunger" ? [...STANDING_ON_ITS_CUP] : [...UNTURNED],
     scale: 1,
     ...(kind === "gift-box" && { wrap: wrap ?? WRAPS[0] }),
+    ...(kind === "star" && { star: { id: newStarId(), kind: starKind ?? FIRST_STAR } }),
     ...(kind === "target" && { loose: true }),
     ...(kind === "plunger" && { ballKind: nextBallKind(draft.course.props) }),
   }
-  addAndSelect([{ ...placed, position: [...spotAhead(worldHalfHeight(placed))] }])
+  const floats = kind === "star" ? STAR_FLOATS_ABOVE_FLOOR : 0
+  addAndSelect([{ ...placed, position: [...spotAhead(worldHalfHeight(placed) + floats)] }])
 }
 
 export function setPropScale(index: number, value: number) {
@@ -59,6 +67,10 @@ export function setWrap(wrap: Wrap) {
 
 export function setBallKind(ballKind: BallKind) {
   changeSelectedProps((prop) => (prop.kind === "plunger" ? { ...prop, ballKind } : prop))
+}
+
+export function setStarKind(kind: StarKind) {
+  changeSelectedProps((prop) => (prop.star ? { ...prop, star: { ...prop.star, kind } } : prop))
 }
 
 export function setPlankVariant(variant: PlankVariant) {

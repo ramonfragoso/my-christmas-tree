@@ -1,6 +1,7 @@
 import type { Piece, Prop } from "@/courses/course"
 import { BALL_KIND_NAMES, BALL_KINDS } from "@/plungers/ballKinds"
 import { canBeLoose, PLANK_VARIANTS, WRAP_NAMES, WRAPS } from "@/props/propKinds"
+import { FIRST_STAR, STAR_KINDS, STAR_NAMES } from "@/stars/starKinds"
 import { SURFACES } from "@/surfaces/surfaceNames"
 import { type CourseItem, isPiece, isProp } from "./courseItems"
 import { toggleGridSnap, toggleProximitySnap } from "./editorMode"
@@ -90,6 +91,16 @@ function propRows(props: readonly Prop[]): SettingRow[] {
       choices: BALL_KINDS.map((ballKind) => BALL_KIND_NAMES[ballKind]),
       chosen: BALL_KINDS.indexOf(props[0].ballKind ?? BALL_KINDS[0]),
       choose: (choice) => changeProps((prop) => ({ ...prop, ballKind: BALL_KINDS[choice] })),
+    })
+  } else if (kind === "star") {
+    rows.push({
+      name: "Star",
+      choices: STAR_KINDS.map((star) => STAR_NAMES[star]),
+      chosen: STAR_KINDS.indexOf(props[0].star?.kind ?? FIRST_STAR),
+      choose: (choice) =>
+        changeProps((prop) =>
+          prop.star ? { ...prop, star: { ...prop.star, kind: STAR_KINDS[choice] } } : prop,
+        ),
     })
   }
   return rows

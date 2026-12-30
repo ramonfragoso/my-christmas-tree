@@ -6,7 +6,11 @@ const CLICKED_BY_CODE_OR_KEY = 0
 
 const BEFORE_THE_PAGE = { capture: true }
 
-const panel = { closedAt: -Infinity, lockedBefore: null as Element | null }
+const panel = {
+  closedAt: -Infinity,
+  lockedBefore: null as Element | null,
+  controlsHeld: false,
+}
 
 const openStore = valueStore(false)
 
@@ -29,7 +33,15 @@ export function closePanel() {
   panel.lockedBefore = null
 }
 
+export function holdControls(held: boolean) {
+  panel.controlsHeld = held
+}
+
 export function panelHoldsInput() {
+  return panel.controlsHeld || panelJustUsed()
+}
+
+export function panelJustUsed() {
   return isPanelOpen() || performance.now() - panel.closedAt < PRESSES_SETTLE_FOR
 }
 

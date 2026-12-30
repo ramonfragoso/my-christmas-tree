@@ -1,6 +1,7 @@
 import { Box3, Euler, MathUtils, Quaternion, Vector3, type Vector3Tuple } from "three"
 import type { Piece, Prop } from "@/courses/course"
 import { plungerHalfSize } from "@/plungers/plungerShape"
+import { courseStarHalf } from "@/stars/starSizes"
 import { lookOf } from "@/props/propModels"
 import { type CourseItem, isProp } from "./courseItems"
 import { edgePointsOf } from "./piecePoints"
@@ -36,7 +37,9 @@ export function rememberLookHalves(halves: Record<string, Vector3Tuple>) {
 
 export function propHalf(prop: Prop): Vector3Tuple {
   if (prop.kind === "plunger") return plungerHalfSize()
-  const [x, y, z] = lookHalves[lookOf(prop)] ?? UNKNOWN_HALF
+  const [x, y, z] = prop.star
+    ? courseStarHalf(prop.star.kind)
+    : (lookHalves[lookOf(prop)] ?? UNKNOWN_HALF)
   return [x * prop.scale, y * prop.scale, z * prop.scale]
 }
 

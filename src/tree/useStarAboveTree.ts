@@ -1,7 +1,7 @@
 import { useFrame } from "@react-three/fiber"
 import { useMemo } from "react"
 import { Box3, type Object3D } from "three"
-import { placeStarAbove } from "@/stars/starSpot"
+import { placeStarHolder } from "@/stars/starSpot"
 
 const UPDATE_PARENTS = true
 
@@ -12,6 +12,6 @@ export function useStarAboveTree(treeTop: Object3D) {
 
   useFrame(() => {
     treeTop.updateWorldMatrix(UPDATE_PARENTS, UPDATE_CHILDREN)
-    placeStarAbove(bounds.setFromObject(treeTop).max.y)
+    placeStarHolder(bounds.setFromObject(treeTop).max.y)
   })
 }

@@ -50,6 +50,14 @@ export function fadeNearCamera<M extends Material>(material: M) {
   return maskWith(material, nearCameraMask, "nearFade")
 }
 
+export function fadeNearCameraAndBy<M extends Material>(
+  material: M,
+  share: Node<"float">,
+  programKey: string,
+) {
+  return maskWith(material, shownByDistance.min(share).greaterThan(threshold), programKey)
+}
+
 export function fadeWithPlayer<M extends Material>(material: M) {
   return maskWith(material, playerMask, "playerFade")
 }

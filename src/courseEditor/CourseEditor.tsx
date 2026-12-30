@@ -10,6 +10,11 @@ import { BallPicker } from "@/plungerMachine/BallPicker"
 import { WardrobePanel } from "@/wardrobe/WardrobePanel"
 import { Crosshair } from "@/throwing/Crosshair"
 import { ThrowBar } from "@/throwing/ThrowBar"
+import { StarBanner } from "@/courseStars/StarBanner"
+import { StarCount } from "@/courseStars/StarCount"
+import { StarPanel } from "@/starStation/StarPanel"
+import { StarWipe } from "@/ui/StarWipe"
+import { StarsNote } from "./StarsNote"
 import { AddPicker } from "./AddPicker"
 import { CourseChooser } from "./CourseChooser"
 import { EditorLoadingScreen } from "./EditorLoadingScreen"
@@ -72,6 +77,7 @@ export function CourseEditor({ assets, courses, activeSlug }: CourseEditorProps)
           <ViewAxes />
           <SelectionGroups draft={draft} />
           <TriggersPanel draft={draft} />
+          <StarsNote course={draft.course} />
         </div>
       )}
       <MarqueeBox />
@@ -86,6 +92,10 @@ export function CourseEditor({ assets, courses, activeSlug }: CourseEditorProps)
           <ThrowBar />
           <BallPicker />
           <WardrobePanel />
+          <StarPanel />
+          <StarCount besideTools />
+          <StarBanner />
+          <StarWipe />
         </>
       )}
       {choosing && (
