@@ -1,6 +1,6 @@
 {
   "name": "tutorial",
-  "spawn": { "position": [-312.75, 40.25, 111.25], "yaw": 0 },
+  "spawn": { "position": [-312.75, 40.25, 111.25], "yaw": -150 },
   "fallLimit": 50,
   "pieces": [
     { "shape": "box", "position": [-65.5, -0.75, 74], "rotation": [0, -45, 0], "size": [6.75, 1, 47], "surface": "red-plastic" },

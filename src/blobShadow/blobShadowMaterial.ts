@@ -7,9 +7,10 @@ const CENTER = 0.5
 
 const TO_EDGE = 2
 
-const PULL_TOWARD_CAMERA = -1
+const DEPTH_OFFSET = 1
 
-export function createBlobShadowMaterial() {
+export function createBlobShadowMaterial(reversedDepth: boolean) {
+  const towardCamera = reversedDepth ? DEPTH_OFFSET : -DEPTH_OFFSET
   const darkness = uniform(0)
   const material = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false })
   const fromCenter = uv().sub(CENTER).length().mul(TO_EDGE)
@@ -18,7 +19,7 @@ export function createBlobShadowMaterial() {
     .sub(smoothstep(SOFT_FROM, 1, fromCenter))
     .mul(darkness)
   material.polygonOffset = true
-  material.polygonOffsetFactor = PULL_TOWARD_CAMERA
-  material.polygonOffsetUnits = PULL_TOWARD_CAMERA
+  material.polygonOffsetFactor = towardCamera
+  material.polygonOffsetUnits = towardCamera
   return { material, darkness }
 }
