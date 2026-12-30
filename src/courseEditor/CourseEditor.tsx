@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic"
 import { useState } from "react"
+import { CheckpointBanner } from "@/checkpoints/CheckpointBanner"
 import type { SavedCourse } from "@/courses/course"
 import { InteractPrompt } from "@/interact/InteractPrompt"
 import type { SceneAsset } from "@/loading/downloads"
@@ -80,6 +81,7 @@ export function CourseEditor({ assets, courses, activeSlug }: CourseEditorProps)
       {playing && (
         <>
           <InteractPrompt />
+          <CheckpointBanner />
           <Crosshair />
           <ThrowBar />
           <BallPicker />

@@ -3,6 +3,8 @@
 import dynamic from "next/dynamic"
 import { type RefObject, useEffect, useRef } from "react"
 import { usePageTracking } from "@/analytics/usePageTracking"
+import { CheckpointBanner } from "@/checkpoints/CheckpointBanner"
+import { useKeptCheckpoint } from "@/checkpoints/useKeptCheckpoint"
 import type { Course } from "@/courses/course"
 import { Curtain } from "@/gameFlow/Curtain"
 import { prepareGame, showTitle } from "@/gameFlow/gameFlow"
@@ -32,6 +34,7 @@ export function Customizer({ assets, course }: CustomizerProps) {
   const stage = useRef<HTMLDivElement>(null)
   const pointing = usePointing()
   usePageTracking()
+  useKeptCheckpoint(course)
   useAppliedSettings()
   useForcedFullscreen()
   useFollowedInput()
@@ -44,6 +47,7 @@ export function Customizer({ assets, course }: CustomizerProps) {
     <div ref={stage} className="stage" data-pointing={pointing}>
       <World />
       <InteractPrompt />
+      <CheckpointBanner />
       <Crosshair />
       <ThrowBar />
       <TouchControls />

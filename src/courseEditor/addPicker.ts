@@ -28,6 +28,7 @@ const PLAIN_PROPS: PropKind[] = [
   "target",
   "plunger-machine",
   "wardrobe",
+  "checkpoint",
 ]
 
 export const ADD_CHOICES: readonly AddChoice[] = [
