@@ -10,12 +10,24 @@ export const ROOM_WALL_PART = "walls"
 
 const DOOR_PARTS = ["spiral_doors", "double_door_frame"]
 
+const SPIRAL_PARTS = [
+  "ground_spiral",
+  "ground_spiral_pad",
+  "ground_spiral_ceiling",
+  "mat",
+  "spiral_edge",
+  "spiral_edge_top",
+]
+
 export const UNSHADOWING_PARTS = [
+  ...SPIRAL_PARTS,
   ...DOOR_PARTS,
   ROOM_WALL_PART,
   "pillar",
   "pillar_cornice",
   "pillar_crown",
+  "wall_cornice",
+  "wall_crown",
   "ceiling",
   "ceiling_ring",
 ]
