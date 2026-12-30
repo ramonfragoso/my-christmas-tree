@@ -1,6 +1,11 @@
+import { type CSSProperties, useEffect, useRef } from "react"
+import type { StepDirection } from "@/input/padButtons"
 import { usePanelControls } from "@/input/usePanelControls"
-import { Button } from "@/menu/Button"
 import { BALL_KIND_NAMES, BALL_KINDS } from "@/plungers/ballKinds"
+import { CandyButton } from "@/ui/CandyButton"
+import { CoatPanel } from "@/ui/CoatPanel"
+import { Hints } from "@/ui/Hints"
+import { playInterfaceSound } from "@/ui/interfaceSounds"
 import {
   closeBallPicker,
   highlightBall,
@@ -10,12 +15,28 @@ import {
   useBallPickerOpen,
   useHighlightedBall,
 } from "./ballPicker"
+import "./ballPicker.css"
 
 const CONTROLS = {
-  move: moveHighlight,
-  confirm: selectBall,
-  cancel: closeBallPicker,
+  move(across: StepDirection) {
+    moveHighlight(across)
+  },
+  confirm() {
+    playInterfaceSound("uiConfirm")
+    selectBall()
+  },
+  cancel() {
+    playInterfaceSound("uiBack")
+    closeBallPicker()
+  },
 }
+
+const HINTS = [
+  { controls: ["confirm"], does: "Take it" },
+  { controls: ["cancel"], does: "Close" },
+] as const
+
+const COLUMNS = { "--balls": BALL_KINDS.length } as CSSProperties
 
 export function BallPicker() {
   return useBallPickerOpen() ? <OpenBallPicker /> : null
@@ -25,25 +46,12 @@ function OpenBallPicker() {
   const highlighted = useHighlightedBall()
   const images = useBallImages()
   usePanelControls(CONTROLS)
+  useSoundOfChange(highlighted)
 
   return (
-    <div className="fixed inset-0 z-30 flex items-center justify-center bg-black/40 p-4">
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Choose a Ball"
-        className="relative rounded-2xl border-2 border-green-800 bg-black/80 p-6 pt-14 shadow-xl"
-      >
-        <button
-          type="button"
-          tabIndex={-1}
-          aria-label="Close"
-          className="absolute top-3 right-3 h-9 w-9 rounded-lg text-xl leading-none font-bold text-white hover:bg-white/15"
-          onClick={closeBallPicker}
-        >
-          ✕
-        </button>
-        <div className="flex flex-wrap justify-center gap-3">
+    <div className="ball-picker">
+      <CoatPanel title="Choose a Ball" className="arrives ball-picker-panel">
+        <div className="ball-tiles" style={COLUMNS}>
           {BALL_KINDS.map((kind) => (
             <button
               key={kind}
@@ -51,22 +59,36 @@ function OpenBallPicker() {
               tabIndex={-1}
               aria-label={BALL_KIND_NAMES[kind]}
               aria-pressed={kind === highlighted}
-              className={`size-[min(8rem,15cqw)] rounded-xl border-4 bg-stone-900 bg-cover transition-transform ${
-                kind === highlighted
-                  ? "scale-105 border-white"
-                  : "border-transparent opacity-75 hover:opacity-100"
-              }`}
-              style={images[kind] ? { backgroundImage: `url(${images[kind]})` } : undefined}
+              className="tile ball-tile"
               onClick={() => highlightBall(kind)}
-            />
+            >
+              <span
+                style={images[kind] ? { backgroundImage: `url(${images[kind]})` } : undefined}
+              />
+            </button>
           ))}
         </div>
-        <div className="mt-6 flex justify-center">
-          <Button variant="secondary" size="lg" tabIndex={-1} onClick={selectBall}>
-            Select
-          </Button>
+        <p className="ball-name">{BALL_KIND_NAMES[highlighted]}</p>
+        <div className="ball-foot">
+          <Hints hints={HINTS} />
+          <CandyButton tabIndex={-1} sound="uiBack" onClick={closeBallPicker}>
+            Close
+          </CandyButton>
+          <CandyButton tone="green" tabIndex={-1} sound="uiConfirm" onClick={selectBall}>
+            Take it
+          </CandyButton>
         </div>
-      </div>
+      </CoatPanel>
     </div>
   )
+}
+
+function useSoundOfChange(highlighted: string) {
+  const last = useRef(highlighted)
+
+  useEffect(() => {
+    if (last.current === highlighted) return
+    last.current = highlighted
+    playInterfaceSound("uiHover")
+  }, [highlighted])
 }

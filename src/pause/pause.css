@@ -1,0 +1,70 @@
+.pause-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(max(13px, 1.6cqh) + var(--safe-top, 0px)) calc(1rem + var(--safe-right, 0px))
+    calc(max(13px, 1.6cqh) + var(--safe-bottom, 0px)) calc(1rem + var(--safe-left, 0px));
+  background: radial-gradient(rgb(13 42 46 / 0.35), rgb(13 42 46 / 0.78));
+  animation: fades-in 0.2s ease-out;
+}
+
+.pause-panel {
+  width: min(26rem, 100%);
+  max-height: 100%;
+}
+
+.pause-panel .hints {
+  justify-content: center;
+}
+
+.pause-choices {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(8px, 1.7cqh, 16px);
+  padding-bottom: 0.4em;
+}
+
+@container (max-height: 480px) {
+  .pause-panel {
+    width: min(34rem, 100%);
+  }
+
+  .pause-choices {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .pause-choices .candy {
+    padding-inline: 0.6em;
+  }
+}
+
+.touch-pause {
+  position: fixed;
+  top: calc(12px + var(--safe-top, 0px));
+  left: calc(14px + var(--safe-left, 0px));
+  z-index: 25;
+  display: flex;
+  width: 52px;
+  height: 52px;
+  align-items: center;
+  justify-content: center;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: linear-gradient(var(--cranberry-bright), var(--cranberry));
+  box-shadow:
+    inset 0 0 0 3px var(--snow),
+    0 4px 0 var(--ink);
+  color: var(--snow);
+}
+
+.touch-pause:active {
+  transform: translateY(3px);
+  box-shadow:
+    inset 0 0 0 3px var(--snow),
+    0 1px 0 var(--ink);
+}

@@ -1,14 +1,23 @@
-import { useTouchDevice } from "@/touch/touchDevice"
+import { ControlGlyph } from "@/controls/ControlGlyph"
+import { useInputDevice } from "@/input/inputDevice"
+import "@/ui/ui.css"
+import "./interactPrompt.css"
 import { interactPrompt } from "./interactPrompt"
 
 export function InteractPrompt() {
-  const prompt = interactPrompt.use()
-  const touch = useTouchDevice()
-  if (!prompt || touch) return null
+  const prompts = interactPrompt.use()
+  const device = useInputDevice()
+  if (!prompts || device === "touch") return null
 
   return (
-    <div className="pointer-events-none fixed bottom-24 left-1/2 z-10 -translate-x-1/2 rounded-lg border-2 border-green-800 bg-black/70 px-4 py-2 whitespace-pre-line text-center text-lg font-bold text-white shadow-lg">
-      {prompt}
+    <div className="ui interact-prompt">
+      {prompts.map(({ control, does, detail }) => (
+        <div key={does} className="interact-tag">
+          <ControlGlyph control={control} />
+          <span className="interact-does">{does}</span>
+          {detail && <span className="interact-detail">{detail}</span>}
+        </div>
+      ))}
     </div>
   )
 }

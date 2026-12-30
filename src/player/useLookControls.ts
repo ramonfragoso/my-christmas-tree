@@ -6,6 +6,7 @@ import { readAxis, type InputAxis } from "@/input/inputAxis"
 import type { HeldKeys } from "@/input/useHeldKeys"
 import { takeTouchLook } from "@/input/touchPad"
 import { usePointerLockMovement } from "@/input/usePointerLockMovement"
+import { settings } from "@/options/settings"
 import { useChosenOrb } from "@/orbs/orbPlacing"
 import { aimState } from "@/throwing/aimState"
 import { useAimTuning } from "@/throwing/useAimTuning"
@@ -47,9 +48,11 @@ export function useLookControls() {
       const upward = readAxis(LOOK_UPWARD, keys, gamepad) * stickLook - pointer.y * sensitivity
       const drag = takeTouchLook()
       const touchLook = MathUtils.lerp(touch.lookSensitivity, touch.aimLookSensitivity, blend)
+      const { lookSpeed, invertLook } = settings()
+      const flip = invertLook ? -1 : 1
       return look.set(
-        sideways + drag.x * touchLook,
-        upward - drag.y * touchLook * touch.upwardShare,
+        (sideways + drag.x * touchLook) * lookSpeed,
+        (upward - drag.y * touchLook * touch.upwardShare) * lookSpeed * flip,
       )
     },
     [takePointerMovement, stickLookSpeed, mouseSensitivity, aim, touch],

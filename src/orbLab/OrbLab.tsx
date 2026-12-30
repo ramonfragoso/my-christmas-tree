@@ -3,6 +3,7 @@
 import { type RapierRigidBody } from "@react-three/rapier"
 import { useRef } from "react"
 import { Vector3, type Vector3Tuple } from "three"
+import { CandyButton } from "@/ui/CandyButton"
 import { TuningPanel } from "@/world/TuningPanel"
 import { PIXEL_RATIO, SOFT_SHADOWS } from "@/world/canvasSettings"
 import { NoGraphicsMessage } from "@/world/NoGraphicsMessage"
@@ -26,12 +27,9 @@ export function OrbLab() {
 
   return (
     <div className="relative h-screen w-full">
-      <button
-        onClick={() => orbBody.current?.applyImpulse(PUSH, true)}
-        className="absolute top-4 left-4 z-10 rounded bg-blue-500 px-4 py-2 text-white transition-colors hover:bg-blue-600"
-      >
-        Apply Force (0, 0, 5)
-      </button>
+      <div className="ui absolute top-4 left-4 z-10">
+        <CandyButton onClick={() => orbBody.current?.applyImpulse(PUSH, true)}>Push</CandyButton>
+      </div>
       <TuningPanel />
       <WebGPUCanvas
         shadows={SOFT_SHADOWS}

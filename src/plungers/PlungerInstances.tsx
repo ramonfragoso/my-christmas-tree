@@ -1,7 +1,8 @@
 import { useFrame } from "@react-three/fiber"
-import { type RefObject, useLayoutEffect, useMemo, useRef } from "react"
+import { type RefObject, useMemo } from "react"
 import { type InstancedMesh, Matrix4, type Object3D, Vector3 } from "three"
 import { loading } from "@/loading/loading"
+import { useKeptInstances } from "@/render/keptInstances"
 import { DRAW_PROPS_PRIORITY } from "@/world/physicsSettings"
 import { BALL_KINDS, type BallKind } from "./ballKinds"
 import type { PlungerSpec } from "./plungerSpecs"
@@ -34,19 +35,21 @@ export function PlungerInstances({
   ballRadius,
   pool,
 }: PlungerInstancesProps) {
-  const cups = useRef<InstancedMesh>(null!)
-  const handles = useRef<InstancedMesh>(null!)
-  const ballMeshes = useRef<Partial<Record<BallKind, InstancedMesh | null>>>({})
   const capacities = useMemo(() => capacitiesByKind(specs), [specs])
   const refilled = useMemo(() => specs.some(({ parked }) => parked), [specs])
   const drawnBalls = useMemo(() => countsByKind(), [])
   const capacity = capacityFor(specs.length)
 
-  useLayoutEffect(() => {
-    cups.current.frustumCulled = false
-    handles.current.frustumCulled = false
-    for (const mesh of Object.values(ballMeshes.current)) if (mesh) mesh.frustumCulled = false
-  }, [capacity, capacities])
+  const [cups, handles, ...ballMeshes] = useKeptInstances([
+    { name: "plunger:cups", ...looks.cup, capacity },
+    { name: "plunger:handles", ...looks.handle, capacity },
+    ...BALL_KINDS.map((kind) => ({
+      name: `plunger:ball:${kind}`,
+      geometry: looks.ball,
+      material: looks.balls[kind],
+      capacity: capacities[kind],
+    })),
+  ])
 
   useFrame(() => {
     const keepsPipeline = refilled || loading.stage !== "ready"
@@ -58,55 +61,21 @@ export function PlungerInstances({
       if (!plunger || !ball || !pool.isShown(index)) return
       plunger.updateWorldMatrix(true, false)
       matrix.copy(plunger.matrixWorld).scale(size.setScalar(plungerShape.modelScale))
-      cups.current.setMatrixAt(drawn, matrix)
-      handles.current.setMatrixAt(drawn, matrix)
+      cups.setMatrixAt(drawn, matrix)
+      handles.setMatrixAt(drawn, matrix)
       drawn += 1
       const kind = pool.kindOf(index)
       ball.updateWorldMatrix(true, false)
       matrix.copy(ball.matrixWorld).scale(size.setScalar(ballRadius))
-      ballMeshes.current[kind]?.setMatrixAt(drawnBalls[kind], matrix)
+      ballMeshes[BALL_KINDS.indexOf(kind)].setMatrixAt(drawnBalls[kind], matrix)
       drawnBalls[kind] += 1
     })
-    finish(cups.current, drawn, keepsPipeline)
-    finish(handles.current, drawn, keepsPipeline)
-    for (const kind of BALL_KINDS) {
-      const mesh = ballMeshes.current[kind]
-      if (mesh) finish(mesh, drawnBalls[kind], keepsPipeline)
-    }
+    finish(cups, drawn, keepsPipeline)
+    finish(handles, drawn, keepsPipeline)
+    BALL_KINDS.forEach((kind, index) => finish(ballMeshes[index], drawnBalls[kind], keepsPipeline))
   }, DRAW_PROPS_PRIORITY)
 
-  return (
-    <>
-      <instancedMesh
-        key={`cups:${capacity}`}
-        ref={cups}
-        args={[looks.cup.geometry, looks.cup.material, capacity]}
-        dispose={null}
-        castShadow
-        receiveShadow
-      />
-      <instancedMesh
-        key={`handles:${capacity}`}
-        ref={handles}
-        args={[looks.handle.geometry, looks.handle.material, capacity]}
-        dispose={null}
-        castShadow
-        receiveShadow
-      />
-      {BALL_KINDS.map((kind) => (
-        <instancedMesh
-          key={`${kind}:${capacities[kind]}`}
-          ref={(mesh) => {
-            ballMeshes.current[kind] = mesh
-          }}
-          args={[looks.ball, looks.balls[kind], capacities[kind]]}
-          dispose={null}
-          castShadow
-          receiveShadow
-        />
-      ))}
-    </>
-  )
+  return null
 }
 
 function finish(mesh: InstancedMesh, count: number, keepsPipeline: boolean) {

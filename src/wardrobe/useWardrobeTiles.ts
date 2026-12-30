@@ -26,7 +26,7 @@ import { addWardrobeImage, pictureKey } from "./wardrobePanel"
 
 const TILE_PIXELS = 192
 
-const TILE_BACKDROP = "#3a332f"
+const TILE_BACKDROP = "#cfa98a"
 
 const TILE_ROOM = 0.72
 

@@ -4,7 +4,6 @@ import { type RefObject, useMemo, useRef } from "react"
 import { type Object3D, Quaternion, Vector3 } from "three"
 import { carriedPlunger, startCarrying, stopCarrying } from "@/carry/carriedPlunger"
 import { dropThing, holdThing } from "@/carry/carriedThing"
-import type { InputDevice } from "@/input/inputDevice"
 import { type Interactable, OUT_OF_REACH } from "@/interact/interactables"
 import { useInteractable } from "@/interact/useInteractable"
 import { playerSpot } from "@/player/playerSpot"
@@ -17,7 +16,7 @@ import {
   letPlungerLoose,
   shownOrCarryPoint,
 } from "./plungerHold"
-import { aimPrompt, carryPrompt, grabPrompt, pullDownPrompt } from "./plungerPrompts"
+import { AIM_PROMPT, CARRY_PROMPT, GRAB_PROMPT, PULL_DOWN_PROMPT } from "./plungerPrompts"
 import { CUP_FACE, plungerShape } from "./plungerShape"
 import type { PlungerFlights } from "./usePlungerFlights"
 import type { PoolView } from "./usePlungerPool"
@@ -94,12 +93,12 @@ export function usePlungerGrabbing({
         })
         return reached.gap
       },
-      prompt: (device: InputDevice) => {
+      prompt: () => {
         if (held.current === NOT_HELD) {
           const { index, byBall } = nearest.current
-          return flights.isStuck(index) && byBall ? pullDownPrompt(device) : grabPrompt(device)
+          return flights.isStuck(index) && byBall ? PULL_DOWN_PROMPT : GRAB_PROMPT
         }
-        return aimState.aiming ? aimPrompt(device) : carryPrompt(device)
+        return aimState.aiming ? AIM_PROMPT : CARRY_PROMPT
       },
       interact() {
         if (held.current !== NOT_HELD) {

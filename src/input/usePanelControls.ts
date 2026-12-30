@@ -28,7 +28,7 @@ const MOVE_KEYS: Record<string, [StepDirection, StepDirection]> = {
   ArrowDown: [0, -1],
 }
 
-const CONFIRM_KEYS = new Set(["Enter", "NumpadEnter", "KeyE"])
+const CONFIRM_KEYS = new Set(["Enter", "NumpadEnter", "KeyE", "Space"])
 
 const CANCEL_KEY = "Escape"
 

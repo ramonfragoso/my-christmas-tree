@@ -49,3 +49,45 @@ export function CancelIcon() {
     </Icon>
   )
 }
+
+export function PauseIcon() {
+  return (
+    <Icon>
+      <path d="M8 5v14M16 5v14" strokeWidth={4} />
+    </Icon>
+  )
+}
+
+export function StickIcon() {
+  return (
+    <Icon>
+      <circle cx="12" cy="12" r="9.5" />
+      <circle cx="12" cy="12" r="3.6" fill="currentColor" />
+    </Icon>
+  )
+}
+
+export function DragIcon() {
+  return (
+    <Icon>
+      <path d="M3 12h18M3 12l4-4M3 12l4 4M21 12l-4-4M21 12l-4 4" />
+    </Icon>
+  )
+}
+
+export function TapIcon() {
+  return (
+    <Icon>
+      <circle cx="12" cy="12" r="3" fill="currentColor" />
+      <circle cx="12" cy="12" r="8.5" />
+    </Icon>
+  )
+}
+
+export function HandIcon() {
+  return (
+    <Icon>
+      <path d="M7 12V7.5a1.6 1.6 0 0 1 3.2 0V11 5.6a1.6 1.6 0 0 1 3.2 0V11 6.6a1.6 1.6 0 0 1 3.2 0V15a6 6 0 0 1-6 6c-3 0-4.6-1.6-6-4.4L3.4 14a1.5 1.5 0 0 1 2.6-1.5L7 14" />
+    </Icon>
+  )
+}

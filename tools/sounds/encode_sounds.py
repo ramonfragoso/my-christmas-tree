@@ -36,6 +36,12 @@ SOUNDS = [
     Sound("throw.wav", "throw.ogg", STEREO, "96k"),
     Sound("charging.wav", "charging.ogg", MONO, "64k"),
     Sound("blades.wav", "blades.ogg", MONO, "64k"),
+    Sound("ui_hover.wav", "ui_hover.ogg", MONO, "64k"),
+    Sound("ui_press.wav", "ui_press.ogg", MONO, "64k"),
+    Sound("ui_confirm.wav", "ui_confirm.ogg", MONO, "64k"),
+    Sound("ui_back.wav", "ui_back.ogg", MONO, "64k"),
+    Sound("ui_jingle.wav", "ui_jingle.ogg", MONO, "64k"),
+    Sound("ui_curtain.wav", "ui_curtain.ogg", MONO, "64k"),
 ]
 
 

@@ -1,16 +1,11 @@
 import { useFrame } from "@react-three/fiber"
 import { type RapierRigidBody, useBeforePhysicsStep } from "@react-three/rapier"
-import { type RefObject, useEffect, useLayoutEffect, useMemo, useRef } from "react"
-import {
-  type BufferGeometry,
-  type Material,
-  type InstancedMesh,
-  Matrix4,
-  type Object3D,
-} from "three"
+import { type RefObject, useEffect, useMemo, useRef } from "react"
+import { type BufferGeometry, type Material, Matrix4, type Object3D } from "three"
 import type { Prop } from "@/courses/course"
 import { loading } from "@/loading/loading"
 import type { PropBox } from "@/props/usePropLooks"
+import { useKeptInstances } from "@/render/keptInstances"
 import { DRAW_PROPS_PRIORITY } from "@/world/physicsSettings"
 import { advanceCycle, createMachineCycle, type MachineCycle } from "./machineCycle"
 import { BLADE_COUNT, bladeOffset } from "./machineModel"
@@ -80,6 +75,7 @@ export function PlungerMachines({ props, bodies, shown, box, active }: PlungerMa
   return (
     <>
       <MachineInstances
+        name="machine:blades"
         geometry={model.blade.geometry}
         material={model.blade.look.material}
         copies={BLADE_COUNT}
@@ -90,6 +86,7 @@ export function PlungerMachines({ props, bodies, shown, box, active }: PlungerMa
       {model.pusher.map(({ geometry, material, atRest }, plank) => (
         <MachineInstances
           key={plank}
+          name={`machine:plank:${plank}`}
           geometry={geometry}
           material={material}
           copies={ONE_COPY}
@@ -103,6 +100,7 @@ export function PlungerMachines({ props, bodies, shown, box, active }: PlungerMa
         />
       ))}
       <MachineInstances
+        name="machine:screen"
         geometry={model.screen.geometry}
         material={model.screen.material}
         copies={ONE_COPY}
@@ -115,6 +113,7 @@ export function PlungerMachines({ props, bodies, shown, box, active }: PlungerMa
 }
 
 type MachineInstancesProps = {
+  name: string
   geometry: BufferGeometry
   material: Material
   copies: number
@@ -124,6 +123,7 @@ type MachineInstancesProps = {
 }
 
 function MachineInstances({
+  name,
   geometry,
   material,
   copies,
@@ -131,16 +131,19 @@ function MachineInstances({
   shown,
   place,
 }: MachineInstancesProps) {
-  const mesh = useRef<InstancedMesh>(null!)
   const machines = Math.max(CAPACITY_STEP, Math.ceil(owners.length / CAPACITY_STEP) * CAPACITY_STEP)
   const capacity = machines * copies
 
-  useLayoutEffect(() => {
-    mesh.current.frustumCulled = false
-  }, [capacity])
+  const [instances] = useKeptInstances([
+    {
+      name,
+      geometry,
+      material,
+      capacity,
+    },
+  ])
 
   useFrame(() => {
-    const instances = mesh.current
     owners.forEach((propIndex, machine) => {
       const object = shown.current[propIndex]
       if (!object) return
@@ -156,14 +159,5 @@ function MachineInstances({
     instances.instanceMatrix.needsUpdate = true
   }, DRAW_PROPS_PRIORITY)
 
-  return (
-    <instancedMesh
-      key={capacity}
-      ref={mesh}
-      args={[geometry, material, capacity]}
-      dispose={null}
-      castShadow
-      receiveShadow
-    />
-  )
+  return null
 }

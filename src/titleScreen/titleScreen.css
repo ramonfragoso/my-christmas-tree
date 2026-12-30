@@ -1,0 +1,147 @@
+.title-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  overflow: hidden;
+}
+
+.title-shade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgb(53 10 22 / 0.72), rgb(53 10 22 / 0.3) 38%, transparent 62%),
+    linear-gradient(0deg, rgb(13 42 46 / 0.5), transparent 32%);
+}
+
+.title-column {
+  position: absolute;
+  inset: 0 auto 0 0;
+  display: flex;
+  width: min(47cqw, 48rem);
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(10px, 2.8cqh, 30px);
+  margin-left: calc(3cqw + var(--safe-left, 0px));
+  transition:
+    transform 0.6s ease-in,
+    opacity 0.5s ease-in;
+}
+
+.title-logo {
+  width: min(100%, 98cqh);
+  height: auto;
+  max-height: 58cqh;
+  overflow: visible;
+  filter: drop-shadow(0 10px 12px rgb(20 5 10 / 0.4));
+  animation: logo-drops 0.95s 0.15s cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+}
+
+.logo-bauble {
+  transform-origin: 512px 226px;
+  animation: bauble-swings 2.6s ease-in-out infinite alternate;
+}
+
+.title-choices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(20px, 3cqw, 40px);
+}
+
+.title-play {
+  min-width: 5.6em;
+  height: 2.5em;
+  animation: button-rises 0.6s 0.7s cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+}
+
+.title-play::after {
+  inset: -0.42em;
+  border-width: 1.67em;
+  border-image: url("../ui/art/fleece_pill.webp") 128 / 1.67em round;
+}
+
+.title-second {
+  font-size: 1.35em;
+  animation: button-rises 0.6s 0.85s cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+}
+
+.title-options {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(max(13px, 1.6cqh) + var(--safe-top, 0px)) calc(1rem + var(--safe-right, 0px))
+    calc(max(13px, 1.6cqh) + var(--safe-bottom, 0px)) calc(1rem + var(--safe-left, 0px));
+  background: radial-gradient(rgb(13 42 46 / 0.3), rgb(13 42 46 / 0.72));
+  animation: fades-in 0.25s ease-out;
+}
+
+[data-leaving="true"] .title-column {
+  opacity: 0;
+  transform: translateX(-8cqw) scale(1.08);
+}
+
+.home-hint {
+  max-width: 32em;
+  font-size: 13px;
+  text-align: center;
+  color: var(--cream);
+}
+
+@container (max-height: 360px) {
+  .title-choices {
+    flex-wrap: nowrap;
+    gap: 22px;
+  }
+
+  .title-play.candy {
+    min-width: 4.6em;
+    font-size: 1.45em;
+  }
+
+  .title-second.candy {
+    font-size: 1.2em;
+  }
+}
+
+@container (max-aspect-ratio: 1 / 1) {
+  .title-column {
+    inset: 0 0 auto;
+    width: auto;
+    margin: calc(5cqh + var(--safe-top, 0px)) 1rem 0;
+  }
+
+  .title-shade {
+    background: linear-gradient(rgb(53 10 22 / 0.72), transparent 75%);
+  }
+}
+
+@keyframes logo-drops {
+  from {
+    opacity: 0;
+    transform: translateY(-60%) rotate(-5deg);
+  }
+}
+
+@keyframes button-rises {
+  from {
+    opacity: 0;
+    transform: translateY(50px) scale(0.8);
+  }
+}
+
+@keyframes bauble-swings {
+  from {
+    transform: rotate(-8deg);
+  }
+  to {
+    transform: rotate(8deg);
+  }
+}
+
+[data-calm="true"] :is(.title-logo, .logo-bauble, .title-play, .title-second) {
+  animation: none;
+}

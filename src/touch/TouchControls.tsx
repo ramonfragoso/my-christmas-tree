@@ -8,6 +8,7 @@ import {
   stopTouchAim,
   toggleTouchAim,
 } from "@/input/touchPad"
+import { useInputDevice } from "@/input/inputDevice"
 import { usePanelOpen } from "@/input/openPanel"
 import { interactPrompt } from "@/interact/interactPrompt"
 import { aimingStore } from "@/throwing/aimState"
@@ -44,6 +45,7 @@ function TunedTouchControls({ touch }: { touch: boolean }) {
   const tuning = useTouchTuning()
   const laidOut = !touch && tuning.showOnComputer
   const panelOpen = usePanelOpen()
+  const withFingers = useInputDevice() === "touch"
 
   useEffect(() => {
     setTouchFeel(tuning)
@@ -57,7 +59,7 @@ function TunedTouchControls({ touch }: { touch: boolean }) {
     return () => window.removeEventListener("contextmenu", keepFromPage)
   }, [touch])
 
-  if (panelOpen || (!touch && !laidOut)) return null
+  if (panelOpen || !(laidOut || (touch && withFingers))) return null
 
   return (
     <div
@@ -80,13 +82,15 @@ function TunedTouchControls({ touch }: { touch: boolean }) {
 }
 
 function InteractButton({ tuning, laidOut }: Tuned) {
-  const prompt = interactPrompt.use()
-  const does = laidOut ? PLACEHOLDER : prompt
+  const prompts = interactPrompt.use()
+  const offered = prompts?.find(({ control }) => control === "interact")
+  const does = laidOut ? PLACEHOLDER : offered?.does
   if (!does) return null
 
   return (
     <TouchButton
       label={does}
+      tone="green"
       place={buttonPlace(tuning, "interact")}
       onPress={() => pressTouchButton("interact")}
       onRelease={() => releaseTouchButton("interact")}
@@ -147,7 +151,7 @@ function ThrowButtons({ tuning, laidOut }: Tuned) {
           label="Aim"
           place={buttonPlace(tuning, "aim")}
           onPress={toggleTouchAim}
-          lit={aiming}
+          tone={aiming ? "gold" : "green"}
         >
           <AimIcon />
         </TouchButton>

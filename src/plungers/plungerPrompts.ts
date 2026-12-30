@@ -1,23 +1,12 @@
-import { buttonLabel } from "@/input/inputButton"
-import type { InputDevice } from "@/input/inputDevice"
-import { INTERACT_BUTTON } from "@/interact/interactInput"
-import { pressTo } from "@/interact/interactPrompt"
-import { AIM_LABELS, THROW_LABELS } from "@/throwing/aimInput"
+import { interactTo, type Prompts } from "@/interact/interactPrompt"
 
-export function grabPrompt(device: InputDevice) {
-  return pressTo(device, "grab")
-}
+export const GRAB_PROMPT = interactTo("Grab")
 
-export function pullDownPrompt(device: InputDevice) {
-  return pressTo(device, "pull down")
-}
+export const PULL_DOWN_PROMPT = interactTo("Pull down")
 
-export function carryPrompt(device: InputDevice) {
-  if (device === "touch") return "Release"
-  return `${buttonLabel(INTERACT_BUTTON, device)} Release\n${AIM_LABELS[device]} Aim`
-}
+export const CARRY_PROMPT: Prompts = [
+  { control: "interact", does: "Release" },
+  { control: "aim", does: "Aim" },
+]
 
-export function aimPrompt(device: InputDevice) {
-  if (device === "touch") return null
-  return `${THROW_LABELS[device]} Throw (hold to charge)`
-}
+export const AIM_PROMPT: Prompts = [{ control: "throw", does: "Throw", detail: "hold for power" }]

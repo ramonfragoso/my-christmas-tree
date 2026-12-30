@@ -1,0 +1,133 @@
+.glyphs {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2em;
+  vertical-align: middle;
+}
+
+.glyph-key,
+.glyph-face,
+.glyph-shoulder,
+.glyph-stick,
+.glyph-start,
+.glyph-finger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 1.9em;
+  min-width: 1.9em;
+  border: 2px solid var(--ink);
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 0.95em;
+  line-height: 1;
+}
+
+.glyph-key {
+  padding: 0 0.45em;
+  border-radius: 0.45em;
+  background: linear-gradient(#fffdf8, var(--cream));
+  color: var(--ink);
+  box-shadow: 0 0.17em 0 var(--ink);
+  transform: translateY(-0.08em);
+}
+
+.glyph-face {
+  --lit: #fff;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 28%, #5a4a52, #2a1a20 70%);
+  color: var(--lit);
+}
+
+.glyph-face svg {
+  width: 78%;
+  height: 78%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.glyph-face[data-color="green"] {
+  --lit: #7be08a;
+}
+
+.glyph-face[data-color="red"] {
+  --lit: #ff8278;
+}
+
+.glyph-face[data-color="blue"] {
+  --lit: #7fc4ff;
+}
+
+.glyph-face[data-color="yellow"] {
+  --lit: #ffd45e;
+}
+
+.glyph-face[data-color="pink"] {
+  --lit: #ff9ed2;
+}
+
+.glyph-shoulder,
+.glyph-start {
+  padding: 0 0.5em;
+  background: linear-gradient(#5a4a52, #2a1a20);
+  color: #fff;
+}
+
+.glyph-shoulder {
+  border-radius: 0.8em 0.8em 0.35em 0.35em;
+}
+
+.glyph-start {
+  border-radius: 1em;
+}
+
+.glyph-stick {
+  border-radius: 50%;
+  background: radial-gradient(circle, #6b5963 0 52%, #2a1a20 56%);
+  color: #fff;
+}
+
+.glyph-dpad {
+  height: 1.9em;
+  width: 1.9em;
+  fill: var(--ink);
+  stroke: var(--cream);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.glyph-mouse {
+  height: 2.1em;
+  width: auto;
+}
+
+.glyph-mouse-body {
+  fill: var(--snow);
+  stroke: var(--ink);
+  stroke-width: 2.4;
+}
+
+.glyph-mouse-lit {
+  fill: var(--cranberry-bright);
+}
+
+.glyph-mouse-line {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.glyph-finger {
+  border-radius: 50%;
+  background: linear-gradient(var(--cranberry-bright), var(--cranberry));
+  color: var(--snow);
+}
+
+.glyph-finger svg {
+  width: 64%;
+  height: 64%;
+}

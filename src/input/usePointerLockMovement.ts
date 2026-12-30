@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef } from "react"
+import { lockPointer, setPointerLockTarget } from "./pointerLockTarget"
 
 export type PointerMovement = { x: number; y: number }
 
@@ -7,9 +8,8 @@ export function usePointerLockMovement(target: HTMLElement, mayLock: () => boole
   const taken = useRef<PointerMovement>({ x: 0, y: 0 })
 
   useEffect(() => {
-    function lockPointer() {
-      if (!mayLock()) return
-      target.requestPointerLock().catch(ignoreRefusedLock)
+    function lockIfAllowed() {
+      if (mayLock()) lockPointer()
     }
 
     function handleMouseMove(event: MouseEvent) {
@@ -18,11 +18,13 @@ export function usePointerLockMovement(target: HTMLElement, mayLock: () => boole
       movement.current.y += event.movementY
     }
 
-    target.addEventListener("click", lockPointer)
+    setPointerLockTarget(target)
+    target.addEventListener("click", lockIfAllowed)
     document.addEventListener("mousemove", handleMouseMove)
 
     return () => {
-      target.removeEventListener("click", lockPointer)
+      setPointerLockTarget(null)
+      target.removeEventListener("click", lockIfAllowed)
       document.removeEventListener("mousemove", handleMouseMove)
     }
   }, [target, mayLock])
@@ -35,5 +37,3 @@ export function usePointerLockMovement(target: HTMLElement, mayLock: () => boole
     return taken.current
   }, [])
 }
-
-function ignoreRefusedLock() {}

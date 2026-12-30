@@ -5,13 +5,13 @@ import { useState } from "react"
 import type { SavedCourse } from "@/courses/course"
 import { InteractPrompt } from "@/interact/InteractPrompt"
 import type { SceneAsset } from "@/loading/downloads"
-import { LoadingScreen } from "@/loading/LoadingScreen"
 import { BallPicker } from "@/plungerMachine/BallPicker"
 import { WardrobePanel } from "@/wardrobe/WardrobePanel"
 import { Crosshair } from "@/throwing/Crosshair"
 import { ThrowBar } from "@/throwing/ThrowBar"
 import { AddPicker } from "./AddPicker"
 import { CourseChooser } from "./CourseChooser"
+import { EditorLoadingScreen } from "./EditorLoadingScreen"
 import { EditorCrosshair } from "./EditorCrosshair"
 import { ItemSettings } from "./ItemSettings"
 import { useCourseDraft } from "./courseDraft"
@@ -33,20 +33,24 @@ const World = dynamic(() => import("./EditorWorld").then(editorWorldOf), { ssr: 
 type CourseEditorProps = {
   assets: readonly SceneAsset[]
   courses: readonly SavedCourse[]
+  activeSlug: string | null
 }
 
-export function CourseEditor({ assets, courses }: CourseEditorProps) {
-  useCourseEditor(courses)
+export function CourseEditor({ assets, courses, activeSlug }: CourseEditorProps) {
+  useCourseEditor(courses, activeSlug)
   const draft = useCourseDraft()
   const playing = useEditorMode() === "play"
+  const [opened, setOpened] = useState(false)
   const [choosing, setChoosing] = useState(false)
   const shortcuts = useShortcutList(playing)
 
   return (
     <div className="h-screen w-full">
-      <LoadingScreen assets={assets}>
-        {(dismiss) => <CourseChooser onChosen={dismiss} />}
-      </LoadingScreen>
+      {!opened && (
+        <EditorLoadingScreen assets={assets}>
+          <CourseChooser onChosen={() => setOpened(true)} />
+        </EditorLoadingScreen>
+      )}
       <World />
       {draft && (
         <div className="tactical pointer-events-none fixed top-0 bottom-0 left-0 z-40 flex max-w-[calc(100vw-632px)] min-w-96 flex-col items-start gap-2 p-2">

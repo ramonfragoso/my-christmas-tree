@@ -1,9 +1,14 @@
 import { type PointerEvent, type RefObject, useEffect, useLayoutEffect, useRef } from "react"
 import { IN_DEVELOPMENT } from "@/debug/development"
+import { isPointing } from "@/input/useFollowedInput"
 import { usePanelControls } from "@/input/usePanelControls"
-import { Button } from "@/menu/Button"
 import { onStageTurn, pointOnStage, type StagePoint, stageSize } from "@/touch/stage"
 import { useTouchDevice } from "@/touch/touchDevice"
+import { CandyButton } from "@/ui/CandyButton"
+import { CoatPanel } from "@/ui/CoatPanel"
+import { Hints } from "@/ui/Hints"
+import { playInterfaceSound } from "@/ui/interfaceSounds"
+import { useInputDevice } from "@/input/inputDevice"
 import { type Appearance, changeAppearance, useAppearance } from "./appearance"
 import { colorlessHairNote } from "./choices"
 import { ColorPicker } from "./ColorPicker"
@@ -27,15 +32,22 @@ import {
   WARDROBE_TABS,
 } from "./wardrobePanel"
 import { keepClearOfPanel, turnWithDrag } from "./wardrobeShot"
+import "./wardrobePanel.css"
 
 const CONTROLS = {
   move: moveInWardrobe,
-  confirm: confirmInWardrobe,
-  cancel: cancelInWardrobe,
+  confirm() {
+    playInterfaceSound("uiPress")
+    confirmInWardrobe()
+  },
+  cancel() {
+    playInterfaceSound("uiBack")
+    cancelInWardrobe()
+  },
   turnPage: stepTab,
 }
 
-const AT_THE_EDGE = "mr-[calc(min(1rem,2cqh)+var(--safe-right,0px))]"
+const AT_THE_EDGE = "mr-[calc(1rem+var(--safe-right,0px))]"
 
 const BESIDE_LEVA = IN_DEVELOPMENT ? "mr-[388px]" : AT_THE_EDGE
 
@@ -43,7 +55,11 @@ const UNDER_LEVA = "z-30"
 
 const OVER_LEVA = "z-[60]"
 
-const FOCUSED = "outline-2 outline-offset-2 outline-white"
+const FOCUSED = "is-focused"
+
+const HINTS = [{ controls: ["pageLeft", "pageRight"], does: "Tab" }] as const
+
+const TURN_HINTS = [{ controls: ["look"], does: "Turn around" }] as const
 
 export function WardrobePanel() {
   return useWardrobeOpen() ? <OpenWardrobe /> : null
@@ -59,6 +75,7 @@ function OpenWardrobe() {
   usePanelControls(CONTROLS)
   usePlayerBeside(panel, touch)
   useFocusInView(panel)
+  useSoundOfFocus()
 
   return (
     <div className={`fixed inset-0 flex justify-end ${touch ? OVER_LEVA : UNDER_LEVA}`}>
@@ -67,14 +84,12 @@ function OpenWardrobe() {
         className="flex-1 cursor-grab touch-none active:cursor-grabbing"
         {...turning}
       />
-      <div
+      <CoatPanel
         ref={panel}
-        role="dialog"
-        aria-modal="true"
-        aria-label="Wardrobe"
-        className={`m-[min(1rem,2cqh)] flex w-[26rem] max-w-[calc(100cqw-2rem)] flex-col rounded-2xl border-2 border-green-800 bg-black/80 shadow-xl ${touch ? AT_THE_EDGE : BESIDE_LEVA}`}
+        title="Wardrobe"
+        className={`wardrobe-panel ${touch ? AT_THE_EDGE : BESIDE_LEVA}`}
       >
-        <div role="tablist" className="flex gap-1 p-3 pb-0">
+        <div role="tablist" className="tabs">
           {WARDROBE_TABS.map(({ id, name }) => (
             <button
               key={id}
@@ -82,16 +97,15 @@ function OpenWardrobe() {
               role="tab"
               tabIndex={-1}
               aria-selected={id === tab}
-              className={`flex-1 rounded-lg px-2 py-2 font-bold text-white transition-colors ${
-                id === tab ? "bg-red-600" : "bg-white/10 hover:bg-white/20"
-              } ${id === tab && focus.section < 0 ? FOCUSED : ""}`}
+              className={`tab ${id === tab && focus.section < 0 ? FOCUSED : ""}`}
+              data-sound="uiPress"
               onClick={() => showWardrobeTab(id)}
             >
               {name}
             </button>
           ))}
         </div>
-        <div className="flex-1 space-y-4 overflow-y-auto p-4">
+        <div className="scrolls wardrobe-page">
           {sectionsOf(tab, worn).map((section, index) => (
             <Section
               key={`${tab} ${index}`}
@@ -101,19 +115,28 @@ function OpenWardrobe() {
               focused={focus.section === index ? focus.item : null}
             />
           ))}
-          {tab === "hair" && (
-            <p className="text-sm text-white/70">{colorlessHairNote(worn.hair)}</p>
-          )}
+          {tab === "hair" && <p className="wardrobe-note">{colorlessHairNote(worn.hair)}</p>}
         </div>
-        <div className="flex items-center justify-between gap-3 border-t border-white/15 p-3">
-          <span className="text-xs text-white/60">Drag beside the panel to turn around</span>
-          <Button variant="secondary" size="md" tabIndex={-1} onClick={closeWardrobe}>
+        <div className="wardrobe-foot">
+          <div>
+            <TurningHint />
+            <Hints hints={HINTS} />
+          </div>
+          <CandyButton tone="green" tabIndex={-1} sound="uiConfirm" onClick={closeWardrobe}>
             Done
-          </Button>
+          </CandyButton>
         </div>
-      </div>
+      </CoatPanel>
     </div>
   )
+}
+
+function TurningHint() {
+  const device = useInputDevice()
+  if (device === "touch" || device === "keyboard") {
+    return <p className="wardrobe-note">Drag beside this panel to turn around</p>
+  }
+  return <Hints hints={TURN_HINTS} />
 }
 
 type SectionProps = {
@@ -129,9 +152,9 @@ function Section({ section, index, worn, focused }: SectionProps) {
 
   return (
     <section>
-      {section.title && <h3 className="mb-2 text-sm font-bold text-white/70">{section.title}</h3>}
+      {section.title && <h3 className="wardrobe-heading">{section.title}</h3>}
       <div
-        className="grid gap-2"
+        className={first.hex ? "swatches" : "wardrobe-tiles"}
         style={{ gridTemplateColumns: `repeat(${section.columns}, minmax(0, 1fr))` }}
       >
         {section.items.map((item, place) => {
@@ -167,18 +190,15 @@ function Tile({ item, worn, focused, onChoose }: ItemProps) {
       tabIndex={-1}
       aria-pressed={worn}
       data-focused={focused}
-      className={`overflow-hidden rounded-xl border-4 bg-stone-900 text-left transition-colors ${
-        worn ? "border-red-500" : "border-transparent hover:border-white/40"
-      } ${focused ? FOCUSED : ""}`}
+      className={`tile ${focused ? FOCUSED : ""}`}
+      data-sound="uiPress"
       onClick={onChoose}
     >
       <span
         className="block aspect-square bg-cover bg-center"
         style={image ? { backgroundImage: `url(${image})` } : undefined}
       />
-      <span className="block px-1 py-1 text-center text-[11px] leading-tight font-semibold text-white">
-        {item.name}
-      </span>
+      <span className="tile-name">{item.name}</span>
     </button>
   )
 }
@@ -192,9 +212,8 @@ function Swatch({ item, worn, focused, onChoose }: ItemProps) {
       aria-label={item.name}
       aria-pressed={worn}
       data-focused={focused}
-      className={`aspect-square rounded-full border-2 transition-transform hover:scale-110 ${
-        worn ? "scale-110 border-white" : "border-white/25"
-      } ${focused ? FOCUSED : ""}`}
+      className={`swatch ${focused ? FOCUSED : ""}`}
+      data-sound="uiPress"
       style={{ backgroundColor: item.hex }}
       onClick={onChoose}
     />
@@ -214,23 +233,32 @@ function CustomColor({ item, index, focused }: CustomColorProps) {
         type="button"
         tabIndex={-1}
         aria-expanded={picking}
-        className={`flex w-full items-center gap-2 rounded-lg bg-white/10 px-3 py-2 font-semibold text-white hover:bg-white/20 ${
-          focused ? FOCUSED : ""
-        }`}
+        className={`row row-switch ${focused ? FOCUSED : ""}`}
+        data-sound="uiPress"
         onClick={() => chooseItem(index, 0)}
       >
-        <span
-          className="h-5 w-5 rounded-full border-2 border-white/60"
-          style={{ backgroundColor: hex }}
-        />
-        {item.name}
-        <span className="ml-auto text-white/60">{picking ? "▴" : "▾"}</span>
+        <span className="custom-color" style={{ backgroundColor: hex }} />
+        <span className="row-name">{item.name}</span>
+        <span className="ml-auto">{picking ? "▴" : "▾"}</span>
       </button>
       {picking && (
         <ColorPicker hex={hex} onPick={(picked) => changeAppearance({ [field]: picked })} />
       )}
     </section>
   )
+}
+
+function useSoundOfFocus() {
+  const focus = useWardrobeFocus()
+  const tab = useWardrobeTab()
+  const last = useRef({ focus, tab })
+
+  useEffect(() => {
+    if (last.current.focus !== focus || last.current.tab !== tab) {
+      if (!isPointing()) playInterfaceSound("uiHover")
+    }
+    last.current = { focus, tab }
+  }, [focus, tab])
 }
 
 function useFocusInView(panel: RefObject<HTMLDivElement>) {

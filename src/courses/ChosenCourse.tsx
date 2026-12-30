@@ -1,6 +1,6 @@
 import type { Prop, Trigger } from "@/courses/course"
 import { CourseProps } from "@/props/CourseProps"
-import { useChosenCourse } from "./chosenCourse"
+import { useChosenCourse, useCourseRound } from "./chosenCourse"
 import { CourseColliders } from "./CourseColliders"
 import { CourseLabels } from "./CourseLabels"
 import { CoursePieces } from "./CoursePieces"
@@ -11,6 +11,7 @@ const NO_TRIGGERS: readonly Trigger[] = []
 
 export function ChosenCourse() {
   const course = useChosenCourse()
+  const round = useCourseRound()
 
   return (
     <>
@@ -21,7 +22,11 @@ export function ChosenCourse() {
           <CourseLabels labels={course.labels} />
         </>
       )}
-      <CourseProps props={course?.props ?? NO_PROPS} triggers={course?.triggers ?? NO_TRIGGERS} />
+      <CourseProps
+        key={round}
+        props={course?.props ?? NO_PROPS}
+        triggers={course?.triggers ?? NO_TRIGGERS}
+      />
     </>
   )
 }

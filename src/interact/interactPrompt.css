@@ -1,0 +1,55 @@
+.interact-prompt {
+  position: fixed;
+  bottom: calc(clamp(20px, 9%, 84px) + var(--safe-bottom, 0px));
+  left: 50%;
+  z-index: 10;
+  display: flex;
+  gap: 0.7em;
+  width: max-content;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.interact-tag {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  padding: 0.45em 1.1em 0.45em 0.6em;
+  border: 3px solid var(--ink);
+  border-radius: 2em;
+  background:
+    linear-gradient(var(--cranberry-bright), var(--cranberry)) padding-box,
+    var(--ink) border-box;
+  box-shadow:
+    inset 0 0 0 3px var(--snow),
+    0 0.25em 0 var(--ink),
+    0 0.6em 1em rgb(20 5 10 / 0.35);
+  animation: tag-pops 0.26s cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+
+.interact-tag:nth-child(2) {
+  background: linear-gradient(var(--pine-bright), var(--pine));
+}
+
+.interact-does {
+  font-family: var(--font-title);
+  font-size: 1.15em;
+  line-height: 1.1;
+  text-shadow: 0 0.1em 0 rgb(40 8 16 / 0.6);
+}
+
+.interact-detail {
+  font-size: max(0.82em, 13px);
+  font-weight: 700;
+}
+
+@keyframes tag-pops {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.8);
+  }
+}
+
+[data-calm="true"] .interact-tag {
+  animation: none;
+}

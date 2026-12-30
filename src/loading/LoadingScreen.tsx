@@ -1,41 +1,74 @@
-import type { ReactNode } from "react"
+import { useEffect, useState } from "react"
+import { useInputDevice } from "@/input/inputDevice"
+import { Snowfall } from "@/ui/Snowfall"
 import type { SceneAsset } from "./downloads"
-import { useLoadingScreen } from "./useLoadingScreen"
+import "./loading.css"
+import { SnowGlobe } from "./SnowGlobe"
+import { useLoadingProgress } from "./useLoadingProgress"
 
-type LoadingScreenProps = {
-  assets: readonly SceneAsset[]
-  children: (dismiss: () => void) => ReactNode
-}
+type LoadingScreenProps = { assets: readonly SceneAsset[]; onArrive: () => void }
 
-export function LoadingScreen({ assets, children }: LoadingScreenProps) {
-  const { percent, fill, ready, dismissed, dismiss } = useLoadingScreen(assets)
+type Stage = "loading" | "diving" | "clearing" | "gone"
 
-  if (dismissed) return null
+const MILLISECONDS = 1000
+
+const DIVE_SECONDS = 1.25
+
+const CLEAR_SECONDS = 1.1
+
+export function LoadingScreen({ assets, onArrive }: LoadingScreenProps) {
+  const { screen, percent, ready } = useLoadingProgress(assets)
+  const stage = useDive(ready, onArrive)
+  const shakes = useInputDevice() === "touch" ? "Tap the globe" : "Shake the globe"
+  if (stage === "gone") return null
 
   return (
-    <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-black/90 opacity-100 transition-opacity duration-500">
-      <div className="w-full max-w-md px-8">
-        {ready ? (
-          <div className="animate-fade-in flex flex-col items-center gap-6">
-            {children(dismiss)}
-          </div>
-        ) : (
-          <div role="progressbar" aria-label="Loading">
-            <div className="mb-4">
-              <h2 className="mb-2 text-center text-2xl font-bold text-white">Loading</h2>
-              <p ref={percent} className="text-center text-lg text-white/80">
-                0%
+    <div ref={screen} className="ui loading-screen" data-stage={stage}>
+      {stage !== "clearing" && (
+        <div className="loading-night">
+          <Snowfall />
+          <div className="garland" />
+          <div className="loading-hills" />
+          <div className="loading-middle">
+            <SnowGlobe stirs={stage === "loading"} />
+            <div className="loading-progress" role="progressbar" aria-label="Loading">
+              <div className="candy-bar">
+                <div className="candy-bar-fill" />
+              </div>
+              <p className="loading-caption">
+                <span ref={percent} className="loading-percent">
+                  0%
+                </span>
+                <span>{shakes}</span>
               </p>
             </div>
-            <div className="h-4 w-full overflow-hidden rounded-full bg-gray-700 shadow-inner">
-              <div
-                ref={fill}
-                className="h-full w-0 rounded-full bg-gradient-to-r from-green-500 to-emerald-400 shadow-lg transition-all duration-300 ease-out"
-              />
-            </div>
           </div>
-        )}
-      </div>
+        </div>
+      )}
+      <div className="loading-white" />
     </div>
   )
+}
+
+function useDive(ready: boolean, onArrive: () => void) {
+  const [stage, setStage] = useState<Stage>("loading")
+
+  useEffect(() => {
+    if (!ready) return
+    setStage("diving")
+    const arrive = window.setTimeout(() => {
+      onArrive()
+      setStage("clearing")
+    }, DIVE_SECONDS * MILLISECONDS)
+    const leave = window.setTimeout(
+      () => setStage("gone"),
+      (DIVE_SECONDS + CLEAR_SECONDS) * MILLISECONDS,
+    )
+    return () => {
+      window.clearTimeout(arrive)
+      window.clearTimeout(leave)
+    }
+  }, [ready, onArrive])
+
+  return stage
 }

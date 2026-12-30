@@ -7,10 +7,9 @@ import {
   useBeforePhysicsStep,
   useRapier,
 } from "@react-three/rapier"
-import { type RefObject, useLayoutEffect, useMemo, useRef } from "react"
+import { type RefObject, useMemo, useRef } from "react"
 import {
   Euler,
-  type InstancedMesh,
   MathUtils,
   Matrix4,
   type Object3D,
@@ -21,6 +20,7 @@ import {
 import type { Prop, Trigger } from "@/courses/course"
 import { loading } from "@/loading/loading"
 import { playerSpawn } from "@/player/playerSpawn"
+import { useKeptInstances } from "@/render/keptInstances"
 import { DRAW_PROPS_PRIORITY } from "@/world/physicsSettings"
 import { type PhysicsWorld, PROP_GROUPS, type Rapier } from "@/world/sceneQueries"
 import { PlungerMachines } from "@/plungerMachine/PlungerMachines"
@@ -122,6 +122,7 @@ export function CourseProps({ props, triggers = NO_TRIGGERS, frozen = false }: C
         looks[look].parts.map((part, slot) => (
           <PropInstances
             key={`${look}:${slot}`}
+            name={`prop:${look}:${slot}`}
             part={part}
             owners={owners[look]}
             props={props}
@@ -215,22 +216,27 @@ function PropBody({ prop, index, look, tuning, loose, bodies, shown }: PropBodyP
 }
 
 type PropInstancesProps = {
+  name: string
   part: PropPart
   owners: readonly number[]
   props: readonly Prop[]
   shown: RefObject<(Object3D | null)[]>
 }
 
-function PropInstances({ part, owners, props, shown }: PropInstancesProps) {
-  const mesh = useRef<InstancedMesh>(null!)
+function PropInstances({ name, part, owners, props, shown }: PropInstancesProps) {
   const capacity = Math.max(CAPACITY_STEP, Math.ceil(owners.length / CAPACITY_STEP) * CAPACITY_STEP)
 
-  useLayoutEffect(() => {
-    mesh.current.frustumCulled = false
-  }, [capacity])
+  const { geometry, material } = part
+  const [instances] = useKeptInstances([
+    {
+      name,
+      geometry,
+      material,
+      capacity,
+    },
+  ])
 
   useFrame(() => {
-    const instances = mesh.current
     owners.forEach((propIndex, instance) => {
       const object = shown.current[propIndex]
       if (!object) return
@@ -245,16 +251,7 @@ function PropInstances({ part, owners, props, shown }: PropInstancesProps) {
     instances.instanceMatrix.needsUpdate = true
   }, DRAW_PROPS_PRIORITY)
 
-  return (
-    <instancedMesh
-      key={capacity}
-      ref={mesh}
-      args={[part.geometry, part.material, capacity]}
-      dispose={null}
-      castShadow
-      receiveShadow
-    />
-  )
+  return null
 }
 
 function useFallingProps(props: readonly Prop[], bodies: PropBodies, frozen: boolean) {

@@ -1,5 +1,7 @@
 import { type CSSProperties, useEffect, useLayoutEffect, useRef } from "react"
+import "@/ui/ui.css"
 import { stickMoved, stickRest, type StickView } from "./touchStick"
+import "./touchControls.css"
 import type { TouchTuning } from "./useTouchTuning"
 
 const RESTING_SHARE = 0.5
@@ -47,14 +49,11 @@ export function TouchStick({ tuning }: { tuning: TouchTuning }) {
 
   return (
     <div ref={rest} style={place} className="absolute">
-      <div
-        ref={base}
-        className="flex h-full w-full items-center justify-center rounded-full border-2 border-white/70 bg-black/35 ring-1 ring-black/35"
-      >
+      <div ref={base} className="touch-stick">
         <div
           ref={knob}
           style={{ width: knobSize, height: knobSize }}
-          className="shrink-0 rounded-full bg-white/85 shadow-lg ring-2 ring-black/35"
+          className="pompom touch-knob"
         />
       </div>
     </div>

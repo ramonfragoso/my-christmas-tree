@@ -1,0 +1,83 @@
+.options-panel {
+  width: min(46rem, 100%);
+  height: min(35rem, 100%);
+}
+
+.options-page {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55em;
+  padding: 4px;
+}
+
+.options-note {
+  font-size: max(0.88em, 13px);
+  color: var(--cream);
+}
+
+.options-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 1em;
+  padding-bottom: 0.3em;
+}
+
+.options-foot .hints {
+  margin-right: auto;
+}
+
+.row-value {
+  margin-left: auto;
+  color: var(--cream);
+}
+
+.controls-guide {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15em, 1fr));
+  gap: 0.55em;
+}
+
+.controls-guide .row {
+  justify-content: flex-start;
+}
+
+.controls-guide dt {
+  display: flex;
+  min-width: 5em;
+  justify-content: center;
+}
+
+.controls-guide dd {
+  font-weight: 700;
+}
+
+@container (max-width: 560px) {
+  .options-tabs {
+    flex-wrap: wrap;
+  }
+
+  .options-foot .hints {
+    display: none;
+  }
+}
+
+@container (max-height: 480px) {
+  .options-panel .coat-inside {
+    gap: 7px;
+  }
+
+  .options-panel .stripe-rule {
+    display: none;
+  }
+
+  .options-panel .coat-title {
+    position: absolute;
+    left: calc(var(--fluff) * 1.2);
+    line-height: 46px;
+  }
+
+  .options-panel .options-tabs {
+    margin-left: 8.2em;
+  }
+}
