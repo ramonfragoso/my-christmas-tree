@@ -1,26 +1,27 @@
 import { PlayTracking } from "@/analytics/PlayTracking"
 import { ChosenCourse } from "@/courses/ChosenCourse"
-import { useChosenCourse } from "@/courses/chosenCourse"
+import { useChosenCourse, useCourseRound } from "@/courses/chosenCourse"
 import { Entrance } from "@/entrance/Entrance"
-import { Plungers } from "@/plungers/Plungers"
 import { Interact } from "@/interact/Interact"
+import { Plungers } from "@/plungers/Plungers"
 import { ThrowPath } from "@/throwing/ThrowPath"
+import { TitleShot } from "@/titleScreen/TitleShot"
 import { TouchPad } from "@/touch/TouchPad"
 import { WorldCanvas } from "./WorldCanvas"
 
-const NO_COURSE = ""
-
 export function World() {
   const course = useChosenCourse()
+  const round = useCourseRound()
 
   return (
     <WorldCanvas>
       <ChosenCourse />
-      <Plungers key={course?.name ?? NO_COURSE} props={course?.props} />
+      <Plungers key={`plungers ${round}`} props={course?.props} />
       <Interact />
-      <Entrance key={`entrance ${course?.name}`} />
+      <Entrance key={`entrance ${round}`} />
       <ThrowPath />
       <TouchPad />
+      <TitleShot />
       <PlayTracking />
     </WorldCanvas>
   )

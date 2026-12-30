@@ -5,6 +5,7 @@ export const JOURNAL_EVENTS = [
   "$pageleave",
   "loading_finished",
   "play_started",
+  "play_ended",
   "course_progressed",
   "course_completed",
   "trigger_fired",

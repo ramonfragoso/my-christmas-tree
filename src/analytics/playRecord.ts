@@ -2,12 +2,12 @@ import { chosenCourse } from "@/courses/chosenCourse"
 import { eventChannel } from "@/events/eventChannel"
 import type { JournalProperties } from "./journalEntries"
 import { track } from "./journal"
-import { rounded, secondsSince } from "./measures"
+import { rounded } from "./measures"
 
 export type PlayRecord = {
   course: string | null
-  startedAt: number
-  completedAfter: number | null
+  seconds: number
+  completed: boolean
   progress: number | null
   falls: number
   jumps: number
@@ -23,8 +23,8 @@ export const playRecord = () => record
 export function startPlayRecord() {
   record = {
     course: chosenCourse()?.name ?? null,
-    startedAt: performance.now(),
-    completedAfter: null,
+    seconds: 0,
+    completed: false,
     progress: null,
     falls: 0,
     jumps: 0,
@@ -41,11 +41,11 @@ export function playProperties(): JournalProperties {
   if (!record) return { played: false }
   return {
     played: true,
-    mode: record.course === null ? "customize" : "course",
+    mode: record.course === null ? "free" : "course",
     course: record.course,
-    secondsPlayed: secondsSince(record.startedAt),
+    secondsPlayed: rounded(record.seconds),
     progressPercent: record.progress === null ? null : Math.floor(rounded(record.progress * 100)),
-    completed: record.completedAfter !== null,
+    completed: record.completed,
     falls: record.falls,
     jumps: record.jumps,
     throws: record.throws,

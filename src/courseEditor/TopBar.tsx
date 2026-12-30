@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { DEFAULT_FALL_LIMIT } from "@/player/playerSpawn"
 import { canRedo, canUndo, type CourseDraft, redo, undo } from "./courseDraft"
-import { saveDraft, useSaveStatus } from "./courseSaving"
+import { makeActive, saveDraft, useActiveSlug, useSaveStatus } from "./courseSaving"
 import { enterPlay, togglePlay, useEditorMode } from "./editorMode"
 import { NumberField } from "./NumberField"
 import { renameCourse, setFallLimit } from "./pieceEditing"
@@ -13,6 +13,7 @@ type TopBarProps = { draft: CourseDraft; onOpenChooser: () => void }
 export function TopBar({ draft, onOpenChooser }: TopBarProps) {
   const playing = useEditorMode() === "play"
   const status = useSaveStatus()
+  const active = useActiveSlug() === draft.slug
 
   return (
     <TacticalPanel className="flex flex-wrap items-end gap-x-5 gap-y-2">
@@ -25,6 +26,15 @@ export function TopBar({ draft, onOpenChooser }: TopBarProps) {
               Save
             </TacticalButton>
             <TacticalButton onClick={onOpenChooser}>Courses</TacticalButton>
+            <TacticalButton
+              tone="go"
+              active={active}
+              aria-pressed={active}
+              title="The one Course the game's Play button starts"
+              onClick={() => void makeActive(draft.slug)}
+            >
+              {active ? "Active" : "Make active"}
+            </TacticalButton>
           </>
         )}
       </PanelSection>

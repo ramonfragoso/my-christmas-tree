@@ -2,7 +2,7 @@ import { useFrame } from "@react-three/fiber"
 import { Vector3 } from "three"
 import { readGamepad } from "@/input/gamepad"
 import { createButtonPress, followButton, isButtonHeld, takePress } from "@/input/inputButton"
-import { followInputDevice, inputDevice } from "@/input/inputDevice"
+import { followInputDevice } from "@/input/inputDevice"
 import { panelHoldsInput } from "@/input/openPanel"
 import { useHeldKeys } from "@/input/useHeldKeys"
 import { PLAYER_HEIGHT, playerSpot } from "@/player/playerSpot"
@@ -37,6 +37,6 @@ export function useInteract() {
       return
     }
     if (pressed && !aimState.aiming) chosen.interact()
-    interactPrompt.set(chosen.prompt(inputDevice.current))
+    interactPrompt.set(chosen.prompt())
   }, INTERACT_PRIORITY)
 }

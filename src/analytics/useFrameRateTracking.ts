@@ -1,5 +1,7 @@
 import { useFrame, useThree } from "@react-three/fiber"
 import { useEffect, useRef } from "react"
+import { isPlaying } from "@/gameFlow/gameFlow"
+import { affordedByDefault, settings } from "@/options/settings"
 import type { JournalProperties } from "./journalEntries"
 import { sendBeforeLeaving } from "./journal"
 import { MILLISECONDS, rounded } from "./measures"
@@ -46,12 +48,17 @@ export function useFrameRateTracking() {
   }, [renderer])
 
   useFrame(() => {
-    if (!playRecord()) return
+    const record = playRecord()
     const current = sample.current
+    if (!record || !isPlaying()) {
+      current.last = null
+      return
+    }
     const now = performance.now()
     if (current.last !== null) {
       current.frames.push(now - current.last)
       current.elapsed += now - current.last
+      record.seconds += (now - current.last) / MILLISECONDS
     }
     current.last = now
     if (current.elapsed < current.wanted * MILLISECONDS) return
@@ -86,6 +93,7 @@ function finish({ frames, elapsed }: Sample, shortest: number, renderer: Measure
 
 function graphics({ backend, domElement }: MeasuredRenderer): JournalProperties {
   const gpu = backend?.device?.adapterInfo
+  const { sharpness, shadows, softShading, glow } = settings()
   return {
     backend: backend?.isWebGPUBackend ? "webgpu" : "webgl",
     gpuVendor: gpu?.vendor || null,
@@ -93,5 +101,9 @@ function graphics({ backend, domElement }: MeasuredRenderer): JournalProperties 
     pixelRatio: rounded(window.devicePixelRatio),
     canvasWidth: domElement.width,
     canvasHeight: domElement.height,
+    sharpness,
+    shadows: shadows ?? affordedByDefault(),
+    softShading: softShading ?? affordedByDefault(),
+    glow: glow ?? affordedByDefault(),
   }
 }

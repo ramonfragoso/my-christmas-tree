@@ -2,6 +2,8 @@ import { valueStore } from "@/events/valueStore"
 
 const PRESSES_SETTLE_FOR = 150
 
+const CLICKED_BY_CODE_OR_KEY = 0
+
 const BEFORE_THE_PAGE = { capture: true }
 
 const panel = { closedAt: -Infinity, lockedBefore: null as Element | null }
@@ -12,11 +14,11 @@ export const isPanelOpen = openStore.get
 
 export const usePanelOpen = openStore.use
 
-export function openPanel() {
+export function openPanel(lockedBefore = document.pointerLockElement) {
   openStore.set(true)
   ignoreClickOfThePressThatOpened()
-  panel.lockedBefore = document.pointerLockElement
-  if (panel.lockedBefore) document.exitPointerLock()
+  panel.lockedBefore = lockedBefore
+  if (document.pointerLockElement) document.exitPointerLock()
 }
 
 export function closePanel() {
@@ -41,7 +43,8 @@ function heedClicks() {
   window.removeEventListener("pointerdown", heedClicks, BEFORE_THE_PAGE)
 }
 
-function swallow(event: Event) {
+function swallow(event: MouseEvent) {
+  if (event.detail === CLICKED_BY_CODE_OR_KEY) return
   event.stopPropagation()
   event.preventDefault()
 }

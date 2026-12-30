@@ -1,9 +1,8 @@
 import { type RefObject, useEffect, useMemo, useRef } from "react"
 import { type Object3D, Vector3 } from "three"
 import type { Prop } from "@/courses/course"
-import type { InputDevice } from "@/input/inputDevice"
 import { type Interactable, OUT_OF_REACH } from "@/interact/interactables"
-import { pressTo } from "@/interact/interactPrompt"
+import { interactTo } from "@/interact/interactPrompt"
 import { useInteractable } from "@/interact/useInteractable"
 import { playerSpot } from "@/player/playerSpot"
 import type { PropBox } from "@/props/usePropLooks"
@@ -17,6 +16,8 @@ type Wardrobes = {
   box: PropBox
   active: boolean
 }
+
+const CHANGE_CLOTHES = interactTo("Change clothes")
 
 const NO_WARDROBE = -1
 
@@ -47,7 +48,7 @@ export function useWardrobes({ props, shown, box, active }: Wardrobes) {
         })
         return closest
       },
-      prompt: (device: InputDevice) => pressTo(device, "change clothes"),
+      prompt: () => CHANGE_CLOTHES,
       interact() {
         const object = shown.current[nearest.current]
         if (!object) return

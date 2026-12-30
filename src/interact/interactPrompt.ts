@@ -1,11 +1,12 @@
+import type { Control } from "@/controls/controls"
 import { valueStore } from "@/events/valueStore"
-import { buttonLabel } from "@/input/inputButton"
-import type { InputDevice } from "@/input/inputDevice"
-import { INTERACT_BUTTON } from "./interactInput"
 
-export const interactPrompt = valueStore<string | null>(null)
+export type Prompt = { control: Control; does: string; detail?: string }
 
-export function pressTo(device: InputDevice, does: string) {
-  if (device === "touch") return does[0].toUpperCase() + does.slice(1)
-  return `Press ${buttonLabel(INTERACT_BUTTON, device)} to ${does}`
+export type Prompts = readonly Prompt[]
+
+export const interactPrompt = valueStore<Prompts | null>(null)
+
+export function interactTo(does: string): Prompts {
+  return [{ control: "interact", does }]
 }

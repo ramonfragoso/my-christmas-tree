@@ -1,9 +1,8 @@
 import type { RapierRigidBody } from "@react-three/rapier"
 import { type RefObject, useEffect, useMemo, useRef } from "react"
 import { type Object3D, Vector3 } from "three"
-import type { InputDevice } from "@/input/inputDevice"
 import { type Interactable, OUT_OF_REACH } from "@/interact/interactables"
-import { pressTo } from "@/interact/interactPrompt"
+import { interactTo } from "@/interact/interactPrompt"
 import { useInteractable } from "@/interact/useInteractable"
 import type { BallKind } from "@/plungers/ballKinds"
 import { closeBallPicker, openBallPicker } from "./ballPicker"
@@ -22,6 +21,8 @@ type MachineScreens = {
   front: number
   active: boolean
 }
+
+const CHOOSE_BALL = interactTo("Choose a Ball")
 
 const NO_MACHINE = -1
 
@@ -74,7 +75,7 @@ export function useMachineScreens({
         })
         return closest
       },
-      prompt: (device: InputDevice) => pressTo(device, "choose a Ball"),
+      prompt: () => CHOOSE_BALL,
       interact() {
         const machine = nearest.current
         if (machine !== NO_MACHINE) openBallPicker((ballKind) => spit(machine, ballKind))

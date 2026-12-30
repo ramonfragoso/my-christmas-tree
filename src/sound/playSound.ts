@@ -10,6 +10,7 @@ export type PlayOptions = {
   volume?: number
   pitch?: number
   tone?: number
+  forInterface?: boolean
 }
 
 export type LastingOptions = {
@@ -64,10 +65,10 @@ export function prepareSoundLasting(
 }
 
 function start(
-  { context, master }: AudioEngine,
+  { context, master, interface: interfaceBus }: AudioEngine,
   name: SoundName,
   buffer: AudioBuffer,
-  { from = null, volume = 1, pitch = 0, tone = OPEN_TONE }: PlayOptions,
+  { from = null, volume = 1, pitch = 0, tone = OPEN_TONE, forInterface = false }: PlayOptions,
 ): PlayingSound {
   const source = new AudioBufferSourceNode(context, { buffer, playbackRate: rateOf(pitch) })
   const filter = createTone(context, tone)
@@ -75,7 +76,7 @@ function start(
   source
     .connect(filter)
     .connect(gain)
-    .connect(from ? from.input : master)
+    .connect(from ? from.input : forInterface ? interfaceBus : master)
   source.onended = () => {
     filter.disconnect()
     gain.disconnect()

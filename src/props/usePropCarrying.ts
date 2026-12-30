@@ -6,11 +6,10 @@ import { carriedPlunger, startCarrying, stopCarrying } from "@/carry/carriedPlun
 import { dropThing, fallingPastLimit, firmFooting, holdThing } from "@/carry/carriedThing"
 import { useCarryTuning } from "@/carry/useCarryTuning"
 import type { Prop } from "@/courses/course"
-import type { InputDevice } from "@/input/inputDevice"
 import { type Interactable, OUT_OF_REACH } from "@/interact/interactables"
 import { useInteractable } from "@/interact/useInteractable"
 import { PLAYER_HEIGHT, playerSpot } from "@/player/playerSpot"
-import { aimPrompt, carryPrompt, grabPrompt } from "@/plungers/plungerPrompts"
+import { AIM_PROMPT, CARRY_PROMPT, GRAB_PROMPT } from "@/plungers/plungerPrompts"
 import { aimState } from "@/throwing/aimState"
 import { CARRY_PRIORITY, SHOW_CARRIED_PLUNGER_PRIORITY } from "@/world/physicsSettings"
 import { isCarriedKind } from "./propKinds"
@@ -116,9 +115,9 @@ export function usePropCarrying({ props, looks, bodies, shown, tuning, active }:
         })
         return closest
       },
-      prompt: (device: InputDevice) => {
-        if (held.current === NOTHING_HELD) return grabPrompt(device)
-        return aimState.aiming ? aimPrompt(device) : carryPrompt(device)
+      prompt: () => {
+        if (held.current === NOTHING_HELD) return GRAB_PROMPT
+        return aimState.aiming ? AIM_PROMPT : CARRY_PROMPT
       },
       interact() {
         const index = held.current

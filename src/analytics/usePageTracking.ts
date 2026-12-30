@@ -2,8 +2,6 @@ import { useEffect } from "react"
 import { appearance } from "@/wardrobe/appearance"
 import { inputDevice } from "@/input/inputDevice"
 import { loadedShare, loadingFinished } from "@/loading/loading"
-import { placedOrbList } from "@/orbs/orbPlacing"
-import { chosenStarKind } from "@/stars/stars"
 import { isInstalled, isTouchDevice } from "@/touch/touchDevice"
 import type { JournalProperties } from "./journalEntries"
 import { sendBeforeLeaving, track } from "./journal"
@@ -70,9 +68,7 @@ function departure(): JournalProperties {
     $prev_pageview_duration: secondsSince(PAGE_OPENED),
     loadedPercent: Math.round(loadedShare() * PERCENT),
     touch: isTouchDevice(),
-    inputDevice: inputDevice.current,
-    star: chosenStarKind(),
-    orbsPlaced: placedOrbList().length,
+    inputDevice: inputDevice(),
     hair,
     outfit,
     shoes,

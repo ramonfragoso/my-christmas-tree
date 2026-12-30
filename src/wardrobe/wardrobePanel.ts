@@ -53,7 +53,7 @@ const TILE_COLUMNS = 4
 
 const FACE_COLUMNS = 3
 
-const COLOR_COLUMNS = 10
+const COLOR_COLUMNS = 8
 
 const HUE_STEP = 10
 

@@ -1,4 +1,5 @@
 import { valueStore } from "@/events/valueStore"
+import { type Sharpness, useSettings } from "@/options/settings"
 import { useTouchDevice } from "@/touch/touchDevice"
 import { PIXEL_RATIO } from "./canvasSettings"
 
@@ -7,6 +8,8 @@ const FIRST_TOUCH_RATIO = 1.5
 const STEP = 0.25
 
 const LOWEST = 1
+
+const CHOSEN_SHARE: Record<Sharpness, number> = { low: 0.6, medium: 0.8, high: 1 }
 
 const sharpnessStore = valueStore(FIRST_TOUCH_RATIO)
 
@@ -18,9 +21,15 @@ export function useCanvasResolution() {
   const touch = useTouchDevice()
   const sharpness = sharpnessStore.use()
   const lowered = loweredStore.use()
-  if (!touch) return PIXEL_RATIO
+  const share = CHOSEN_SHARE[useSettings().sharpness]
+  if (!touch) return share === 1 ? PIXEL_RATIO : desktopRatio() * share
   const wanted = Math.min(window.devicePixelRatio, sharpness)
-  return Math.max(wanted - lowered, Math.min(wanted, LOWEST))
+  return Math.max(wanted - lowered, Math.min(wanted, LOWEST)) * share
+}
+
+function desktopRatio() {
+  const [least, most] = PIXEL_RATIO
+  return Math.min(Math.max(window.devicePixelRatio, least), most)
 }
 
 export function canLowerResolution() {

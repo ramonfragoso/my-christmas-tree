@@ -1,11 +1,11 @@
 import { downloadedBody } from "@/loading/downloads"
 import { SOUNDS, type SoundName } from "./sounds"
 
-export type AudioEngine = { context: AudioContext; master: GainNode }
+export type AudioEngine = { context: AudioContext; master: GainNode; interface: GainNode }
 
 let engine: AudioEngine | null = null
 
-let masterVolume = 1
+const volumes = { tuned: 1, game: 1, interface: 1 }
 
 const fetched = new Map<SoundName, Promise<ArrayBuffer | null>>()
 
@@ -24,8 +24,14 @@ export function unlockAudio() {
 }
 
 export function setMasterVolume(volume: number) {
-  masterVolume = volume
-  if (engine) engine.master.gain.value = volume
+  volumes.tuned = volume
+  applyVolumes()
+}
+
+export function setChosenVolumes(game: number, forInterface: number) {
+  volumes.game = game
+  volumes.interface = forInterface
+  applyVolumes()
 }
 
 export function preloadSounds(names: readonly SoundName[]) {
@@ -41,9 +47,25 @@ export function bufferOf(name: SoundName) {
 
 function createEngine(): AudioEngine {
   const context = new AudioContext({ latencyHint: "interactive" })
-  const master = new GainNode(context, { gain: masterVolume })
+  const master = new GainNode(context, { gain: gameGain() })
+  const forInterface = new GainNode(context, { gain: interfaceGain() })
   master.connect(context.destination)
-  return { context, master }
+  forInterface.connect(context.destination)
+  return { context, master, interface: forInterface }
+}
+
+function applyVolumes() {
+  if (!engine) return
+  engine.master.gain.value = gameGain()
+  engine.interface.gain.value = interfaceGain()
+}
+
+function gameGain() {
+  return volumes.tuned * volumes.game
+}
+
+function interfaceGain() {
+  return volumes.tuned * volumes.interface
 }
 
 async function fetchSound(name: SoundName) {

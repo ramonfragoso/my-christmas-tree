@@ -1,7 +1,7 @@
 import { useFrame } from "@react-three/fiber"
-import { type RefObject, useEffect, useLayoutEffect, useMemo, useRef } from "react"
+import { type RefObject, useEffect, useMemo } from "react"
 import {
-  type InstancedMesh,
+  CylinderGeometry,
   Matrix4,
   MeshStandardMaterial,
   type Object3D,
@@ -10,6 +10,7 @@ import {
 } from "three"
 import { loading } from "@/loading/loading"
 import { fadeNearCamera } from "@/nearFade/nearFade"
+import { useKeptInstances } from "@/render/keptInstances"
 import { DRAW_ROPES_PRIORITY, GRAVITY } from "@/world/physicsSettings"
 import { plungerShape } from "./plungerShape"
 import { createRopeChain, ROPE_SEGMENTS, stepRopeChain } from "./ropeChain"
@@ -53,18 +54,30 @@ type RopesProps = {
   pool: PoolView
 }
 
+const look = { made: null as { geometry: CylinderGeometry; material: MeshStandardMaterial } | null }
+
+function ropeLook() {
+  look.made ??= {
+    geometry: new CylinderGeometry(UNIT_RADIUS, UNIT_RADIUS, UNIT_HEIGHT, ROUND_SIDES),
+    material: fadeNearCamera(new MeshStandardMaterial({ roughness: ROPE_ROUGHNESS })),
+  }
+  return look.made
+}
+
 export function Ropes({ plungers, balls, count, ballRadius, tuning, pool }: RopesProps) {
-  const mesh = useRef<InstancedMesh>(null!)
   const ropes = useMemo(() => Array.from({ length: count }, () => createRopeChain()), [count])
-  const material = useMemo(
-    () => fadeNearCamera(new MeshStandardMaterial({ roughness: ROPE_ROUGHNESS })),
-    [],
-  )
+  const { geometry, material } = ropeLook()
   const segments = Math.max(count, 1) * ROPE_SEGMENTS
 
-  useLayoutEffect(() => {
-    mesh.current.frustumCulled = false
-  }, [segments])
+  const [mesh] = useKeptInstances([
+    {
+      name: "ropes",
+      geometry,
+      material,
+      capacity: segments,
+      receiveShadow: false,
+    },
+  ])
 
   useEffect(() => {
     material.color.set(tuning.ropeColor)
@@ -78,7 +91,7 @@ export function Ropes({ plungers, balls, count, ballRadius, tuning, pool }: Rope
       if (!pool.isShown(index)) {
         rope.started = false
         for (let segment = 0; segment < ROPE_SEGMENTS; segment++) {
-          mesh.current.setMatrixAt(index * ROPE_SEGMENTS + segment, HIDDEN)
+          mesh.setMatrixAt(index * ROPE_SEGMENTS + segment, HIDDEN)
         }
         return
       }
@@ -91,21 +104,16 @@ export function Ropes({ plungers, balls, count, ballRadius, tuning, pool }: Rope
       stepRopeChain(rope, knot, ballAt, GRAVITY[1], delta, tuning)
       rope.points.slice(1).forEach((point, segment) => {
         placeRopeSegment(rope.points[segment], point, tuning.ropeThickness, matrix)
-        mesh.current.setMatrixAt(index * ROPE_SEGMENTS + segment, matrix)
+        mesh.setMatrixAt(index * ROPE_SEGMENTS + segment, matrix)
       })
     })
     const hiddenWarmUp = count === 0 && loading.stage !== "ready"
-    if (hiddenWarmUp) mesh.current.setMatrixAt(0, HIDDEN)
-    mesh.current.count = hiddenWarmUp ? 1 : count * ROPE_SEGMENTS
-    mesh.current.instanceMatrix.needsUpdate = true
+    if (hiddenWarmUp) mesh.setMatrixAt(0, HIDDEN)
+    mesh.count = hiddenWarmUp ? 1 : count * ROPE_SEGMENTS
+    mesh.instanceMatrix.needsUpdate = true
   }, DRAW_ROPES_PRIORITY)
 
-  return (
-    <instancedMesh key={segments} ref={mesh} args={[undefined, undefined, segments]} castShadow>
-      <cylinderGeometry args={[UNIT_RADIUS, UNIT_RADIUS, UNIT_HEIGHT, ROUND_SIDES]} />
-      <primitive object={material} attach="material" />
-    </instancedMesh>
-  )
+  return null
 }
 
 export function placeRopeSegment(from: Vector3, to: Vector3, thickness: number, out: Matrix4) {

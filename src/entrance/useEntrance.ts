@@ -3,9 +3,8 @@ import { useEffect, useMemo, useRef } from "react"
 import { doorSwing } from "@/doors/doorSwing"
 import { useDoorTuning } from "@/doors/useDoorTuning"
 import { useDoorway } from "@/doors/useDoorway"
-import type { InputDevice } from "@/input/inputDevice"
 import { type Interactable, OUT_OF_REACH } from "@/interact/interactables"
-import { pressTo } from "@/interact/interactPrompt"
+import { interactTo } from "@/interact/interactPrompt"
 import { useInteractable } from "@/interact/useInteractable"
 import { playerSpot } from "@/player/playerSpot"
 import { setRoomFogRange, setRoomFogStrength } from "@/roomFog/roomFog"
@@ -14,6 +13,8 @@ import { INTERACT_PRIORITY } from "@/world/physicsSettings"
 import { cancelEntryShot, startEntryShot } from "./entryShot"
 import { cameInside } from "./entranceMoments"
 import { useEntranceTuning } from "./useEntranceTuning"
+
+const OPEN_DOOR = interactTo("Open")
 
 const DOORWAY_HALF_WIDTH = 3.5
 
@@ -40,7 +41,7 @@ export function useEntrance() {
     return {
       carrying: () => false,
       gapFrom,
-      prompt: (device: InputDevice) => pressTo(device, "open"),
+      prompt: () => OPEN_DOOR,
       interact: () => {
         phase.current = "opening"
       },

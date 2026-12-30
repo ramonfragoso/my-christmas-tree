@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { downloadSceneAssets, type SceneAsset } from "./downloads"
 import { loadedShare, loadingDone, loadingFinished } from "./loading"
 
@@ -12,12 +12,10 @@ const MILLISECONDS = 1000
 
 const PAUSE_AT_FULL_SECONDS = 0.3
 
-export function useLoadingScreen(assets: readonly SceneAsset[]) {
+export function useLoadingProgress(assets: readonly SceneAsset[]) {
   const percent = useRef<HTMLParagraphElement>(null)
-  const fill = useRef<HTMLDivElement>(null)
+  const screen = useRef<HTMLDivElement>(null)
   const [ready, setReady] = useState(false)
-  const [dismissed, setDismissed] = useState(false)
-  const dismiss = useCallback(() => setDismissed(true), [])
 
   useEffect(() => downloadSceneAssets(assets), [assets])
 
@@ -35,8 +33,8 @@ export function useLoadingScreen(assets: readonly SceneAsset[]) {
       if (shownNow !== shownPercent) {
         shownPercent = shownNow
         if (percent.current) percent.current.textContent = `${shownNow}%`
-        if (fill.current) fill.current.style.width = `${shownNow}%`
       }
+      screen.current?.style.setProperty("--loaded", shown.toFixed(3))
       if (shown === 1) fullSince ??= now
       if (fullSince !== null && now - fullSince >= PAUSE_AT_FULL_SECONDS * MILLISECONDS) {
         setReady(true)
@@ -49,13 +47,7 @@ export function useLoadingScreen(assets: readonly SceneAsset[]) {
     return () => window.cancelAnimationFrame(frame)
   }, [])
 
-  return {
-    percent,
-    fill,
-    ready,
-    dismissed,
-    dismiss,
-  }
+  return { screen, percent, ready }
 }
 
 function approach(shown: number, target: number, delta: number) {

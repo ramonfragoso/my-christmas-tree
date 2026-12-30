@@ -12,7 +12,9 @@ const MILESTONES = [25, 50, 75, 90]
 
 const PERCENT = 100
 
-type Way = { length: number; milestone: number }
+const AT_SPAWN = 3
+
+type Way = { length: number; milestone: number; hasStarted: boolean }
 
 export function useCourseTracking() {
   const { center, radius } = useDoorway()
@@ -23,14 +25,14 @@ export function useCourseTracking() {
       const { x, z } = playerSpawn.feet
       const startsOutside = record.course !== null && Math.hypot(x, z) > radius
       way.current = startsOutside
-        ? { length: Math.hypot(x - center.x, z - center.z), milestone: 0 }
+        ? { length: Math.hypot(x - center.x, z - center.z), milestone: 0, hasStarted: false }
         : null
       record.progress = startsOutside ? 0 : null
     })
     const stopCameInside = cameInside.listen(() => {
       const record = playRecord()
-      if (!record || !way.current || record.completedAfter !== null) return
-      record.completedAfter = performance.now() - record.startedAt
+      if (!record || !way.current || record.completed) return
+      record.completed = true
       record.progress = 1
       trackPlay("course_completed")
     })
@@ -45,7 +47,9 @@ export function useCourseTracking() {
     if (!grounded) return
     firmFooting.copy(feet)
     const record = playRecord()
-    if (!record || !way.current || record.completedAfter !== null) return
+    if (!record || !way.current || record.completed) return
+    way.current.hasStarted ||= feet.distanceTo(playerSpawn.feet) < AT_SPAWN
+    if (!way.current.hasStarted) return
     const left = Math.hypot(feet.x - center.x, feet.z - center.z)
     record.progress = Math.max(record.progress ?? 0, 1 - left / way.current.length)
     const next = MILESTONES[way.current.milestone]

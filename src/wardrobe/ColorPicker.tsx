@@ -32,7 +32,7 @@ export function ColorPicker({ hex, onPick }: ColorPickerProps) {
     <div className="mt-2 space-y-2">
       <DragArea
         label="Saturation and brightness"
-        className="h-28 rounded-lg"
+        className="h-28 rounded-xl border-2 border-[var(--ink)]"
         background={`linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, hsl(${shown.hue} 100% 50%))`}
         across={shown.saturation}
         down={1 - shown.brightness}
@@ -40,16 +40,16 @@ export function ColorPicker({ hex, onPick }: ColorPickerProps) {
       />
       <DragArea
         label="Hue"
-        className="h-5 rounded-full"
+        className="h-8 rounded-full border-2 border-[var(--ink)]"
         background={HUES}
         across={shown.hue / LAST_HUE}
         down={0.5}
         onDrag={(across) => pick({ hue: across * LAST_HUE })}
       />
-      <label className="flex items-center gap-2 text-sm text-white/80">
+      <label className="flex items-center gap-2 font-bold">
         Hex
         <input
-          className="w-24 rounded-md text-base select-text border border-white/25 bg-black/50 px-2 py-1 font-mono text-white"
+          className="w-24 rounded-md text-base select-text border-2 border-[var(--ink)] bg-[var(--snow)] px-2 py-1 font-mono text-[var(--ink)]"
           value={typed ?? hex}
           maxLength={7}
           spellCheck={false}
@@ -92,7 +92,7 @@ function DragArea({ label, className, background, across, down, onDrag }: DragAr
       onPointerMove={drag}
     >
       <span
-        className="pointer-events-none absolute h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-[0_0_0_1px_black]"
+        className="pointer-events-none absolute h-6 w-6 -translate-x-1/2 -translate-y-1/2 rounded-full border-3 border-white shadow-[0_0_0_2px_var(--ink)]"
         style={{ left: `${across * PERCENT}%`, top: `${down * PERCENT}%` }}
       />
     </div>

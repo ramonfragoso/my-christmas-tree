@@ -9,7 +9,7 @@ import { ballImages, setBallImages } from "./ballPicker"
 
 const TILE_PIXELS = 256
 
-export const BALL_BACKDROP = "#1c1917"
+export const BALL_BACKDROP = "#ffe9c9"
 
 const BALL_ROOM = 0.7
 

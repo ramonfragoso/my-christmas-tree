@@ -29,6 +29,8 @@ const playerHold = {
   frozen: false,
   placeAtSpawn: false,
   dropFromLedge: false,
+  faceSpawn: true,
+  posedYaw: null as number | null,
   pushOutOf: [] as readonly RapierCollider[],
 }
 
@@ -50,6 +52,18 @@ export function setPlayerSpawn(
 
 export function placePlayerAtSpawn() {
   playerHold.placeAtSpawn = true
+  playerHold.faceSpawn = true
+}
+
+export function posePlayer(yaw: number | null) {
+  playerHold.posedYaw = yaw
+}
+
+export function takeHeldFacing() {
+  if (playerHold.posedYaw !== null) return playerHold.posedYaw
+  if (!playerHold.faceSpawn) return null
+  playerHold.faceSpawn = false
+  return playerSpawn.yaw
 }
 
 export function dropPlayerFromLedge() {
@@ -89,6 +103,7 @@ export function holdPlayer(
     pushOut(body, playerHold.pushOutOf)
     playerHold.pushOutOf = []
   }
+  if (playerHold.posedYaw !== null) motion.grounded = true
   if (playerHold.frozen) jump.pressed = false
   return playerHold.frozen
 }

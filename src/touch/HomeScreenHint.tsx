@@ -5,7 +5,7 @@ export function HomeScreenHint() {
   if (!touch || !isAppleTouchDevice() || isInstalled()) return null
 
   return (
-    <p className="text-center text-sm text-white/70">
+    <p className="home-hint">
       For full screen, tap Share, then Add to Home Screen, and open it from there.
     </p>
   )

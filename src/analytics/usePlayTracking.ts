@@ -1,9 +1,8 @@
 import { useEffect } from "react"
 import { grabbedThing } from "@/carry/carriedThing"
-import { listenToPlacedOrbs, placedOrbList } from "@/orbs/orbPlacing"
+import { roundBegan, roundLeft } from "@/gameFlow/roundEvents"
 import { fellPastLimit, grabbedLedge, jumped } from "@/player/playerMoments"
 import { spits } from "@/plungerMachine/machineSpits"
-import { listenToStar } from "@/stars/stars"
 import { throwStarted } from "@/throwing/aimState"
 import { isTouchDevice } from "@/touch/touchDevice"
 import { targetsHit } from "@/triggers/targetHits"
@@ -11,7 +10,7 @@ import { triggerFired } from "@/triggers/triggerFired"
 import { listenToAppearance } from "@/wardrobe/appearance"
 import { firmFooting } from "./firmFooting"
 import { rounded } from "./measures"
-import { playRecord, playStarted, trackPlay } from "./playRecord"
+import { playRecord, playStarted, startPlayRecord, trackPlay } from "./playRecord"
 
 export function usePlayTracking() {
   useEffect(() => {
@@ -30,6 +29,8 @@ export function usePlayTracking() {
 
     const stops = [
       playStarted.listen(() => trackPlay("play_started", { touch: isTouchDevice() })),
+      roundBegan.listen(startPlayRecord),
+      roundLeft.listen((leftBy) => trackPlay("play_ended", { leftBy })),
       jumped.listen(() => {
         count("jumps")
         firstTime("jump")
@@ -48,8 +49,6 @@ export function usePlayTracking() {
       targetsHit.listen(() => firstTime("hit_target")),
       spits.listen(() => firstTime("use_plunger_machine")),
       listenToAppearance(() => firstTime("change_clothes")),
-      listenToStar(() => firstTime("choose_star")),
-      listenToPlacedOrbs(() => placedOrbList().length > 0 && firstTime("place_orb")),
       triggerFired.listen(({ when, then }) =>
         trackPlay("trigger_fired", { targets: when.group, action: then.action, moved: then.group }),
       ),

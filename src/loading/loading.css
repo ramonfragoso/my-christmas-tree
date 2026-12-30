@@ -1,0 +1,197 @@
+.loading-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  overflow: hidden;
+}
+
+.loading-night {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(60% 70% at 50% 52%, rgb(255 214 140 / 0.3), transparent 72%),
+    linear-gradient(#0b2530, #17474a 60%, #2c6a5e);
+}
+
+.loading-hills {
+  position: absolute;
+  inset: auto 0 0;
+  height: 30%;
+  background: url("./hills.svg") 50% 100% / 100% 100% no-repeat;
+}
+
+.garland {
+  position: absolute;
+  inset: 0 0 auto;
+  height: clamp(44px, 11cqh, 84px);
+  background: url("./garland.svg") 50% 0 / auto 100% repeat-x;
+  animation: garland-glows 2.4s ease-in-out infinite alternate;
+}
+
+@keyframes garland-glows {
+  from {
+    filter: brightness(0.82);
+  }
+  to {
+    filter: brightness(1.15);
+  }
+}
+
+.loading-middle {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(6px, 2cqh, 22px);
+  padding: 7cqh 1rem 3cqh;
+}
+
+.snow-globe {
+  position: relative;
+  height: min(62cqh, 88cqw);
+  aspect-ratio: 400 / 440;
+  flex: none;
+  transform-origin: 50% 90%;
+  touch-action: none;
+  filter: drop-shadow(0 12px 14px rgb(10 20 24 / 0.4));
+}
+
+.snow-globe > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.snow-globe .inked {
+  stroke: var(--ink);
+  stroke-width: 6;
+  stroke-linejoin: round;
+}
+
+.snow-globe .inked-thin {
+  stroke: var(--ink);
+  stroke-width: 3.5;
+  stroke-linejoin: round;
+}
+
+.level-shine {
+  fill: none;
+  stroke: #9be3b4;
+  stroke-width: 6;
+  stroke-linecap: round;
+  opacity: 0.65;
+}
+
+.bulb {
+  opacity: clamp(0, calc((var(--loaded, 0) - var(--lit-from)) * 25), 1);
+}
+
+.bulb.glow,
+.bulb .glow {
+  mix-blend-mode: screen;
+  fill-opacity: 0.38;
+}
+
+.loading-progress {
+  width: min(78cqw, 26em);
+}
+
+.candy-bar {
+  height: 1.7em;
+  padding: 3px;
+  border: 3px solid var(--ink);
+  border-radius: 2em;
+  background: rgb(13 42 46 / 0.75);
+  box-shadow: 0 0.25em 0 var(--ink);
+}
+
+.candy-bar-fill {
+  width: max(1.1em, calc(var(--loaded, 0) * 100%));
+  height: 100%;
+  border-radius: 2em;
+  background: var(--stripes);
+  background-size: 1.4142em 1.4142em;
+  box-shadow: inset 0 0.25em 0 rgb(255 255 255 / 0.4);
+  animation: candy-turns 1.1s linear infinite;
+}
+
+.loading-caption {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-top: 0.75em;
+  font-weight: 700;
+  color: var(--pine-deep);
+}
+
+.loading-percent {
+  font-family: var(--font-title);
+  font-size: 1.6em;
+  font-weight: 400;
+  color: var(--cranberry);
+}
+
+.loading-white {
+  position: absolute;
+  inset: 0;
+  background: var(--snow);
+  opacity: 0;
+  pointer-events: none;
+}
+
+[data-stage="diving"] .snow-globe {
+  animation: dive-in 1.25s cubic-bezier(0.6, -0.25, 0.75, 0.4) forwards;
+}
+
+[data-stage="diving"] .loading-progress {
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+
+[data-stage="diving"] .loading-white {
+  animation: white-out 1.25s ease-in forwards;
+}
+
+[data-stage="clearing"] .loading-white {
+  animation: white-clears 1.1s ease-out forwards;
+}
+
+[data-stage="clearing"] {
+  pointer-events: none;
+}
+
+@keyframes dive-in {
+  to {
+    transform: scale(7) translateY(9%);
+  }
+}
+
+@keyframes white-out {
+  0%,
+  45% {
+    opacity: 0;
+  }
+  92%,
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes white-clears {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+[data-calm="true"] [data-stage="diving"] .snow-globe,
+[data-calm="true"] .garland,
+[data-calm="true"] .candy-bar-fill {
+  animation: none;
+}

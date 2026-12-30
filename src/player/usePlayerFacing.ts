@@ -7,7 +7,7 @@ import { aimState, pendingThrow } from "@/throwing/aimState"
 import { useAimPoseTuning } from "@/throwing/useAimPoseTuning"
 import { PLAYER_FACING_PRIORITY } from "@/world/physicsSettings"
 import { dressingYaw } from "@/wardrobe/wardrobeShot"
-import { playerSpawn } from "./playerSpawn"
+import { takeHeldFacing } from "./playerSpawn"
 import { playerSpot } from "./playerSpot"
 
 const FACING_MIN_SPEED = 0.5
@@ -20,18 +20,16 @@ const look = new Vector3()
 
 export function usePlayerFacing(facingTime: number) {
   const facing = useRef<Group>(null!)
-  const started = useRef(false)
   const camera = useThree((state) => state.camera)
   const { wallFacingTime } = useLedgeHandsTuning()
   const { aimFacingTime } = useAimPoseTuning()
 
   useFrame((_, delta) => {
     const turning = facing.current
-    if (!started.current) {
-      turning.rotation.y = playerSpawn.yaw
-      started.current = true
-    }
+    const held = takeHeldFacing()
+    if (held !== null) turning.rotation.y = held
     playerSpot.facing = turning.rotation.y
+    if (held !== null) return
     const dressing = dressingYaw()
     if (dressing !== null) {
       turning.rotation.y = turnToward(turning.rotation.y, dressing, DRESSING_TURN_RATE, delta)

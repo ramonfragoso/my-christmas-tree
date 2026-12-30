@@ -19,12 +19,6 @@ const FIRST_STAR: StarKind = "fivePoint"
 
 const chosenStar = valueStore<StarKind | null>(FIRST_STAR)
 
-export const listenToStar = chosenStar.listen
-
-export function chosenStarKind() {
-  return chosenStar.get()
-}
-
 export function useChosenStar() {
   return chosenStar.use()
 }

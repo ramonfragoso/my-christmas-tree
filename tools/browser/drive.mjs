@@ -13,6 +13,8 @@ const DEFAULT_WAIT_MILLISECONDS = 120000
 
 const MOST_FINGERS = 5
 
+const TAP_MILLISECONDS = 90
+
 const steps = JSON.parse(readFileSync(stepsPath, "utf8"))
 const page = await firstPage(port)
 const socket = new WebSocket(page.webSocketDebuggerUrl)
@@ -75,11 +77,22 @@ async function run(step) {
     await mouse("mouseMoved", step, "none", 0)
   } else if (step.op === "touch") {
     await touch(step.fingers)
+  } else if (step.op === "tap") {
+    await tapOn(step.expr)
   } else if (step.op === "logs") {
     console.log(messages.splice(0).join("\n"))
   } else {
     throw new Error(`Unknown step ${JSON.stringify(step)}`)
   }
+}
+
+async function tapOn(expression) {
+  const at = await evaluate(
+    `(() => { const { x, y, width, height } = (${expression}).getBoundingClientRect(); return { x: x + width / 2, y: y + height / 2 } })()`,
+  )
+  await touch([{ id: 1, ...at }])
+  await sleep(TAP_MILLISECONDS)
+  await touch([])
 }
 
 async function firstPage(debuggingPort) {

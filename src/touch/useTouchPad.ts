@@ -1,7 +1,7 @@
 import { useFrame } from "@react-three/fiber"
 import { useEffect } from "react"
 import { carried } from "@/carry/carriedThing"
-import { inputDevice } from "@/input/inputDevice"
+import { setInputDevice } from "@/input/inputDevice"
 import { advanceTouchPad } from "@/input/touchPad"
 import { grabbedLedge } from "@/player/playerMoments"
 import { READ_TOUCH_PRIORITY } from "@/world/physicsSettings"
@@ -10,7 +10,7 @@ import { carryingStore } from "./carrying"
 
 export function useTouchPad() {
   useEffect(() => {
-    inputDevice.current = "touch"
+    setInputDevice("touch")
     return grabbedLedge.listen(() => buzz(FIRM_BUZZ))
   }, [])
 

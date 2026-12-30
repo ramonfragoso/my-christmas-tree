@@ -1,10 +1,12 @@
 import { Vector3 } from "three"
+import { isCalm } from "@/options/settings"
 
 const shaking = { strength: 0, seconds: 0, left: 0 }
 
 const jolt = new Vector3()
 
 export function shakeCamera(strength: number, seconds: number) {
+  if (isCalm()) return
   if (strength <= shaking.strength * (shaking.left / Math.max(shaking.seconds, 1e-6))) return
   shaking.strength = strength
   shaking.seconds = seconds

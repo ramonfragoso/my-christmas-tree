@@ -12,9 +12,9 @@ export function usePostProcessing() {
   const camera = useThree((state) => state.camera) as PerspectiveCamera
   const bloomTuning = useBloomTuning()
   const occlusionTuning = useAmbientOcclusionTuning()
-  const { effects } = useAffordable()
-  const bloomEnabled = bloomTuning.enabled && effects
-  const occlusionEnabled = occlusionTuning.enabled && effects
+  const { softShading, glow } = useAffordable()
+  const bloomEnabled = bloomTuning.enabled && glow
+  const occlusionEnabled = occlusionTuning.enabled && softShading
 
   const postProcessing = useMemo(
     () =>

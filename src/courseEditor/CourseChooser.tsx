@@ -2,7 +2,7 @@ import { type FormEvent, useState } from "react"
 import { type Course, slugFor } from "@/courses/course"
 import { DEFAULT_SPAWN_FEET } from "@/player/playerSpawn"
 import { currentDraft, openDraft } from "./courseDraft"
-import { showStatus, useSavedCourses } from "./courseSaving"
+import { showStatus, useActiveSlug, useSavedCourses } from "./courseSaving"
 import { holdPlayerAtSpawn } from "./editorMode"
 import { viewFromBehind } from "./flyView"
 import { TacticalButton } from "./TacticalButton"
@@ -12,6 +12,7 @@ const LOSE_CHANGES = "This Course has unsaved changes. Open another one and lose
 
 export function CourseChooser({ onChosen }: { onChosen: () => void }) {
   const courses = useSavedCourses()
+  const activeSlug = useActiveSlug()
   const [name, setName] = useState("")
   const [problem, setProblem] = useState("")
 
@@ -47,7 +48,9 @@ export function CourseChooser({ onChosen }: { onChosen: () => void }) {
               <TacticalButton
                 key={slug}
                 className="w-full"
-                shortcut={`${slug}.json`}
+                active={slug === activeSlug}
+                tone="go"
+                shortcut={slug === activeSlug ? `active · ${slug}.json` : `${slug}.json`}
                 onClick={() => open(slug, course)}
               >
                 {course.name}

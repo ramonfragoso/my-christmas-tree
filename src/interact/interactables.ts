@@ -1,12 +1,12 @@
 import type { Vector3 } from "three"
-import type { InputDevice } from "@/input/inputDevice"
+import type { Prompts } from "./interactPrompt"
 
 export const OUT_OF_REACH = Infinity
 
 export type Interactable = {
   carrying: () => boolean
   gapFrom: (center: Vector3) => number
-  prompt: (device: InputDevice) => string | null
+  prompt: () => Prompts | null
   interact: () => void
 }
 
