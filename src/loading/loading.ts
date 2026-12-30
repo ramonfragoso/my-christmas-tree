@@ -1,3 +1,4 @@
+import { eventChannel } from "@/events/eventChannel"
 import { downloadedShare, parsedShare } from "./downloads"
 
 export type LoadingStage = "loading" | "compiling" | "warming" | "ready"
@@ -16,6 +17,8 @@ export const loading = {
   compiled: 0,
   warmed: 0,
 }
+
+export const loadingFinished = eventChannel<void>()
 
 export function loadedShare() {
   return (

@@ -1,6 +1,8 @@
 "use client"
 
 import dynamic from "next/dynamic"
+import { startPlayRecord } from "@/analytics/playRecord"
+import { usePageTracking } from "@/analytics/usePageTracking"
 import type { SavedCourse } from "@/courses/course"
 import { CoursePicker } from "@/courses/CoursePicker"
 import type { SceneAsset } from "@/loading/downloads"
@@ -24,13 +26,20 @@ type CustomizerProps = {
 
 export function Customizer({ assets, courses }: CustomizerProps) {
   useForcedFullscreen()
+  usePageTracking()
 
   return (
     <div className="stage">
       <LoadingScreen assets={assets}>
         {(dismiss) => (
           <>
-            <CoursePicker courses={courses} onStart={dismiss} />
+            <CoursePicker
+              courses={courses}
+              onStart={() => {
+                startPlayRecord()
+                dismiss()
+              }}
+            />
             <HomeScreenHint />
           </>
         )}

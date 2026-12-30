@@ -4,6 +4,8 @@ import type { Course } from "./course"
 
 const chosenCourseStore = valueStore<Course | null>(null)
 
+export const chosenCourse = chosenCourseStore.get
+
 export const useChosenCourse = chosenCourseStore.use
 
 export function playCourse(course: Course) {

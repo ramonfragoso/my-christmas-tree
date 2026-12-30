@@ -1,3 +1,4 @@
+import { PlayTracking } from "@/analytics/PlayTracking"
 import { ChosenCourse } from "@/courses/ChosenCourse"
 import { useChosenCourse } from "@/courses/chosenCourse"
 import { Entrance } from "@/entrance/Entrance"
@@ -20,6 +21,7 @@ export function World() {
       <Entrance key={`entrance ${course?.name}`} />
       <ThrowPath />
       <TouchPad />
+      <PlayTracking />
     </WorldCanvas>
   )
 }

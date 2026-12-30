@@ -24,6 +24,8 @@ export function usePlacedOrbs() {
   return placedOrbs.use()
 }
 
+export const listenToPlacedOrbs = placedOrbs.listen
+
 export function placedOrbList() {
   return placedOrbs.get()
 }
