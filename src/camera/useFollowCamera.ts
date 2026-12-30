@@ -35,6 +35,8 @@ export function useFollowCamera(lookTarget: RefObject<Object3D>, view: RefObject
   const nearFade = useNearFadeTuning()
   const running = useRef(0)
   const followed = useMemo(() => new Vector3(), [])
+  const shotPivot = useMemo(() => new Vector3(), [])
+  const pivot = useMemo(() => new Vector3(), [])
   const live = useMemo(() => new Vector3(), [])
   const feet = useMemo(() => new Vector3(), [])
   const head = useMemo(() => new Vector3(), [])
@@ -59,7 +61,15 @@ export function useFollowCamera(lookTarget: RefObject<Object3D>, view: RefObject
     lookTarget.current.getWorldPosition(live)
     feet.copy(live).y -= lookHeight
     head.copy(feet).y += PLAYER_HEIGHT - collisionRadius
-    const shot = advanceEntryShot(view.current, followed, entryTuning, playerSpawn.elevation, delta)
+    const shotRise = tuning.shotLookHeight - lookHeight
+    shotPivot.copy(followed).y += shotRise
+    const shot = advanceEntryShot(
+      view.current,
+      shotPivot,
+      entryTuning,
+      playerSpawn.elevation,
+      delta,
+    )
     const dressing = advanceWardrobeShot(view.current, wardrobe, delta)
     const blend = Math.max(MathUtils.smoothstep(aimState.blend, 0, 1), shot)
     footing.onSomething = playerSpot.grounded || playerSpot.hanging
@@ -68,6 +78,8 @@ export function useFollowCamera(lookTarget: RefObject<Object3D>, view: RefObject
     damping.verticalTime = tuning.verticalFollowTime
     damping.verticalMargin = tuning.verticalMargin
     dampFollow(followed, live, footing, damping, delta)
+    shotPivot.copy(followed).y += shotRise
+    pivot.lerpVectors(followed, shotPivot, Math.max(blend, dressing))
     const speed = Math.hypot(playerSpot.velocity.x, playerSpot.velocity.z)
     const pace = MathUtils.smoothstep(speed, 0, maxWalkSpeed)
     running.current += (pace - running.current) * keepUp(tuning.runTime, delta)
@@ -77,7 +89,7 @@ export function useFollowCamera(lookTarget: RefObject<Object3D>, view: RefObject
     const followDistance = distance + tuning.runDistance * running.current
     const followFov = fov + tuning.runFov * running.current
     limits.nearest = tuning.nearestDistance
-    limits.clearance = followed.y - Math.min(playerSpot.groundHeight, feet.y) - collisionRadius
+    limits.clearance = pivot.y - Math.min(playerSpot.groundHeight, feet.y) - collisionRadius
     framing.distance = boomAbove(
       MathUtils.lerp(followDistance, aimedDistance, blend),
       view.current.elevation,
@@ -93,7 +105,7 @@ export function useFollowCamera(lookTarget: RefObject<Object3D>, view: RefObject
       camera.fov = currentFov
       camera.updateProjectionMatrix()
     }
-    followPosition(camera.position, followed, view.current, framing)
+    followPosition(camera.position, pivot, view.current, framing)
     camera.position.y += wardrobeShot.framing.lift * dressing
     passThroughWalls(sweep, head, speed, world, delta)
     if (entryShot.running && !entryShot.returning) sweep.reach = Infinity
