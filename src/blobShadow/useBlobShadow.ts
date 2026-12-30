@@ -1,7 +1,8 @@
-import { useFrame } from "@react-three/fiber"
+import { useFrame, useThree } from "@react-three/fiber"
 import { useRapier } from "@react-three/rapier"
 import { type RefObject, useEffect, useMemo, useRef } from "react"
 import { MathUtils, type Mesh, type Object3D, Quaternion, Vector3 } from "three"
+import type { WebGPURenderer } from "three/webgpu"
 import { PLAYER_HEIGHT, playerSpot } from "@/player/playerSpot"
 import { aimRay, createSceneRay, isPlayerScenery, playerScenery } from "@/world/sceneQueries"
 import { createBlobShadowMaterial } from "./blobShadowMaterial"
@@ -33,7 +34,11 @@ export function useBlobShadow(player: RefObject<Object3D | null>) {
   const blob = useRef<Mesh>(null!)
   const ray = useMemo(() => createSceneRay(rapier), [rapier])
   const filter = useMemo(() => playerScenery(rapier), [rapier])
-  const { material, darkness } = useMemo(createBlobShadowMaterial, [])
+  const renderer = useThree((state) => state.gl) as unknown as WebGPURenderer
+  const { material, darkness } = useMemo(
+    () => createBlobShadowMaterial(renderer.reversedDepthBuffer),
+    [renderer],
+  )
 
   useEffect(() => () => material.dispose(), [material])
 

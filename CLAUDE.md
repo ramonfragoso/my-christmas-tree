@@ -249,7 +249,7 @@ Prettier (no semicolons, 100 columns) plus ESLint. The Claude Code hook `.claude
    - Click the canvas with a DOM event from an `eval` (`canvas.dispatchEvent(new MouseEvent('click', {clientX, clientY, bubbles: true}))`), not a CDP mouse press: while a CDP button is held, the real cursor sends stray pointer moves that spin the Follow Camera.
    - Walk by dispatching keys from an `eval` (`window.dispatchEvent(new KeyboardEvent('keydown', {code: 'KeyW'}))`, then `keyup`). Fake a gamepad by replacing `navigator.getGamepads` with a function returning `[{id, connected: true, mapping: 'standard', axes: [leftX, leftY, rightX, rightY], buttons}]` (stick y is negative up).
    - Leva inputs have the path as id: `document.getElementById('Bloom.enabled').click()`.
-     - A real gamepad connected to the machine drives every Chrome window; replace `navigator.getGamepads` with `() => []` before checking movement.
+   - A real gamepad connected to the machine drives every Chrome window; replace `navigator.getGamepads` with `() => []` before checking movement.
    - The window is off-screen and unfocused, so `focus()` and `blur()` fire no events; send `Emulation.setFocusEmulationEnabled` over CDP before testing form fields.
    - The Course Editor warns before leaving a Course with unsaved changes, so a `goto` then waits on a `beforeunload` dialog.
    - Leva's Tuning Save is the first button whose text is "Save"; pick the editor's buttons more precisely, or press Ctrl+S.
