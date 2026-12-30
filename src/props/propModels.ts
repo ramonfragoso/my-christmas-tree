@@ -4,6 +4,8 @@ import { PLANK_VARIANTS, type PropKind, WRAPS } from "./propKinds"
 
 export const PROPS_MODEL = "/models/props.glb"
 
+export const CHECKPOINT_MODEL = "/models/checkpoint.glb"
+
 export const ROOM_MATERIALS: Record<string, string> = {
   wood_crate_panels: "double_door_frame",
   plunger_machine_shell: "ground_disc_inner",
@@ -91,6 +93,11 @@ export const LOOK_MODELS: Record<string, LookModel> = {
     parts: ["wardrobe_frame", "wardrobe_doors", "wardrobe_gold"],
     colliders: "wardrobe",
   },
+  checkpoint: {
+    kind: "checkpoint",
+    parts: ["checkpoint_pole"],
+    colliders: "checkpoint",
+  },
 }
 
 export const LOOKS = Object.keys(LOOK_MODELS)
@@ -100,6 +107,7 @@ export const COLLIDER_KEYS: Record<string, readonly string[]> = {
   corner_platform: ["floor", "rail_1", "rail_2"],
   target: ["stand"],
   plunger_machine: ["body", "stand"],
+  checkpoint: ["base", "pole"],
 }
 
 export const BODY_COLLIDER = "body"

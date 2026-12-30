@@ -85,6 +85,7 @@ function massAtScaleOne(kind: PropKind, tuning: PropTuning) {
     case "plunger":
     case "plunger-machine":
     case "wardrobe":
+    case "checkpoint":
       return 0
   }
 }

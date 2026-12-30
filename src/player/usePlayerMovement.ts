@@ -19,12 +19,7 @@ import { usePropTuning } from "@/props/usePropTuning"
 import { aimState } from "@/throwing/aimState"
 import { useAimTuning } from "@/throwing/useAimTuning"
 import { READ_INPUT_PRIORITY } from "@/world/physicsSettings"
-import {
-  createSceneRay,
-  isPlayerScenery,
-  playerScenery,
-  SCENERY_BUT_LEVELS,
-} from "@/world/sceneQueries"
+import { createSceneRay, isPlayerScenery, playerScenery, LEDGE_SCENERY } from "@/world/sceneQueries"
 import { createOrbitView, turnOrbit } from "./orbitView"
 import {
   type CharacterController,
@@ -70,7 +65,7 @@ export function usePlayerMovement() {
       down: createSceneRay(rapier),
       wall: createSceneRay(rapier),
       filter: playerScenery(rapier),
-      groups: SCENERY_BUT_LEVELS,
+      groups: LEDGE_SCENERY,
       scenery: isPlayerScenery,
     }),
     [rapier],
