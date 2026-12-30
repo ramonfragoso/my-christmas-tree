@@ -1,0 +1,124 @@
+.x-logo {
+  width: 1em;
+  height: 1em;
+  flex: none;
+}
+
+.credits-maker {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1em;
+  padding: 0.9em 1.1em;
+  border: 3px solid var(--ink);
+  border-radius: 1.2em;
+  background: linear-gradient(var(--pine-bright), var(--pine) 55%, var(--pine-deep));
+  box-shadow:
+    inset 0 0.2em 0 rgb(255 255 255 / 0.25),
+    0 0.25em 0 var(--ink);
+  color: var(--snow);
+  margin-bottom: 0.3em;
+  transition: transform 0.16s cubic-bezier(0.3, 1.8, 0.5, 1);
+}
+
+.credits-maker:active {
+  transform: scale(0.98);
+}
+
+.credits-badge {
+  display: grid;
+  width: 3.4em;
+  height: 3.4em;
+  flex: none;
+  place-items: center;
+  border: 2.5px solid var(--snow);
+  border-radius: 50%;
+  background: #101014;
+  font-size: 1.05em;
+}
+
+.credits-badge .x-logo {
+  width: 1.6em;
+  height: 1.6em;
+}
+
+.credits-note,
+.credits-handle {
+  display: block;
+}
+
+.credits-note {
+  font-size: max(0.8em, 12px);
+  color: var(--cream);
+}
+
+.credits-handle {
+  font-size: max(1.7em, 22px);
+}
+
+.credits-follow {
+  margin-left: auto;
+  padding: 0.5em 1.2em 0.4em;
+  border: 2.5px solid var(--ink);
+  border-radius: 999px;
+  background: linear-gradient(#ffdf94, var(--gold) 60%, #e29d3d);
+  font-family: var(--font-title);
+  font-size: max(1.15em, 20px);
+  color: var(--ink);
+}
+
+.credits-source {
+  margin-top: 0.4em;
+  font-size: max(0.82em, 12px);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-align: center;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.credits-group {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 0.45em;
+}
+
+.credits-heading {
+  font-size: max(1.35em, 20px);
+  text-align: center;
+}
+
+.credits-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(14em, 100%), 1fr));
+  gap: 0.4em;
+}
+
+.credit {
+  padding: 0.45em 0.8em;
+  border-radius: 0.8em;
+  background: rgb(53 16 26 / 0.28);
+  line-height: 1.25;
+}
+
+.credit .row-name {
+  display: block;
+  font-size: max(0.88em, 12.5px);
+}
+
+@media (hover: hover) {
+  .credits-maker:hover:not(:active) {
+    transform: translateY(-2px);
+  }
+}
+
+[data-pointing="false"] :is(.credits-maker, .credit):focus {
+  outline: 3px solid var(--gold) !important;
+  outline-offset: 2px;
+}
+
+[data-calm="true"] .credits-maker {
+  transition: none;
+}

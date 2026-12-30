@@ -21,7 +21,7 @@ export function useRenderLightsTuning() {
               0,
               10,
               0.01,
-              "The Key Light: a directional light that follows the Player, so its shadow stays sharp around it",
+              "The Key Light: a directional light that follows the Player, so its shadows reach as far around it as shadow reach",
             ),
             label: "key intensity",
           },
@@ -67,13 +67,45 @@ export function useRenderLightsTuning() {
             options: [...SHADOW_TYPES],
             label: "shadow type",
           },
-          shadowMapSize: { value: 2048, options: SHADOW_MAP_SIZES, label: "shadow map size" },
-          shadowBias: {
-            ...slider(-0.0005, -0.01, 0.01, 0.0001, "Key Light shadow depth bias"),
+          shadowReach: {
+            ...slider(
+              30,
+              4,
+              100,
+              1,
+              "Meters around the Player the Key Light casts shadows; the same shadow map is stretched over them, so farther is softer",
+            ),
+            label: "shadow reach",
+          },
+          shadowFade: {
+            ...slider(
+              0.15,
+              0,
+              1,
+              0.01,
+              "Share of the reach over which shadows fade out at its edge; 0 ends them in a hard line",
+            ),
+            label: "shadow edge fade",
+          },
+          shadowMapSize: { value: 4096, options: SHADOW_MAP_SIZES, label: "shadow map size" },
+          shadowDepthBias: {
+            ...slider(
+              0.06,
+              0,
+              0.5,
+              0.005,
+              "Meters a surface must be behind another to be in its shadow, whatever the reach; too low speckles surfaces, too high detaches shadows from what casts them",
+            ),
             label: "shadow bias",
           },
           shadowNormalBias: {
-            ...slider(0.02, 0, 0.2, 0.001, "Key Light shadow offset along the surface normal"),
+            ...slider(
+              0,
+              0,
+              0.2,
+              0.001,
+              "Meters the shadow is looked up along the surface normal; it follows the normal map, so bumpy surfaces get ragged shadow edges",
+            ),
             label: "shadow normal bias",
           },
           shadowRadius: {

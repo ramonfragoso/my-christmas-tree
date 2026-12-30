@@ -1,6 +1,7 @@
 import { type ReactNode, useRef, useState } from "react"
 import type { StepDirection } from "@/input/padButtons"
 import { useTouchDevice } from "@/touch/touchDevice"
+import { CreditsPage } from "@/credits/CreditsPage"
 import { CandyButton } from "@/ui/CandyButton"
 import { CoatPanel } from "@/ui/CoatPanel"
 import { Hints } from "@/ui/Hints"
@@ -26,6 +27,7 @@ const PAGES = [
   { id: "graphics", name: "Graphics", Page: GraphicsPage },
   { id: "comfort", name: "Comfort", Page: ComfortPage },
   { id: "controls", name: "Controls", Page: ControlsGuide },
+  { id: "credits", name: "Credits", Page: CreditsPage },
 ] as const
 
 const HINTS = [
@@ -75,7 +77,7 @@ export function OptionsPanel({ onClose }: { onClose: () => void }) {
           </button>
         ))}
       </div>
-      <div className="scrolls options-page">
+      <div key={page} className="scrolls options-page">
         <Page />
       </div>
       <div className="options-foot">

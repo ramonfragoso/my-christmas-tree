@@ -18,6 +18,8 @@ const PROP_GROUP = 1 << 4
 
 const TOPPLING_GROUP = 1 << 5
 
+const POLE_GROUP = 1 << 6
+
 const MEMBERSHIPS_SHIFT = 16
 
 export const LEVEL_GROUPS = groupsOf(LEVEL_GROUP, EVERY_GROUP)
@@ -30,10 +32,12 @@ export const PROP_GROUPS = groupsOf(PROP_GROUP, EVERY_GROUP)
 
 export const TOPPLING_GROUPS = groupsOf(TOPPLING_GROUP, EVERY_GROUP)
 
+export const POLE_GROUPS = groupsOf(POLE_GROUP, EVERY_GROUP)
+
 export type SceneryTest = (collider: RapierCollider) => boolean
 
 export function isPropCollider(collider: RapierCollider) {
-  return belongsTo(collider, PROP_GROUP)
+  return belongsTo(collider, PROP_GROUP) || belongsTo(collider, POLE_GROUP)
 }
 
 export function isPlungerCollider(collider: RapierCollider) {
@@ -41,14 +45,14 @@ export function isPlungerCollider(collider: RapierCollider) {
 }
 
 export function isPlayerScenery(collider: RapierCollider) {
-  return collider.parent()?.isFixed() === true || belongsTo(collider, PROP_GROUP)
+  return collider.parent()?.isFixed() === true || isPropCollider(collider)
 }
 
 export function playerScenery(rapier: Rapier) {
   return rapier.QueryFilterFlags.EXCLUDE_SENSORS
 }
 
-export const SCENERY_BUT_LEVELS = groupsOf(EVERY_GROUP, EVERY_GROUP & ~LEVEL_GROUP)
+export const LEDGE_SCENERY = groupsOf(EVERY_GROUP, EVERY_GROUP & ~(LEVEL_GROUP | POLE_GROUP))
 
 export function isLevelCollider(collider: RapierCollider | null) {
   return collider !== null && belongsTo(collider, LEVEL_GROUP)
@@ -59,7 +63,9 @@ export function isCameraWall(collider: RapierCollider) {
 }
 
 export function isSolidToCamera(collider: RapierCollider) {
-  return !collider.isSensor() && !belongsTo(collider, PLUNGER_GROUP)
+  return (
+    !collider.isSensor() && !belongsTo(collider, PLUNGER_GROUP) && !belongsTo(collider, POLE_GROUP)
+  )
 }
 
 function belongsTo(collider: RapierCollider, group: number) {

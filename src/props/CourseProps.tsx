@@ -1,4 +1,5 @@
 import { useFrame } from "@react-three/fiber"
+import { Checkpoints } from "@/checkpoints/Checkpoints"
 import {
   CuboidCollider,
   CylinderCollider,
@@ -22,7 +23,7 @@ import { loading } from "@/loading/loading"
 import { playerSpawn } from "@/player/playerSpawn"
 import { useKeptInstances } from "@/render/keptInstances"
 import { DRAW_PROPS_PRIORITY } from "@/world/physicsSettings"
-import { type PhysicsWorld, PROP_GROUPS, type Rapier } from "@/world/sceneQueries"
+import { type PhysicsWorld, POLE_GROUPS, PROP_GROUPS, type Rapier } from "@/world/sceneQueries"
 import { PlungerMachines } from "@/plungerMachine/PlungerMachines"
 import { Tethers } from "@/tethers/Tethers"
 import { hasTethers, useTethers } from "@/tethers/useTethers"
@@ -138,6 +139,7 @@ export function CourseProps({ props, triggers = NO_TRIGGERS, frozen = false }: C
         active={!frozen}
       />
       <Wardrobes props={props} shown={shown} box={looks.wardrobe.boxes[0]} active={!frozen} />
+      <Checkpoints props={props} shown={shown} ball={looks.checkpoint.moving[0]} active={!frozen} />
       {tethered > 0 && (
         <Tethers
           ties={ties}
@@ -171,6 +173,7 @@ function PropBody({ prop, index, look, tuning, loose, bodies, shown }: PropBodyP
   const faceVolume = face ? Math.PI * face.radius ** 2 * face.halfThickness * 2 : 0
   const boxesVolume = look.boxes.reduce((total, box) => total + volumeOf(box) * BOX_OCTANTS, 0)
   const volume = boxesVolume + faceVolume
+  const groups = prop.kind === "checkpoint" ? POLE_GROUPS : PROP_GROUPS
 
   return (
     <RigidBody
@@ -191,7 +194,7 @@ function PropBody({ prop, index, look, tuning, loose, bodies, shown }: PropBodyP
           ref={face ? markTargetCollider("stand") : undefined}
           friction={tuning.friction}
           restitution={tuning.bounciness}
-          collisionGroups={PROP_GROUPS}
+          collisionGroups={groups}
         />
       ))}
       {face && (

@@ -20,7 +20,7 @@ import {
   createSceneRay,
   isPlayerScenery,
   playerScenery,
-  SCENERY_BUT_LEVELS,
+  LEDGE_SCENERY,
 } from "@/world/sceneQueries"
 import { type AnimatorInput, PlayerAnimator } from "./playerAnimator"
 import { useDanglingHairTuning, useHatTailTuning } from "./useDanglingTuning"
@@ -94,7 +94,7 @@ export function usePlayerAnimation(model: Object3D, clips: AnimationClip[]) {
       wall: createSceneRay(rapier),
       down: createSceneRay(rapier),
       filter: playerScenery(rapier),
-      groups: SCENERY_BUT_LEVELS,
+      groups: LEDGE_SCENERY,
       scenery: isPlayerScenery,
     }),
     [rapier],

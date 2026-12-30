@@ -1,4 +1,5 @@
 import { useMemo } from "react"
+import { checkpointBallPart } from "@/checkpoints/checkpointLooks"
 import {
   BufferAttribute,
   type BufferGeometry,
@@ -11,12 +12,13 @@ import {
   Vector3,
   type Vector3Tuple,
 } from "three"
-import { type ModelPart, nodeOf, partOf } from "@/models/modelPart"
+import { type ModelNodes, type ModelPart, nodeOf, partOf } from "@/models/modelPart"
 import { useModel } from "@/models/useModel"
 import { machineTileParts } from "@/plungerMachine/machineModel"
 import { fadeNearCamera } from "@/nearFade/nearFade"
 import { ENVIRONMENT_MODEL } from "@/room/roomModels"
 import {
+  CHECKPOINT_MODEL,
   colliderNodesOf,
   LOOK_MODELS,
   PART_SHADES,
@@ -24,6 +26,7 @@ import {
   ROOM_MATERIALS,
   SEE_THROUGH_PARTS,
 } from "./propModels"
+import type { PropKind } from "./propKinds"
 
 export type PropBox = { center: Vector3Tuple; half: Vector3Tuple }
 
@@ -54,9 +57,11 @@ const UV_SIZE = 2
 
 export function usePropLooks(): PropLooks {
   const props = useModel(PROPS_MODEL)
+  const checkpoint = useModel(CHECKPOINT_MODEL)
   const environment = useModel(ENVIRONMENT_MODEL)
 
   return useMemo(() => {
+    const nodes = { ...props.nodes, ...checkpoint.nodes }
     const roomMaterials = Object.fromEntries(
       Object.entries(ROOM_MATERIALS).map(([part, source]) => [
         part,
@@ -77,7 +82,7 @@ export function usePropLooks(): PropLooks {
     return Object.fromEntries(
       Object.entries(LOOK_MODELS).map(([look, model]) => {
         const partNamed = (name: string): PropPart => {
-          const part = partOf(props.nodes, PROPS_MODEL, name)
+          const part = partOf(nodes, PROPS_MODEL, name)
           return {
             name,
             geometry: withUvs(part.geometry),
@@ -86,15 +91,13 @@ export function usePropLooks(): PropLooks {
         }
         const borrowed = (model.borrowed ?? []).map(({ node, part }) => ({
           ...partNamed(part),
-          offset: offsetOf(nodeOf(props.nodes, PROPS_MODEL, node)),
+          offset: offsetOf(nodeOf(nodes, PROPS_MODEL, node)),
         }))
         const parts = [...model.parts.map(partNamed), ...borrowed]
-        const moving = model.kind === "plunger-machine" ? machineTileParts(props.nodes) : []
-        const face = model.face
-          ? faceOf(nodeOf(props.nodes, PROPS_MODEL, model.face) as Mesh)
-          : undefined
+        const moving = movingPartsOf(model.kind, props.nodes, checkpoint.nodes)
+        const face = model.face ? faceOf(nodeOf(nodes, PROPS_MODEL, model.face) as Mesh) : undefined
         const boxes = colliderNodesOf(look).map((name) =>
-          boxOf(partOf(props.nodes, PROPS_MODEL, name).geometry),
+          boxOf(partOf(nodes, PROPS_MODEL, name).geometry),
         )
         return [
           look,
@@ -108,7 +111,13 @@ export function usePropLooks(): PropLooks {
         ]
       }),
     )
-  }, [props.nodes, environment.nodes])
+  }, [props.nodes, checkpoint.nodes, environment.nodes])
+}
+
+function movingPartsOf(kind: PropKind, props: ModelNodes, checkpoint: ModelNodes): PropPart[] {
+  if (kind === "plunger-machine") return machineTileParts(props)
+  if (kind === "checkpoint") return [checkpointBallPart(checkpoint)]
+  return []
 }
 
 export function shownPartsOf({ parts, moving }: PropLook) {

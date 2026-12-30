@@ -1,0 +1,56 @@
+.checkpoint-banner {
+  position: fixed;
+  top: calc(clamp(16px, 8%, 72px) + var(--safe-top, 0px));
+  left: 50%;
+  z-index: 10;
+  width: max-content;
+  max-width: 92%;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.checkpoint-tag {
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+  padding: 0.55em 1.4em 0.55em 0.8em;
+  border: 3px solid var(--ink);
+  border-radius: 3em;
+  background: linear-gradient(var(--pine-bright), var(--pine));
+  box-shadow:
+    inset 0 0 0 3px var(--snow),
+    0 0.25em 0 var(--ink),
+    0 0.6em 1em rgb(20 5 10 / 0.35);
+  animation: checkpoint-drops 0.34s cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+
+.checkpoint-lamp {
+  flex: none;
+  width: 2em;
+  height: 2em;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, var(--snow), #3dff8a 35%, var(--pine) 100%);
+  box-shadow: 0 0 1em 0.2em rgb(61 255 138 / 0.7);
+}
+
+.checkpoint-title {
+  font-size: 1.35em;
+  text-shadow: 0 0.1em 0 rgb(40 8 16 / 0.6);
+}
+
+.checkpoint-detail {
+  font-size: max(0.82em, 13px);
+  font-weight: 700;
+}
+
+@keyframes checkpoint-drops {
+  from {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.8);
+  }
+}
+
+[data-calm="true"] .checkpoint-tag {
+  animation: none;
+}

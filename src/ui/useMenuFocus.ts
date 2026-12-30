@@ -5,9 +5,11 @@ import { pointOnStage } from "@/touch/stage"
 
 export const STEP_EVENT = "step"
 
-const FOCUSABLE = "button:not(:disabled), [role=slider]"
+const FOCUSABLE = "button:not(:disabled), [role=slider], a[href], [data-reads]"
 
 const FIRST = "[data-first]"
+
+const SCROLLER = ".scrolls"
 
 const SIDEWAYS_COST = 3
 
@@ -53,7 +55,10 @@ export function useMenuFocus(
         return
       }
       const among = focusables(menu)
+      const scroller = from.closest(SCROLLER)
+      const beside = scroller ? among.filter((element) => scroller.contains(element)) : []
       const next =
+        nearestToward(from, beside, across, upward) ??
         nearestToward(from, among, across, upward) ??
         (across === 0 ? among[among.indexOf(from) - upward] : null)
       next?.focus({ preventScroll: true })

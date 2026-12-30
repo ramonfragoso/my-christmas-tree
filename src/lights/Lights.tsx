@@ -1,4 +1,5 @@
 import { useHelper } from "@react-three/drei"
+import { useFrame } from "@react-three/fiber"
 import { useRef } from "react"
 import {
   type DirectionalLight,
@@ -10,6 +11,7 @@ import {
 import { useDebugMode } from "@/debug/useDebugMode"
 import { useAffordable } from "@/touch/useAffordable"
 import { EMBER_POSITION } from "./lightSway"
+import { showRoofTo } from "./roofLayer"
 import { useLightSway } from "./useLightSway"
 import { useLightsTuning } from "./useLightsTuning"
 
@@ -38,6 +40,7 @@ export function Lights() {
     fireRest: firePosition,
     sway,
   })
+  useFrame(() => showRoofTo(moon.current))
   useHelper(debugMode && moon, DirectionalLightHelper, MOON_HELPER_SIZE, lighting.moonColor)
   useHelper(debugMode && fire, PointLightHelper, POINT_HELPER_SIZE, lighting.fireColor)
   useHelper(debugMode && ember, PointLightHelper, POINT_HELPER_SIZE, lighting.emberColor)
