@@ -5,6 +5,7 @@ import {
   DragIcon,
   HandIcon,
   JumpIcon,
+  MusicIcon,
   PauseIcon,
   StickIcon,
   TapIcon,
@@ -21,12 +22,14 @@ const FINGER_ICONS: Record<FingerIcon, () => ReactNode> = {
   aim: AimIcon,
   throw: ThrowIcon,
   interact: HandIcon,
+  music: MusicIcon,
   pause: PauseIcon,
 }
 
 const FACE_SHAPES: Record<string, ReactNode> = {
   cross: <path d="M7 7l10 10M17 7L7 17" />,
   circle: <circle cx="12" cy="12" r="5.6" />,
+  triangle: <path d="M12 6l6.4 11H5.6z" />,
   square: <rect x="7" y="7" width="10" height="10" rx="0.6" />,
 }
 

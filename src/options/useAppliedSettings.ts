@@ -3,9 +3,12 @@ import { setChosenVolumes } from "@/sound/audioEngine"
 import { recallSettings, useSettings } from "./settings"
 
 export function useAppliedSettings() {
-  const { gameVolume, interfaceVolume } = useSettings()
+  const { gameVolume, interfaceVolume, musicVolume } = useSettings()
 
   useEffect(recallSettings, [])
 
-  useEffect(() => setChosenVolumes(gameVolume, interfaceVolume), [gameVolume, interfaceVolume])
+  useEffect(
+    () => setChosenVolumes({ game: gameVolume, interface: interfaceVolume, music: musicVolume }),
+    [gameVolume, interfaceVolume, musicVolume],
+  )
 }

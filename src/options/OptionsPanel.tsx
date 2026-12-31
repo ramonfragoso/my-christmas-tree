@@ -97,7 +97,7 @@ export function OptionsPanel({ onClose }: { onClose: () => void }) {
 }
 
 function SoundPage() {
-  const { gameVolume, interfaceVolume } = useSettings()
+  const { gameVolume, interfaceVolume, musicVolume } = useSettings()
 
   return (
     <>
@@ -107,6 +107,14 @@ function SoundPage() {
           value={gameVolume}
           range={VOLUME_RANGE}
           onChange={(volume) => changeSettings({ gameVolume: volume })}
+        />
+      </SliderRow>
+      <SliderRow name="Music" value={musicVolume}>
+        <Slider
+          name="Music"
+          value={musicVolume}
+          range={VOLUME_RANGE}
+          onChange={(volume) => changeSettings({ musicVolume: volume })}
         />
       </SliderRow>
       <SliderRow name="Menu sounds" value={interfaceVolume}>

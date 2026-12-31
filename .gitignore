@@ -42,3 +42,6 @@ next-env.d.ts
 
 # python
 __pycache__/
+
+# original songs, encoded into public/music
+/tools/sounds/songs/

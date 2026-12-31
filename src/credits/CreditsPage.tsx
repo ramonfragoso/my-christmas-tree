@@ -1,4 +1,4 @@
-import { CREDIT_GROUPS, MODEL_GROUP, X_PROFILE } from "./credits"
+import { CREDIT_GROUPS, MODEL_GROUP, MUSIC_GROUP, SOUND_GROUP, X_PROFILE } from "./credits"
 import { XLink, XLogo } from "./XLink"
 import "./credits.css"
 
@@ -21,6 +21,9 @@ export function CreditsPage() {
         <CreditList key={group.name} {...group} />
       ))}
       <CreditList {...MODEL_GROUP} />
+      <h3 className="credits-source">Songs from Pixabay</h3>
+      <CreditList {...MUSIC_GROUP} />
+      <CreditList {...SOUND_GROUP} />
     </>
   )
 }

@@ -7,6 +7,7 @@ export type Control =
   | "interact"
   | "aim"
   | "throw"
+  | "music"
   | "pause"
   | "confirm"
   | "cancel"
@@ -26,7 +27,8 @@ export type Glyph =
   | { kind: "dpad" }
   | { kind: "finger"; icon: FingerIcon }
 
-export type FingerIcon = "stick" | "drag" | "tap" | "jump" | "aim" | "throw" | "interact" | "pause"
+export type FingerIcon =
+  "stick" | "drag" | "tap" | "jump" | "aim" | "throw" | "interact" | "music" | "pause"
 
 type ControlGlyphs = Record<Control, readonly Glyph[]>
 
@@ -46,6 +48,7 @@ export const CONTROL_GLYPHS: Record<InputDevice, ControlGlyphs> = {
     interact: [key("E")],
     aim: [{ kind: "mouse", part: "right" }],
     throw: [{ kind: "mouse", part: "left" }],
+    music: [key("M")],
     pause: [key("Esc")],
     confirm: [key("Enter")],
     cancel: [key("Esc")],
@@ -60,6 +63,7 @@ export const CONTROL_GLYPHS: Record<InputDevice, ControlGlyphs> = {
     interact: [face("X", "blue")],
     aim: [shoulder("LT")],
     throw: [shoulder("RT")],
+    music: [face("Y", "yellow")],
     pause: [{ kind: "start", label: "≡" }],
     confirm: [face("A", "green")],
     cancel: [face("B", "red")],
@@ -74,6 +78,7 @@ export const CONTROL_GLYPHS: Record<InputDevice, ControlGlyphs> = {
     interact: [face("square", "pink")],
     aim: [shoulder("L2")],
     throw: [shoulder("R2")],
+    music: [face("triangle", "green")],
     pause: [{ kind: "start", label: "Options" }],
     confirm: [face("cross", "blue")],
     cancel: [face("circle", "red")],
@@ -88,6 +93,7 @@ export const CONTROL_GLYPHS: Record<InputDevice, ControlGlyphs> = {
     interact: [finger("interact")],
     aim: [finger("aim")],
     throw: [finger("throw")],
+    music: [finger("music")],
     pause: [finger("pause")],
     confirm: [finger("tap")],
     cancel: [finger("tap")],

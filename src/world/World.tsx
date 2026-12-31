@@ -4,6 +4,7 @@ import { ChosenCourse } from "@/courses/ChosenCourse"
 import { useChosenCourse, useCourseRound } from "@/courses/chosenCourse"
 import { Entrance } from "@/entrance/Entrance"
 import { Interact } from "@/interact/Interact"
+import { Jukebox } from "@/jukebox/Jukebox"
 import { Plungers } from "@/plungers/Plungers"
 import { ThrowPath } from "@/throwing/ThrowPath"
 import { TitleShot } from "@/titleScreen/TitleShot"
@@ -20,6 +21,7 @@ export function World() {
       <Plungers key={`plungers ${round}`} props={course?.props} />
       <Interact />
       <Entrance key={`entrance ${round}`} />
+      <Jukebox />
       <ThrowPath />
       <TouchPad />
       <TitleShot />

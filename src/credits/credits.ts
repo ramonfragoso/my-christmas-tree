@@ -1,3 +1,5 @@
+import { SONGS } from "@/jukebox/songs"
+
 export const X_PROFILE = {
   handle: "@ramonetmal",
   url: "https://x.com/ramonetmal",
@@ -75,4 +77,14 @@ export const MODEL_GROUP: CreditGroup = {
     { work: "Hairstyles", by: "Claude Code" },
     { work: "Checkpoint pole", by: "Claude Code" },
   ],
+}
+
+export const MUSIC_GROUP: CreditGroup = {
+  name: "Music",
+  credits: SONGS.map(({ name, artist }) => ({ work: name, by: artist })),
+}
+
+export const SOUND_GROUP: CreditGroup = {
+  name: "Sound effects",
+  credits: [{ work: "Some of the sound effects", by: "OpenGameArt" }],
 }

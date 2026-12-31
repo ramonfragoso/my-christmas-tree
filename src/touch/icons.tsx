@@ -58,6 +58,16 @@ export function PauseIcon() {
   )
 }
 
+export function MusicIcon() {
+  return (
+    <Icon>
+      <path d="M9 18V5.5L19.5 3.5V16" />
+      <circle cx="6.5" cy="18" r="2.7" fill="currentColor" />
+      <circle cx="17" cy="16" r="2.7" fill="currentColor" />
+    </Icon>
+  )
+}
+
 export function StickIcon() {
   return (
     <Icon>

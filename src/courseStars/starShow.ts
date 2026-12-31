@@ -7,6 +7,8 @@ const runningStore = valueStore(false)
 
 const bannerStore = valueStore<StarBannerContent | null>(null)
 
+export const starShowRunning = runningStore.get
+
 export const useStarShowRunning = runningStore.use
 
 export const setStarShowRunning = runningStore.set

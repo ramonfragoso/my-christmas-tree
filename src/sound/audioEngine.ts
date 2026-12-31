@@ -1,11 +1,22 @@
 import { downloadedBody } from "@/loading/downloads"
 import { SOUNDS, type SoundName } from "./sounds"
 
-export type AudioEngine = { context: AudioContext; master: GainNode; interface: GainNode }
+export type AudioEngine = {
+  context: AudioContext
+  master: GainNode
+  interface: GainNode
+  music: GainNode
+}
 
 let engine: AudioEngine | null = null
 
-const volumes = { tuned: 1, game: 1, interface: 1 }
+const volumes = {
+  tuned: 1,
+  game: 1,
+  interface: 1,
+  music: 1,
+  musicMix: 1,
+}
 
 const fetched = new Map<SoundName, Promise<ArrayBuffer | null>>()
 
@@ -17,10 +28,10 @@ export function audioEngine() {
   return engine?.context.state === "running" ? engine : null
 }
 
-export function unlockAudio() {
+export async function unlockAudio() {
   if (!engine) engine = createEngine()
-  if (engine.context.state === "suspended") void engine.context.resume()
   for (const name of fetched.keys()) decode(name)
+  if (engine.context.state === "suspended") await engine.context.resume()
 }
 
 export function setMasterVolume(volume: number) {
@@ -28,9 +39,15 @@ export function setMasterVolume(volume: number) {
   applyVolumes()
 }
 
-export function setChosenVolumes(game: number, forInterface: number) {
-  volumes.game = game
-  volumes.interface = forInterface
+export function setMusicMix(volume: number) {
+  volumes.musicMix = volume
+  applyVolumes()
+}
+
+type ChosenVolumes = Pick<typeof volumes, "game" | "interface" | "music">
+
+export function setChosenVolumes(chosen: ChosenVolumes) {
+  Object.assign(volumes, chosen)
   applyVolumes()
 }
 
@@ -49,15 +66,23 @@ function createEngine(): AudioEngine {
   const context = new AudioContext({ latencyHint: "interactive" })
   const master = new GainNode(context, { gain: gameGain() })
   const forInterface = new GainNode(context, { gain: interfaceGain() })
+  const music = new GainNode(context, { gain: musicGain() })
   master.connect(context.destination)
   forInterface.connect(context.destination)
-  return { context, master, interface: forInterface }
+  music.connect(context.destination)
+  return {
+    context,
+    master,
+    interface: forInterface,
+    music,
+  }
 }
 
 function applyVolumes() {
   if (!engine) return
   engine.master.gain.value = gameGain()
   engine.interface.gain.value = interfaceGain()
+  engine.music.gain.value = musicGain()
 }
 
 function gameGain() {
@@ -66,6 +91,10 @@ function gameGain() {
 
 function interfaceGain() {
   return volumes.tuned * volumes.interface
+}
+
+function musicGain() {
+  return volumes.tuned * volumes.music * volumes.musicMix
 }
 
 async function fetchSound(name: SoundName) {

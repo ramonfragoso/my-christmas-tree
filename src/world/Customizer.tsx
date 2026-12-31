@@ -14,6 +14,9 @@ import { Curtain } from "@/gameFlow/Curtain"
 import { prepareGame, showTitle, useGameScreen } from "@/gameFlow/gameFlow"
 import { useFollowedInput, usePointing } from "@/input/useFollowedInput"
 import { InteractPrompt } from "@/interact/InteractPrompt"
+import { JukeboxButton } from "@/jukebox/JukeboxButton"
+import { JukeboxMenu } from "@/jukebox/JukeboxMenu"
+import { useJukebox } from "@/jukebox/useJukebox"
 import type { SceneAsset } from "@/loading/downloads"
 import { LoadingScreen } from "@/loading/LoadingScreen"
 import { isCalm, useSettings } from "@/options/settings"
@@ -46,6 +49,7 @@ export function Customizer({ assets, course }: CustomizerProps) {
   useFollowedInput()
   useInterfaceSounds(stage)
   usePauseButton()
+  useJukebox()
   useCalmStage(stage)
   useRecalledStars()
   const playing = useGameScreen() === "playing"
@@ -63,7 +67,13 @@ export function Customizer({ assets, course }: CustomizerProps) {
       <BallPicker />
       <WardrobePanel />
       <StarPanel />
-      {playing && <StarCount />}
+      <JukeboxMenu />
+      {playing && (
+        <div className="stage-corner">
+          <StarCount />
+          <JukeboxButton />
+        </div>
+      )}
       {playing && <StarBanner />}
       <StarWipe />
       <TitleScreen />

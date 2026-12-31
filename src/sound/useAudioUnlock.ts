@@ -6,7 +6,7 @@ const GESTURES = ["pointerdown", "pointerup", "keydown", "touchend"] as const
 export function useAudioUnlock() {
   useEffect(() => {
     const unlock = () => {
-      unlockAudio()
+      void unlockAudio()
       if (audioEngine()) stopListening()
     }
     const stopListening = () => {

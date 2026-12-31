@@ -7,6 +7,7 @@ export type Sharpness = (typeof SHARPNESS_CHOICES)[number]
 export type Settings = {
   gameVolume: number
   interfaceVolume: number
+  musicVolume: number
   lookSpeed: number
   invertLook: boolean
   calm: boolean | null
@@ -26,6 +27,7 @@ export const LOOK_SPEED_RANGE = { least: 0.3, most: 2, step: 0.1 }
 export const DEFAULT_SETTINGS: Settings = {
   gameVolume: 1,
   interfaceVolume: 1,
+  musicVolume: 0.6,
   lookSpeed: 1,
   invertLook: false,
   calm: null,
@@ -78,6 +80,7 @@ function readKept(): Settings {
       gameVolume: within(kept.gameVolume, VOLUME_RANGE) ?? DEFAULT_SETTINGS.gameVolume,
       interfaceVolume:
         within(kept.interfaceVolume, VOLUME_RANGE) ?? DEFAULT_SETTINGS.interfaceVolume,
+      musicVolume: within(kept.musicVolume, VOLUME_RANGE) ?? DEFAULT_SETTINGS.musicVolume,
       lookSpeed: within(kept.lookSpeed, LOOK_SPEED_RANGE) ?? DEFAULT_SETTINGS.lookSpeed,
       invertLook: chosen(kept.invertLook) ?? DEFAULT_SETTINGS.invertLook,
       calm: chosen(kept.calm),

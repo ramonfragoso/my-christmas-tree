@@ -8,6 +8,7 @@ const GUIDE: { control: Control; does: string }[] = [
   { control: "interact", does: "Grab, release, open" },
   { control: "aim", does: "Aim what you carry" },
   { control: "throw", does: "Throw, hold for power" },
+  { control: "music", does: "Music, inside the Room" },
   { control: "pause", does: "Pause" },
 ]
 
