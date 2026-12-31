@@ -13,6 +13,12 @@ const FIRST_REFRESH_GUESS_MS = MILLISECONDS / TARGET_FRAMES_PER_SECOND
 
 const TARGET_FRAME_MS = MILLISECONDS / TARGET_FRAMES_PER_SECOND
 
+const pace = { held: false }
+
+export function holdFrames(held: boolean) {
+  pace.held = held
+}
+
 export function useFramePacing() {
   useEffect(() => {
     const refresh = createRefreshMeter()
@@ -25,6 +31,7 @@ export function useFramePacing() {
       request = requestAnimationFrame(onRefresh)
       if (previousRefreshAt !== null) refresh.add(timestamp - previousRefreshAt)
       previousRefreshAt = timestamp
+      if (pace.held) return
       if (lastFrameAt !== null && !frameIsDue(timestamp - lastFrameAt, refresh.interval())) return
       if (lastFrameAt !== null) {
         gameSeconds += Math.min((timestamp - lastFrameAt) / MILLISECONDS, LONGEST_FRAME_SECONDS)

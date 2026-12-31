@@ -22,11 +22,12 @@ let webGPUSupport: Promise<boolean> | null = null
 
 async function createRenderer(defaultProps: object) {
   dropIdentitySwizzle()
+  const webGPU = await supportsWebGPU()
   const renderer = new THREE.WebGPURenderer({
     ...(defaultProps as WebGPURendererParameters),
     alpha: true,
-    reversedDepthBuffer: true,
-    forceWebGL: !(await supportsWebGPU()),
+    reversedDepthBuffer: webGPU,
+    forceWebGL: !webGPU,
     antialias: true,
   })
   await renderer.init()

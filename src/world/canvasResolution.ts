@@ -1,4 +1,5 @@
 import { valueStore } from "@/events/valueStore"
+import { useAutomaticGraphics } from "@/autoGraphics/automaticGraphics"
 import { type Sharpness, useSettings } from "@/options/settings"
 import { useTouchDevice } from "@/touch/touchDevice"
 import { PIXEL_RATIO } from "./canvasSettings"
@@ -21,7 +22,8 @@ export function useCanvasResolution() {
   const touch = useTouchDevice()
   const sharpness = sharpnessStore.use()
   const lowered = loweredStore.use()
-  const share = CHOSEN_SHARE[useSettings().sharpness]
+  const automatic = useAutomaticGraphics()
+  const share = CHOSEN_SHARE[useSettings().sharpness ?? automatic.sharpness]
   if (!touch) return share === 1 ? PIXEL_RATIO : desktopRatio() * share
   const wanted = Math.min(window.devicePixelRatio, sharpness)
   return Math.max(wanted - lowered, Math.min(wanted, LOWEST)) * share
