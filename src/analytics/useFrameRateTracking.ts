@@ -1,7 +1,9 @@
 import { useFrame, useThree } from "@react-three/fiber"
 import { useEffect, useRef } from "react"
 import { isPlaying } from "@/gameFlow/gameFlow"
-import { affordedByDefault, settings } from "@/options/settings"
+import { graphicsInUse, isAutomatic } from "@/autoGraphics/automaticGraphics"
+import { settings } from "@/options/settings"
+import { gpuOf } from "@/render/gpu"
 import type { JournalProperties } from "./journalEntries"
 import { sendBeforeLeaving } from "./journal"
 import { MILLISECONDS, rounded } from "./measures"
@@ -24,12 +26,7 @@ type Sample = {
   wanted: number
 }
 
-type AdapterInfo = { vendor?: string; architecture?: string }
-
-type MeasuredRenderer = {
-  domElement: HTMLCanvasElement
-  backend?: { isWebGPUBackend?: boolean; device?: { adapterInfo?: AdapterInfo } }
-}
+type MeasuredRenderer = { domElement: HTMLCanvasElement }
 
 export function useFrameRateTracking() {
   const renderer = useThree((state) => state.gl) as unknown as MeasuredRenderer
@@ -91,19 +88,16 @@ function finish({ frames, elapsed }: Sample, shortest: number, renderer: Measure
   })
 }
 
-function graphics({ backend, domElement }: MeasuredRenderer): JournalProperties {
-  const gpu = backend?.device?.adapterInfo
-  const { sharpness, shadows, softShading, glow } = settings()
+function graphics(renderer: MeasuredRenderer): JournalProperties {
+  const { backend, vendor, architecture } = gpuOf(renderer)
   return {
-    backend: backend?.isWebGPUBackend ? "webgpu" : "webgl",
-    gpuVendor: gpu?.vendor || null,
-    gpuArchitecture: gpu?.architecture || null,
+    backend,
+    gpuVendor: vendor,
+    gpuArchitecture: architecture,
     pixelRatio: rounded(window.devicePixelRatio),
-    canvasWidth: domElement.width,
-    canvasHeight: domElement.height,
-    sharpness,
-    shadows: shadows ?? affordedByDefault(),
-    softShading: softShading ?? affordedByDefault(),
-    glow: glow ?? affordedByDefault(),
+    canvasWidth: renderer.domElement.width,
+    canvasHeight: renderer.domElement.height,
+    automaticGraphics: isAutomatic(settings()),
+    ...graphicsInUse(),
   }
 }

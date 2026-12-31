@@ -1,4 +1,10 @@
 import { type ReactNode, useRef, useState } from "react"
+import {
+  chooseAutomatic,
+  isAutomatic,
+  useAutomaticGraphics,
+  withChosen,
+} from "@/autoGraphics/automaticGraphics"
 import type { StepDirection } from "@/input/padButtons"
 import { useTouchDevice } from "@/touch/touchDevice"
 import { CreditsPage } from "@/credits/CreditsPage"
@@ -12,7 +18,6 @@ import { useMenuFocus } from "@/ui/useMenuFocus"
 import { ControlsGuide } from "./ControlsGuide"
 import "./options.css"
 import {
-  affordedByDefault,
   changeSettings,
   isCalm,
   LOOK_SPEED_RANGE,
@@ -139,27 +144,29 @@ function CameraPage() {
 }
 
 function GraphicsPage() {
-  const { sharpness, shadows, softShading, glow } = useSettings()
-  const afforded = affordedByDefault()
+  const chosen = useSettings()
+  const { sharpness, shadows, softShading, glow } = withChosen(chosen, useAutomaticGraphics())
 
   return (
     <>
-      <p className="options-note">Game running slowly? Turn these off from the top down.</p>
       <SwitchRow
-        name="Shadows"
-        on={shadows ?? afforded}
-        onChange={(on) => changeSettings({ shadows: on })}
+        name="Automatic"
+        note="Picks what runs smoothly on this device"
+        on={isAutomatic(chosen)}
+        onChange={chooseAutomatic}
       />
+      <p className="options-note">Game running slowly? Turn these off from the top down.</p>
       <SwitchRow
         name="Soft shading"
         note="Darkens corners and creases"
-        on={softShading ?? afforded}
+        on={softShading}
         onChange={(on) => changeSettings({ softShading: on })}
       />
+      <SwitchRow name="Shadows" on={shadows} onChange={(on) => changeSettings({ shadows: on })} />
       <SwitchRow
         name="Glow"
         note="Light spilling from bright things"
-        on={glow ?? afforded}
+        on={glow}
         onChange={(on) => changeSettings({ glow: on })}
       />
       <div className="row">

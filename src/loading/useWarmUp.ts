@@ -1,5 +1,6 @@
 import { useFrame, useThree } from "@react-three/fiber"
 import { useRef } from "react"
+import { isFitting } from "@/autoGraphics/graphicsFit"
 import { downloadsFinished, releaseDownloads } from "./downloads"
 import { loading } from "./loading"
 import { revealNextBatch, type SceneReveal, startSceneReveal } from "./sceneReveal"
@@ -34,7 +35,7 @@ export function useWarmUp() {
       loading.stage = "warming"
       return
     }
-    if (loading.stage !== "warming") return
+    if (loading.stage !== "warming" || isFitting()) return
     const progress = warming.current
     progress.seconds += delta
     progress.smoothFrames = delta < SMOOTH_FRAME_SECONDS ? progress.smoothFrames + 1 : 0
