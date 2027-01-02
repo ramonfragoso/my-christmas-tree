@@ -7,6 +7,7 @@ import { Interact } from "@/interact/Interact"
 import { Jukebox } from "@/jukebox/Jukebox"
 import { Plungers } from "@/plungers/Plungers"
 import { ThrowPath } from "@/throwing/ThrowPath"
+import { TimeTrial } from "@/timeTrial/TimeTrial"
 import { TitleShot } from "@/titleScreen/TitleShot"
 import { TouchPad } from "@/touch/TouchPad"
 import { WorldCanvas } from "./WorldCanvas"
@@ -26,6 +27,7 @@ export function World() {
       <TouchPad />
       <TitleShot />
       <AutomaticGraphics />
+      <TimeTrial />
       <PlayTracking />
     </WorldCanvas>
   )

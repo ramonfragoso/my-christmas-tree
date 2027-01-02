@@ -8,8 +8,8 @@ import {
   OUTFITS,
   SHOES,
   type Shoes,
-  type WardrobeChoice,
 } from "./choices"
+import { idAmong, isHexColor } from "./parseAppearance"
 
 export type Appearance = {
   hair: Hairstyle
@@ -21,8 +21,6 @@ export type Appearance = {
 }
 
 const KEPT_AS = "appearance"
-
-const HEX_COLOR = /^#[0-9a-f]{6}$/i
 
 const DEFAULT_APPEARANCE: Appearance = {
   hair: "santa_hat",
@@ -54,10 +52,6 @@ export function recallAppearance() {
   store.set(readKept())
 }
 
-export function isHexColor(value: unknown): value is string {
-  return typeof value === "string" && HEX_COLOR.test(value)
-}
-
 function keep(worn: Appearance) {
   try {
     localStorage.setItem(KEPT_AS, JSON.stringify(worn))
@@ -80,11 +74,4 @@ function readKept(): Appearance {
   } catch {
     return DEFAULT_APPEARANCE
   }
-}
-
-function idAmong<Choice extends WardrobeChoice>(
-  choices: readonly Choice[],
-  id: unknown,
-): Choice["id"] | undefined {
-  return choices.find((choice) => choice.id === id)?.id
 }

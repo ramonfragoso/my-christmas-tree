@@ -1,7 +1,7 @@
 import { useEffect } from "react"
 import { currentDraft } from "./courseDraft"
 import { handleEditorKey } from "./editorShortcuts"
-import { isTyping } from "./typing"
+import { isTyping } from "@/input/typing"
 import { flyLook } from "./useFlyCamera"
 
 export function useEditorShortcuts() {

@@ -109,7 +109,7 @@ export function usePlayerMovement() {
     controls.jump.pressed = false
     input.carrying = playerSpot.carrying
     input.facing = playerSpot.facing
-    const steers = tilt >= STEERING_TILT && !isPlayerFrozen()
+    const steers = tilt >= STEERING_TILT && !isPlayerFrozen() && !isPlayerHeldStill()
     if (steers) playerSpot.steering.copy(input.wish.direction)
     else playerSpot.steering.set(0, 0, 0)
   }, READ_INPUT_PRIORITY)

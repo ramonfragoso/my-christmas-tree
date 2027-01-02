@@ -1,7 +1,10 @@
+import { eventChannel } from "@/events/eventChannel"
 import { valueStore } from "@/events/valueStore"
 import type { StarTally } from "./starTally"
 
 export type StarBannerContent = Pick<StarTally, "found" | "total">
+
+export const starCaught = eventChannel<string>()
 
 const runningStore = valueStore(false)
 

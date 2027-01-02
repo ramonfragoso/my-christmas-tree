@@ -1,0 +1,119 @@
+.leaderboard-panel {
+  width: min(38rem, 100%);
+  height: min(36rem, 100%);
+}
+
+.leaderboard-message {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1em;
+  font-weight: 700;
+  text-align: center;
+}
+
+.leaderboard-spinner svg {
+  width: 3.4em;
+  height: 3.4em;
+  animation: leaderboard-star-turns 1.4s linear infinite;
+}
+
+.leaderboard-note {
+  text-align: center;
+  color: var(--cream);
+}
+
+.leaderboard-times {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4em;
+  padding: 4px;
+}
+
+.leaderboard-time.row {
+  flex: none;
+  gap: 0.7em;
+  justify-content: flex-start;
+}
+
+.leaderboard-rank {
+  min-width: 1.9em;
+  font-family: var(--font-title);
+  font-size: max(1.15em, 20px);
+  line-height: 1;
+  text-align: center;
+  color: var(--cream);
+}
+
+.leaderboard-time:is([data-rank="1"], [data-rank="2"], [data-rank="3"]) .leaderboard-rank {
+  color: var(--gold);
+}
+
+.leaderboard-name {
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.leaderboard-you {
+  padding: 0 0.6em;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--gold);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.leaderboard-time[data-mine="true"] {
+  background: linear-gradient(var(--pine-bright), var(--pine));
+}
+
+.device-icon {
+  width: 1.5em;
+  height: 1.5em;
+  flex: none;
+  margin-left: auto;
+  color: var(--cream);
+}
+
+.trial-digits {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.leaderboard-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 1em;
+  padding-bottom: 0.3em;
+}
+
+.leaderboard-foot .hints {
+  margin-right: auto;
+}
+
+@keyframes leaderboard-star-turns {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@container (max-height: 480px) {
+  .leaderboard-panel .coat-inside {
+    gap: 7px;
+  }
+
+  .leaderboard-panel :is(.stripe-rule, .leaderboard-note) {
+    display: none;
+  }
+}
+
+[data-calm="true"] .leaderboard-spinner svg {
+  animation-duration: 5s;
+}

@@ -1,0 +1,26 @@
+.mode-button.candy {
+  --candy-round: clamp(26px, 5cqh, 44px);
+  width: clamp(200px, 28cqw, 410px);
+  flex-direction: column;
+  gap: 0.35em;
+  padding: 1.1em 0.35em 0.85em;
+  border-width: 4px;
+  border-radius: var(--candy-round);
+  font-size: clamp(22px, calc(10px + 2.9cqh), 40px);
+  animation: button-rises 0.5s cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+}
+
+.mode-button.candy + .mode-button.candy {
+  animation-delay: 0.08s;
+}
+
+.mode-button svg {
+  width: clamp(84px, 25cqh, 170px);
+  height: clamp(84px, 25cqh, 170px);
+  overflow: visible;
+  filter: drop-shadow(0 0.1em 0 rgb(40 8 16 / 0.4));
+}
+
+[data-calm="true"] .mode-button.candy {
+  animation: none;
+}

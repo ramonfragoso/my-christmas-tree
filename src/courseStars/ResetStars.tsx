@@ -1,18 +1,20 @@
 import { useState } from "react"
-import { chooseStar } from "@/stars/chosenStar"
-import { FIRST_STAR } from "@/stars/starKinds"
+import { useGameMode } from "@/gameMode/gameMode"
 import { CandyButton } from "@/ui/CandyButton"
-import { resetCollectedStars, useCollectedStars } from "./collectedStars"
+import { useCollectedStars } from "./collectedStars"
+import { loseStars } from "./loseStars"
 
 export function ResetStars() {
   const collected = useCollectedStars().size
   const [asking, setAsking] = useState(false)
+  const trying = useGameMode() === "timeTrial"
 
   function reset() {
-    resetCollectedStars()
-    chooseStar(FIRST_STAR)
+    loseStars()
     setAsking(false)
   }
+
+  if (trying) return null
 
   return (
     <div className="row">

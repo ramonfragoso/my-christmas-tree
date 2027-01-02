@@ -20,6 +20,11 @@
   justify-content: center;
 }
 
+.pause-question {
+  text-align: center;
+  font-weight: 700;
+}
+
 .pause-choices {
   display: flex;
   flex-direction: column;

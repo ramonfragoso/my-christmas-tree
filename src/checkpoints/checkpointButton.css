@@ -3,7 +3,15 @@
   top: calc(12px + var(--safe-top, 0px));
   left: 75%;
   z-index: 80;
+  display: flex;
+  align-items: center;
+  gap: 7px;
   transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.checkpoint-glyph {
+  font-size: 0.86em;
 }
 
 .stage:has([role="dialog"]:not(.pause-panel)) .checkpoint-button {

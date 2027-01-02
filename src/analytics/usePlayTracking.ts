@@ -3,13 +3,14 @@ import { grabbedThing } from "@/carry/carriedThing"
 import { roundBegan, roundLeft } from "@/gameFlow/roundEvents"
 import { fellPastLimit, grabbedLedge, jumped } from "@/player/playerMoments"
 import { spits } from "@/plungerMachine/machineSpits"
+import { attemptFinished } from "@/timeTrial/attempt"
 import { throwStarted } from "@/throwing/aimState"
 import { isTouchDevice } from "@/touch/touchDevice"
 import { targetsHit } from "@/triggers/targetHits"
 import { triggerFired } from "@/triggers/triggerFired"
 import { listenToAppearance } from "@/wardrobe/appearance"
 import { firmFooting } from "./firmFooting"
-import { rounded } from "./measures"
+import { MILLISECONDS, rounded } from "./measures"
 import { playRecord, playStarted, startPlayRecord, trackPlay } from "./playRecord"
 
 export function usePlayTracking() {
@@ -39,6 +40,9 @@ export function usePlayTracking() {
         count("throws")
         firstTime("throw")
       }),
+      attemptFinished.listen(({ timeMs, offline }) =>
+        trackPlay("attempt_finished", { trialSeconds: rounded(timeMs / MILLISECONDS), offline }),
+      ),
       fellPastLimit.listen(() => {
         count("falls")
         const { x, y, z } = firmFooting

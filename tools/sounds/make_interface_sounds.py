@@ -155,6 +155,36 @@ def go_back():
     )
 
 
+def buzz(seconds, hertz, sweep=0.0):
+    time = clock(seconds)
+    voices = np.zeros(len(time))
+    for detune, level in ((0.994, 0.7), (1.0, 1.0), (1.006, 0.7), (0.5, 0.55)):
+        pitch = hertz * detune * (1 + sweep * np.exp(-time / 0.05))
+        phase = 2 * np.pi * np.cumsum(pitch) / RATE
+        for partial in range(1, 22):
+            if hertz * detune * partial > 9000:
+                break
+            voices += level * np.sin(phase * partial) / partial
+    return np.tanh(1.5 * voices / np.abs(voices).max())
+
+
+def held(samples, attack, release):
+    time = clock(len(samples) / RATE)
+    length = len(samples) / RATE
+    rise = np.minimum(time / attack, 1)
+    fall = np.clip((length - time[: len(samples)]) / release, 0, 1) ** 1.5
+    return samples * rise[: len(samples)] * fall
+
+
+def countdown_beep():
+    return held(buzz(0.42, 392.0), 0.004, 0.16)
+
+
+def countdown_go():
+    fifth = 0.45 * buzz(1.0, 1174.7, 0.02)
+    return held(buzz(1.0, 784.0, 0.02) + fifth, 0.004, 0.6)
+
+
 SOUNDS = {
     "ui_hover": hover,
     "ui_press": press,
@@ -166,6 +196,8 @@ SOUNDS = {
     "ui_refuse": refuse,
     "ui_appear": appear,
     "ui_return": go_back,
+    "countdown_beep": countdown_beep,
+    "countdown_go": countdown_go,
     "star_catch": star_catch,
     "star_station": star_station,
 }

@@ -5,7 +5,7 @@ import { pointOnStage } from "@/touch/stage"
 
 export const STEP_EVENT = "step"
 
-const FOCUSABLE = "button:not(:disabled), [role=slider], a[href], [data-reads]"
+const FOCUSABLE = "button:not(:disabled), input, [role=slider], a[href], [data-reads]"
 
 const FIRST = "[data-first]"
 

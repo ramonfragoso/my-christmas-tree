@@ -4,6 +4,7 @@ import { stagedShot } from "@/camera/stagedShot"
 import { doorSwing } from "@/doors/doorSwing"
 import { useDoorTuning } from "@/doors/useDoorTuning"
 import { useDoorway } from "@/doors/useDoorway"
+import { isTimeTrial } from "@/gameMode/gameMode"
 import { type Interactable, OUT_OF_REACH } from "@/interact/interactables"
 import { interactTo } from "@/interact/interactPrompt"
 import { useInteractable } from "@/interact/useInteractable"
@@ -71,7 +72,7 @@ export function useEntrance() {
 
     if (ajar && wasOutside.current && !outside && atDoorway) {
       cameIn.current = true
-      startEntryShot()
+      if (!isTimeTrial()) startEntryShot()
       cameInside.emit()
     }
     if (outside) cameIn.current = false

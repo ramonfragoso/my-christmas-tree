@@ -2,14 +2,16 @@ import type { Course } from "@/courses/course"
 import { stopCarrying } from "@/carry/carriedPlunger"
 import { dropThing } from "@/carry/carriedThing"
 import { enterCourse, putCourseBack, setCourse, standByTree } from "@/courses/chosenCourse"
+import { loseStars } from "@/courseStars/loseStars"
 import { valueStore } from "@/events/valueStore"
+import { type GameMode, isTimeTrial, setGameMode } from "@/gameMode/gameMode"
 import { closePanel, isPanelOpen, openPanel, panelJustUsed } from "@/input/openPanel"
 import { inputDevice } from "@/input/inputDevice"
 import { lockPointer } from "@/input/pointerLockTarget"
 import { freezePlayer, posePlayer } from "@/player/playerSpawn"
 import { playerSpot } from "@/player/playerSpot"
 import { playInterfaceSound } from "@/ui/interfaceSounds"
-import { roundBegan, roundLeft } from "./roundEvents"
+import { roundBegan, roundLeft, type RoundOpening } from "./roundEvents"
 
 export type GameScreen = "loading" | "title" | "playing"
 
@@ -54,23 +56,36 @@ export function showTitle() {
   if (screenStore.get() === "loading") screenStore.set("title")
 }
 
-export function startGame() {
+export function startGame(mode: GameMode) {
   if (inputDevice() === "keyboard") lockPointer()
-  behindCurtain(beginRound, closePanel)
+  behindCurtain(() => {
+    setGameMode(mode)
+    beginRound("behindCurtain")
+  }, closePanel)
 }
 
 export function restartGame() {
   if (inputDevice() === "keyboard") lockPointer()
   behindCurtain(() => {
     roundLeft.emit("restart")
+    if (!isTimeTrial()) loseStars()
     startCourseAgain()
-    beginRound()
+    beginRound("behindCurtain")
   }, closePanel)
+}
+
+export function startOver() {
+  if (screenStore.get() !== "playing" || curtainStore.get() !== "open") return
+  resumeGame()
+  roundLeft.emit("restart")
+  startCourseAgain()
+  beginRound("atOnce")
 }
 
 export function leaveToTitle() {
   behindCurtain(() => {
     roundLeft.emit("title")
+    setGameMode("decorate")
     pausedStore.set(false)
     screenStore.set("title")
     startCourseAgain()
@@ -107,13 +122,13 @@ function startCourseAgain() {
   putCourseBack()
 }
 
-function beginRound() {
+function beginRound(opening: RoundOpening) {
   pausedStore.set(false)
   screenStore.set("playing")
   enterCourse()
   posePlayer(null)
   freezePlayer(false)
-  roundBegan.emit()
+  roundBegan.emit(opening)
 }
 
 function behindCurtain(change: () => void, afterwards: (() => void) | null = null) {

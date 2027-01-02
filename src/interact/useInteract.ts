@@ -5,6 +5,7 @@ import { createButtonPress, followButton, isButtonHeld, takePress } from "@/inpu
 import { followInputDevice } from "@/input/inputDevice"
 import { panelHoldsInput } from "@/input/openPanel"
 import { useHeldKeys } from "@/input/useHeldKeys"
+import { isPlayerHeldStill } from "@/player/playerSpawn"
 import { PLAYER_HEIGHT, playerSpot } from "@/player/playerSpot"
 import { aimState } from "@/throwing/aimState"
 import { INTERACT_PRIORITY } from "@/world/physicsSettings"
@@ -26,7 +27,7 @@ export function useInteract() {
     followButton(press, isButtonHeld(INTERACT_BUTTON, keys, gamepad))
     const pressed = takePress(press)
 
-    if (panelHoldsInput()) {
+    if (panelHoldsInput() || isPlayerHeldStill()) {
       interactPrompt.set(null)
       return
     }

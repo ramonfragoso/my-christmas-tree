@@ -6,12 +6,14 @@ import { usePageTracking } from "@/analytics/usePageTracking"
 import { CheckpointBanner } from "@/checkpoints/CheckpointBanner"
 import { CheckpointButton } from "@/checkpoints/CheckpointButton"
 import { useKeptCheckpoint } from "@/checkpoints/useKeptCheckpoint"
+import { useReturnControls } from "@/checkpoints/useReturnControls"
 import { StarBanner } from "@/courseStars/StarBanner"
 import { StarCount } from "@/courseStars/StarCount"
 import { useRecalledStars } from "@/courseStars/useRecalledStars"
 import type { Course } from "@/courses/course"
 import { Curtain } from "@/gameFlow/Curtain"
 import { prepareGame, showTitle, useGameScreen } from "@/gameFlow/gameFlow"
+import { useGameMode } from "@/gameMode/gameMode"
 import { useFollowedInput, usePointing } from "@/input/useFollowedInput"
 import { InteractPrompt } from "@/interact/InteractPrompt"
 import { JukeboxButton } from "@/jukebox/JukeboxButton"
@@ -27,6 +29,11 @@ import { usePauseButton } from "@/pause/usePauseButton"
 import { BallPicker } from "@/plungerMachine/BallPicker"
 import { Crosshair } from "@/throwing/Crosshair"
 import { ThrowBar } from "@/throwing/ThrowBar"
+import { FinishPanel } from "@/timeTrial/FinishPanel"
+import { StarChecklist } from "@/timeTrial/StarChecklist"
+import { TrialClock } from "@/timeTrial/TrialClock"
+import { TrialOpening } from "@/timeTrial/TrialOpening"
+import { useTimeTrial } from "@/timeTrial/useTimeTrial"
 import { TitleScreen } from "@/titleScreen/TitleScreen"
 import { TouchControls } from "@/touch/TouchControls"
 import { useForcedFullscreen } from "@/touch/useForcedFullscreen"
@@ -37,22 +44,30 @@ import { WardrobePanel } from "@/wardrobe/WardrobePanel"
 
 const World = dynamic(() => import("./World").then((loaded) => loaded.World), { ssr: false })
 
-type CustomizerProps = { assets: readonly SceneAsset[]; course: Course | null }
+type CustomizerProps = {
+  assets: readonly SceneAsset[]
+  course: Course | null
+  courseVersion: string
+}
 
-export function Customizer({ assets, course }: CustomizerProps) {
+export function Customizer({ assets, course, courseVersion }: CustomizerProps) {
   const stage = useRef<HTMLDivElement>(null)
   const pointing = usePointing()
   usePageTracking()
   useKeptCheckpoint(course)
+  useTimeTrial(courseVersion)
   useAppliedSettings()
   useForcedFullscreen()
   useFollowedInput()
   useInterfaceSounds(stage)
   usePauseButton()
+  useReturnControls()
   useJukebox()
   useCalmStage(stage)
   useRecalledStars()
   const playing = useGameScreen() === "playing"
+  const trying = useGameMode() === "timeTrial" && playing
+  const hasStars = course?.props.some(({ star }) => star) ?? false
   useEffect(() => prepareGame(course), [course])
 
   return (
@@ -70,13 +85,21 @@ export function Customizer({ assets, course }: CustomizerProps) {
       <JukeboxMenu />
       {playing && (
         <div className="stage-corner">
-          <StarCount />
+          {!trying && <StarCount />}
           <JukeboxButton />
         </div>
       )}
-      {playing && <StarBanner />}
+      {playing && !trying && <StarBanner />}
+      {trying && (
+        <>
+          <TrialClock />
+          <StarChecklist />
+          <TrialOpening />
+          <FinishPanel />
+        </>
+      )}
       <StarWipe />
-      <TitleScreen />
+      <TitleScreen timeTrialOffered={hasStars} />
       <PauseMenu />
       {playing && <CheckpointButton />}
       <Curtain />

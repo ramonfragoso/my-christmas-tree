@@ -4,6 +4,7 @@ import { useAnimeFaceTuning } from "@/animeFace/useAnimeFaceTuning"
 import { usePlayerAnimation } from "@/playerAnimation/usePlayerAnimation"
 import { useModel } from "@/models/useModel"
 import { PlayerSkin } from "@/skin/PlayerSkin"
+import { shareSkin } from "@/skin/sharedSkin"
 import { useSkinTuning } from "@/skin/useSkinTuning"
 import { usePlayerAppearance } from "@/wardrobe/usePlayerAppearance"
 import { attachPlayerFace } from "./playerFace"
@@ -24,6 +25,8 @@ export function usePlayerModel() {
   useAnimeFaceTuning(face, head)
   useSkinTuning(skin)
   usePlayerAppearance(model, skin, face)
+
+  useEffect(() => shareSkin(skin), [skin])
 
   useEffect(
     () => () => {

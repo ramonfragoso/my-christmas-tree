@@ -1,6 +1,6 @@
 import { valueStore } from "@/events/valueStore"
 
-export type PausePage = "choices" | "options"
+export type PausePage = "choices" | "options" | "restart"
 
 const store = valueStore<PausePage>("choices")
 
