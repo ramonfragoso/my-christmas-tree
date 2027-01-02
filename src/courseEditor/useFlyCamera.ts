@@ -4,7 +4,7 @@ import { type PerspectiveCamera, Vector3 } from "three"
 import { axisFraming, axisViewFacing, currentAxisView, zoomAxisView } from "./axisView"
 import { editorMode } from "./editorMode"
 import { flyFacing, flyView, turnFlyView } from "./flyView"
-import { isTyping } from "./typing"
+import { isTyping } from "@/input/typing"
 import type { CourseEditorTuning } from "./useCourseEditorTuning"
 
 const SECONDARY_BUTTON = 2

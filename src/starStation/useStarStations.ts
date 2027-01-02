@@ -2,6 +2,7 @@ import { type RefObject, useEffect, useMemo, useRef } from "react"
 import { type Object3D, type Vector3 } from "three"
 import type { Prop } from "@/courses/course"
 import { allFound, starTally } from "@/courseStars/starTally"
+import { isTimeTrial } from "@/gameMode/gameMode"
 import { gapToBox } from "@/interact/gapToBox"
 import { type Interactable, OUT_OF_REACH } from "@/interact/interactables"
 import { interactTo, type Prompts } from "@/interact/interactPrompt"
@@ -30,7 +31,7 @@ export function useStarStations({ props, shown, active }: StarStations) {
   const interactable = useMemo<Interactable>(() => {
     const gapFrom = (center: Vector3) => {
       nearest.current = OUT_OF_REACH
-      if (!active || !playerSpot.grounded || !starTally()) return OUT_OF_REACH
+      if (!active || isTimeTrial() || !playerSpot.grounded || !starTally()) return OUT_OF_REACH
       const { boxes } = starStationLook()
       props.forEach(({ kind, scale }, index) => {
         const object = shown.current[index]

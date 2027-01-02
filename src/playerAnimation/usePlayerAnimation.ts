@@ -122,6 +122,7 @@ export function usePlayerAnimation(model: Object3D, clips: AnimationClip[]) {
     input.floorHeight = playerSpot.hanging ? floorUnderFeet() : NO_FLOOR
     readCarry()
     animator.update(input, tuning, delta)
+    model.getWorldPosition(playerSpot.shownFeet)
     showCarry()
   }, PLAYER_ANIMATION_PRIORITY)
 

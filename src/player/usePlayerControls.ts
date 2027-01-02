@@ -2,25 +2,14 @@ import { useCallback, useMemo } from "react"
 import { Vector2 } from "three"
 import { readGamepad } from "@/input/gamepad"
 import { createButtonPress, followButton, isButtonHeld } from "@/input/inputButton"
-import { readAxis, type InputAxis } from "@/input/inputAxis"
+import { readAxis } from "@/input/inputAxis"
 import { panelHoldsInput } from "@/input/openPanel"
 import { useHeldKeys } from "@/input/useHeldKeys"
 import { JUMP_BUTTON } from "@/jump/jumpInput"
 import { useLookControls } from "./useLookControls"
+import { STRAFE, WALK } from "./walkInput"
 
 const MAX_WALK_TILT = 1
-
-const STRAFE: InputAxis = {
-  negativeKeys: ["KeyA", "ArrowLeft"],
-  positiveKeys: ["KeyD", "ArrowRight"],
-  gamepad: (gamepad) => gamepad.leftStick.x,
-}
-
-const WALK: InputAxis = {
-  negativeKeys: ["KeyS", "ArrowDown"],
-  positiveKeys: ["KeyW", "ArrowUp"],
-  gamepad: (gamepad) => gamepad.leftStick.y,
-}
 
 export function usePlayerControls() {
   const heldKeys = useHeldKeys()

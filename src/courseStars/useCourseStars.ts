@@ -2,6 +2,7 @@ import { useFrame, useThree } from "@react-three/fiber"
 import { type RefObject, useEffect, useMemo, useRef } from "react"
 import { Matrix4, type Object3D, Quaternion, Vector3 } from "three"
 import type { Prop } from "@/courses/course"
+import { isTimeTrial, useGameMode } from "@/gameMode/gameMode"
 import { holdControls, isPanelOpen } from "@/input/openPanel"
 import { loading } from "@/loading/loading"
 import { holdPlayerStill, isPlayerFrozen } from "@/player/playerSpawn"
@@ -28,7 +29,7 @@ import { catchShot, stopWatchingStar, watchStar } from "./catchShot"
 import { touchesStar } from "./catchStar"
 import { collectedStars, collectStar, useCollectedStars } from "./collectedStars"
 import { courseStarLooks, MOST_STARS_PER_KIND } from "./courseStarLooks"
-import { hideStarBanner, setStarShowRunning, showStarBanner } from "./starShow"
+import { hideStarBanner, setStarShowRunning, showStarBanner, starCaught } from "./starShow"
 import { allFound, setStarTally, starTally, tallyOf } from "./starTally"
 import { useStarCatchTuning } from "./useStarCatchTuning"
 
@@ -109,6 +110,7 @@ export function useCourseStars({ props, shown, active }: CourseStars) {
   const tuning = useStarCatchTuning()
   const camera = useThree((state) => state.camera)
   const collected = useCollectedStars()
+  const trying = useGameMode() === "timeTrial"
   const looks = useMemo(() => courseStarLooks(parts), [parts])
   const instances = useKeptInstances(
     STAR_KINDS.map((kind) => ({
@@ -141,8 +143,8 @@ export function useCourseStars({ props, shown, active }: CourseStars) {
     }
     const tally = tallyOf(props, collected)
     setStarTally(tally)
-    if (!awaitingReveal.current) setStationsOn(allFound(tally))
-  }, [props, collected, active])
+    if (!awaitingReveal.current) setStationsOn(allFound(tally) && !trying)
+  }, [props, collected, active, trying])
 
   useEffect(() => {
     if (!active) return
@@ -157,7 +159,7 @@ export function useCourseStars({ props, shown, active }: CourseStars) {
   useFrame(({ clock }, delta) => {
     sinceMounted.current += delta
     const ready = sinceMounted.current > SECONDS_BEFORE_CATCHING
-    const free = active && ready && !show.current && !isPlayerFrozen() && !isPanelOpen()
+    const free = active && ready && !isPlayerFrozen() && !isPanelOpen()
     if (show.current) advance(show.current, delta)
     const spinning = clock.elapsedTime
     owners.forEach((members, slot) => {
@@ -177,7 +179,8 @@ export function useCourseStars({ props, shown, active }: CourseStars) {
         const height = courseStarHalf(star.kind)[1] * scale
         const phase = index * APART
         if (active) center.y += Math.sin((spinning / BOB_SECONDS) * FULL_TURN + phase) * bob
-        if (free && !show.current && touchesStar(center, width, tuning.reach)) begin(index, center)
+        const mayCatch = free && !caught && (!show.current || isTimeTrial())
+        if (mayCatch && touchesStar(center, width, tuning.reach)) begin(index, center)
         const posed = show.current?.index === index ? pose : still
         if (posed === pose) followCaught(show.current!, center, width, delta)
         else if (active) twinkleNow(center, width, delta)
@@ -215,13 +218,11 @@ export function useCourseStars({ props, shown, active }: CourseStars) {
       last,
     }
     show.current = begun
-    awaitingReveal.current = last && nearestStation(at) !== null
+    awaitingReveal.current = last && !isTimeTrial() && nearestStation(at) !== null
     catchPose(pose, 0, tuning)
-    holdPlayerStill(true)
-    holdControls(true)
-    setStarShowRunning(true)
-    watchStar(at)
+    if (!isTimeTrial()) watchFrom(at)
     collectStar(star.id)
+    starCaught.emit(star.id)
     playSound("starCatch")
     const width = courseStarHalf(star.kind)[0] * 2 * props[index].scale
     glowAround(at, width * 3.2, tuning.spinUpTime + tuning.squashTime)
@@ -257,15 +258,26 @@ export function useCourseStars({ props, shown, active }: CourseStars) {
     ringFrom(at, width * 4.5, 0.55)
   }
 
+  function watchFrom(at: Vector3) {
+    holdPlayerStill(true)
+    holdControls(true)
+    setStarShowRunning(true)
+    watchStar(at)
+  }
+
   function count(running: Show) {
     if (running.counted) return
     running.counted = true
     const tally = starTally()
-    if (tally) showStarBanner({ found: tally.found, total: tally.total })
+    if (tally && !isTimeTrial()) showStarBanner({ found: tally.found, total: tally.total })
   }
 
   function finish(running: Show) {
     count(running)
+    if (isTimeTrial()) {
+      show.current = null
+      return
+    }
     stopWatchingStar()
     if (!running.last || !awaitingReveal.current) {
       show.current = null

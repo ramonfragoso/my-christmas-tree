@@ -1,0 +1,35 @@
+.privacy-topic {
+  flex: none;
+  padding: 0.7em 1em;
+  border-radius: 0.9em;
+  background: rgb(53 16 26 / 0.28);
+  line-height: 1.45;
+}
+
+.privacy-heading {
+  margin-bottom: 0.25em;
+  font-size: max(1.25em, 20px);
+  color: var(--gold);
+}
+
+.privacy-player {
+  display: block;
+  margin-block: 0.5em;
+  font-size: max(0.85em, 12px);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  color: var(--cream);
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.privacy-contact {
+  font-weight: 700;
+  text-decoration: underline;
+  color: var(--snow);
+}
+
+[data-pointing="false"] :is(.privacy-topic, .privacy-contact):focus {
+  outline: 3px solid var(--gold) !important;
+  outline-offset: 2px;
+}

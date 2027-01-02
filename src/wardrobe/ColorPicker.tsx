@@ -1,5 +1,5 @@
 import { type KeyboardEvent, type PointerEvent, useState } from "react"
-import { isHexColor } from "./appearance"
+import { isHexColor } from "./parseAppearance"
 import { hexOf, type Hsv, hsvOf } from "./hsv"
 
 type ColorPickerProps = { hex: string; onPick: (hex: string) => void }

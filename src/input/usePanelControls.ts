@@ -7,6 +7,7 @@ import {
   dominantTilt,
   type StepDirection,
 } from "./padButtons"
+import { isTyping } from "./typing"
 
 export type PanelControls = {
   move: (across: StepDirection, upward: StepDirection) => void
@@ -32,6 +33,8 @@ const CONFIRM_KEYS = new Set(["Enter", "NumpadEnter", "KeyE", "Space"])
 
 const CANCEL_KEY = "Escape"
 
+const KEYS_WHILE_TYPING = new Set(["ArrowUp", "ArrowDown", CANCEL_KEY])
+
 const PAGE_KEYS: Record<string, StepDirection> = { PageUp: -1, PageDown: 1 }
 
 export function usePanelControls(controls: PanelControls) {
@@ -50,6 +53,7 @@ export function usePanelControls(controls: PanelControls) {
     reader.update(readGamepad(), 0)
 
     function handleKey(event: KeyboardEvent) {
+      if (isTyping(event) && !KEYS_WHILE_TYPING.has(event.code)) return
       const direction = MOVE_KEYS[event.code]
       if (direction) latest.current.move(...direction)
       else if (event.repeat) return

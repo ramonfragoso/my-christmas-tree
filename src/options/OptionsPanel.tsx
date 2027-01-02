@@ -9,6 +9,7 @@ import type { StepDirection } from "@/input/padButtons"
 import { useTouchDevice } from "@/touch/touchDevice"
 import { CreditsPage } from "@/credits/CreditsPage"
 import { ResetStars } from "@/courseStars/ResetStars"
+import { PrivacyPage } from "@/privacy/PrivacyPage"
 import { CandyButton } from "@/ui/CandyButton"
 import { CoatPanel } from "@/ui/CoatPanel"
 import { Hints } from "@/ui/Hints"
@@ -34,6 +35,7 @@ const PAGES = [
   { id: "comfort", name: "Comfort", Page: ComfortPage },
   { id: "controls", name: "Controls", Page: ControlsGuide },
   { id: "credits", name: "Credits", Page: CreditsPage },
+  { id: "privacy", name: "Privacy", Page: PrivacyPage },
 ] as const
 
 const HINTS = [

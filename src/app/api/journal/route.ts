@@ -2,6 +2,7 @@ import { after } from "next/server"
 import { parseJournal } from "@/analytics/parseJournal"
 import { analyticsEnabled, sendToPosthog } from "@/analytics/sendToPosthog"
 import { isBot, visitorDetails } from "@/analytics/visitorDetails"
+import { isFromThisSite } from "@/requests/sameSite"
 
 const LONGEST_BODY = 100_000
 
@@ -18,15 +19,6 @@ export async function POST(request: Request) {
     after(() => sendToPosthog(page, details, receivedAt))
   }
   return new Response(null, { status: 204 })
-}
-
-function isFromThisSite(request: Request) {
-  const origin = request.headers.get("origin")
-  return origin !== null && URL.canParse(origin) && new URL(origin).host === hostOf(request)
-}
-
-function hostOf(request: Request) {
-  return request.headers.get("x-forwarded-host") ?? request.headers.get("host")
 }
 
 function parseJson(body: string): unknown {

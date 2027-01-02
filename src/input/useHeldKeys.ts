@@ -1,4 +1,5 @@
 import { useEffect, useRef, type RefObject } from "react"
+import { isTyping } from "./typing"
 
 export type HeldKeys = ReadonlySet<string>
 
@@ -9,8 +10,6 @@ export const MOUSE_SECONDARY = "MouseSecondary"
 const BUTTON_KEYS: Record<number, string> = { 0: MOUSE_PRIMARY, 2: MOUSE_SECONDARY }
 
 const GAME_KEYS = new Set(["Space"])
-
-const TYPING_TAGS = new Set(["INPUT", "TEXTAREA", "SELECT"])
 
 export function useHeldKeys(): RefObject<HeldKeys> {
   const held = useRef(new Set<string>())
@@ -65,10 +64,6 @@ export function useHeldKeys(): RefObject<HeldKeys> {
   }, [])
 
   return held
-}
-
-function isTyping(event: KeyboardEvent) {
-  return event.target instanceof HTMLElement && TYPING_TAGS.has(event.target.tagName)
 }
 
 function keepFromPage(event: KeyboardEvent) {

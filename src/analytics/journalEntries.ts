@@ -8,6 +8,7 @@ export const JOURNAL_EVENTS = [
   "play_ended",
   "course_progressed",
   "course_completed",
+  "attempt_finished",
   "trigger_fired",
   "player_fell",
   "first_action",

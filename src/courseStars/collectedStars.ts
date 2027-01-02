@@ -8,7 +8,11 @@ const NONE: ReadonlySet<string> = new Set()
 
 const store = valueStore<ReadonlySet<string>>(NONE)
 
-const memory = { recalled: false, forThisPlayOnly: false }
+const memory = {
+  recalled: false,
+  forThisPlayOnly: false,
+  setAside: null as ReadonlySet<string> | null,
+}
 
 export const collectedStars = store.get
 
@@ -33,6 +37,18 @@ export function collectForThisPlayOnly() {
   store.set(NONE)
 }
 
+export function setStarsAside() {
+  recallCollectedStars()
+  memory.setAside ??= store.get()
+  store.set(NONE)
+}
+
+export function bringStarsBack() {
+  if (!memory.setAside) return
+  store.set(memory.setAside)
+  memory.setAside = null
+}
+
 export function recallCollectedStars() {
   if (memory.recalled || memory.forThisPlayOnly) return
   memory.recalled = true
@@ -40,7 +56,7 @@ export function recallCollectedStars() {
 }
 
 function keep() {
-  if (memory.forThisPlayOnly) return
+  if (memory.forThisPlayOnly || memory.setAside) return
   try {
     localStorage.setItem(KEPT_AS, JSON.stringify([...store.get()]))
   } catch {

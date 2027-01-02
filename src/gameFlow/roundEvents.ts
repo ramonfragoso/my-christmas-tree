@@ -2,6 +2,8 @@ import { eventChannel } from "@/events/eventChannel"
 
 export type RoundLeft = "restart" | "title"
 
-export const roundBegan = eventChannel<void>()
+export type RoundOpening = "behindCurtain" | "atOnce"
+
+export const roundBegan = eventChannel<RoundOpening>()
 
 export const roundLeft = eventChannel<RoundLeft>()

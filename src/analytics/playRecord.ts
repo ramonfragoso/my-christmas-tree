@@ -1,10 +1,12 @@
 import { chosenCourse } from "@/courses/chosenCourse"
 import { eventChannel } from "@/events/eventChannel"
+import { type GameMode, gameMode } from "@/gameMode/gameMode"
 import type { JournalProperties } from "./journalEntries"
 import { track } from "./journal"
 import { rounded } from "./measures"
 
 export type PlayRecord = {
+  gameMode: GameMode
   course: string | null
   seconds: number
   completed: boolean
@@ -22,6 +24,7 @@ export const playRecord = () => record
 
 export function startPlayRecord() {
   record = {
+    gameMode: gameMode(),
     course: chosenCourse()?.name ?? null,
     seconds: 0,
     completed: false,
@@ -41,6 +44,7 @@ export function playProperties(): JournalProperties {
   if (!record) return { played: false }
   return {
     played: true,
+    gameMode: record.gameMode,
     mode: record.course === null ? "free" : "course",
     course: record.course,
     secondsPlayed: rounded(record.seconds),

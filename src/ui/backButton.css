@@ -1,0 +1,27 @@
+.back-button {
+  display: flex;
+  width: 52px;
+  height: 52px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: linear-gradient(var(--pine-bright), var(--pine));
+  box-shadow:
+    inset 0 0 0 3px var(--snow),
+    0 4px 0 var(--ink);
+  color: var(--snow);
+}
+
+.back-button:active {
+  transform: translateY(3px);
+  box-shadow:
+    inset 0 0 0 3px var(--snow),
+    0 1px 0 var(--ink);
+}
+
+.back-button svg {
+  width: 26px;
+  height: 26px;
+}

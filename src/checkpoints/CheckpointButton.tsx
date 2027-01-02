@@ -1,4 +1,5 @@
 import { type MouseEvent, useEffect, useState } from "react"
+import { ControlGlyph } from "@/controls/ControlGlyph"
 import { useCurtain } from "@/gameFlow/gameFlow"
 import { CandyButton } from "@/ui/CandyButton"
 import { playInterfaceSound } from "@/ui/interfaceSounds"
@@ -27,9 +28,12 @@ function ReachedCheckpointButton() {
         onClick={returnToCheckpoint}
       >
         <span className="checkpoint-lamp" />
-        Checkpoint
+        <span className="checkpoint-word">Checkpoint</span>
         <ReturnIcon />
       </CandyButton>
+      <span className="checkpoint-glyph">
+        <ControlGlyph control="checkpoint" />
+      </span>
     </div>
   )
 }

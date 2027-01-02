@@ -46,6 +46,8 @@ SOUNDS = [
     Sound("ui_refuse.wav", "ui_refuse.ogg", MONO, "64k"),
     Sound("ui_appear.wav", "ui_appear.ogg", MONO, "64k"),
     Sound("ui_return.wav", "ui_return.ogg", MONO, "64k"),
+    Sound("countdown_beep.wav", "countdown_beep.ogg", MONO, "96k"),
+    Sound("countdown_go.wav", "countdown_go.ogg", MONO, "96k"),
     Sound("star_catch.wav", "star_catch.ogg", MONO, "96k"),
     Sound("star_station.wav", "star_station.ogg", MONO, "64k"),
 ]

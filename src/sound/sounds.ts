@@ -20,6 +20,8 @@ export const SOUNDS = {
   uiStarCount: { url: "/sounds/ui_star_count.ogg", volume: 0.2 },
   uiRefuse: { url: "/sounds/ui_refuse.ogg", volume: 0.2 },
   uiAppear: { url: "/sounds/ui_appear.ogg", volume: 0.2 },
+  countdownBeep: { url: "/sounds/countdown_beep.ogg", volume: 0.42 },
+  countdownGo: { url: "/sounds/countdown_go.ogg", volume: 0.46 },
   uiReturn: { url: "/sounds/ui_return.ogg", volume: 0.2 },
 } satisfies Record<string, SoundSpec>
 

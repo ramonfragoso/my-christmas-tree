@@ -8,6 +8,8 @@ export type Control =
   | "aim"
   | "throw"
   | "music"
+  | "checkpoint"
+  | "startOver"
   | "pause"
   | "confirm"
   | "cancel"
@@ -49,6 +51,8 @@ export const CONTROL_GLYPHS: Record<InputDevice, ControlGlyphs> = {
     aim: [{ kind: "mouse", part: "right" }],
     throw: [{ kind: "mouse", part: "left" }],
     music: [key("M")],
+    checkpoint: [key("R")],
+    startOver: [key("Shift"), key("R")],
     pause: [key("Esc")],
     confirm: [key("Enter")],
     cancel: [key("Esc")],
@@ -64,6 +68,8 @@ export const CONTROL_GLYPHS: Record<InputDevice, ControlGlyphs> = {
     aim: [shoulder("LT")],
     throw: [shoulder("RT")],
     music: [face("Y", "yellow")],
+    checkpoint: [face("B", "red")],
+    startOver: [shoulder("LB"), face("B", "red")],
     pause: [{ kind: "start", label: "≡" }],
     confirm: [face("A", "green")],
     cancel: [face("B", "red")],
@@ -79,6 +85,8 @@ export const CONTROL_GLYPHS: Record<InputDevice, ControlGlyphs> = {
     aim: [shoulder("L2")],
     throw: [shoulder("R2")],
     music: [face("triangle", "green")],
+    checkpoint: [face("circle", "red")],
+    startOver: [shoulder("L1"), face("circle", "red")],
     pause: [{ kind: "start", label: "Options" }],
     confirm: [face("cross", "blue")],
     cancel: [face("circle", "red")],
@@ -94,6 +102,8 @@ export const CONTROL_GLYPHS: Record<InputDevice, ControlGlyphs> = {
     aim: [finger("aim")],
     throw: [finger("throw")],
     music: [finger("music")],
+    checkpoint: [],
+    startOver: [],
     pause: [finger("pause")],
     confirm: [finger("tap")],
     cancel: [finger("tap")],
